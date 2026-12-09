@@ -39,8 +39,11 @@ func TestMigrationUpgradesAnM1Database(t *testing.T) {
 	dir := t.TempDir()
 	db := open(t, dir)
 	seedCatalog(t, db)
-	// Roll the database back to M1: drop the M2 objects and the goose row.
+	// Roll the database back to M1: drop the later objects and the goose rows.
+	// goose refuses a missing older version, so 00004 goes too.
 	for _, stmt := range []string{
+		"DROP TABLE idempotency_keys", "DROP TABLE mileage_entries", "DROP TABLE time_entries",
+		"DELETE FROM goose_db_version WHERE version_id = 4",
 		"DROP TABLE routes", "DROP TABLE project_work_type_rules", "DROP TABLE work_types", "DROP TABLE projects", "DROP TABLE customers",
 		"ALTER TABLE organizations DROP COLUMN version",
 		"DELETE FROM goose_db_version WHERE version_id = 3",
@@ -132,7 +135,7 @@ func TestRollbackOfTheCatalogMigration(t *testing.T) {
 	db := open(t, dir)
 	provider, _, err := newProvider(db.SQL())
 	must(t, err)
-	if _, err := provider.Down(context.Background()); err != nil {
+	if _, err := provider.DownTo(context.Background(), 2); err != nil {
 		t.Fatal(err)
 	}
 	var n int

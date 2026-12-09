@@ -37,9 +37,47 @@ type Customer struct {
 	UpdatedSource  string
 }
 
+type IdempotencyKey struct {
+	OrganizationID string
+	Principal      string
+	Operation      string
+	IdempotencyKey string
+	RequestDigest  string
+	ResponseStatus int64
+	ResponseBody   string
+	CreatedAt      string
+}
+
 type Instance struct {
 	ID        int64
 	CreatedAt string
+}
+
+type MileageEntry struct {
+	ID               string
+	OrganizationID   string
+	UserID           string
+	ProjectID        string
+	WorkDate         string
+	DistanceMeters   int64
+	Origin           string
+	Destination      string
+	ReturnTrip       int64
+	Purpose          string
+	SearchKey        string
+	BillableOverride sql.NullInt64
+	IsBillable       int64
+	ProcessedAt      sql.NullString
+	ProcessedBy      sql.NullString
+	DeletedAt        sql.NullString
+	DeletedBy        sql.NullString
+	Version          int64
+	CreatedAt        string
+	CreatedBy        string
+	CreatedSource    string
+	UpdatedAt        string
+	UpdatedBy        string
+	UpdatedSource    string
 }
 
 type Organization struct {
@@ -115,6 +153,35 @@ type Session struct {
 	LastSeenAt  string
 	ExpiresAt   string
 	RevokedAt   sql.NullString
+}
+
+type TimeEntry struct {
+	ID               string
+	OrganizationID   string
+	UserID           string
+	ProjectID        string
+	WorkTypeID       string
+	WorkDate         string
+	DurationMinutes  int64
+	StartTime        sql.NullString
+	EndTime          sql.NullString
+	EndNextDay       sql.NullInt64
+	Timezone         sql.NullString
+	Description      string
+	SearchKey        string
+	BillableOverride sql.NullInt64
+	IsBillable       int64
+	ProcessedAt      sql.NullString
+	ProcessedBy      sql.NullString
+	DeletedAt        sql.NullString
+	DeletedBy        sql.NullString
+	Version          int64
+	CreatedAt        string
+	CreatedBy        string
+	CreatedSource    string
+	UpdatedAt        string
+	UpdatedBy        string
+	UpdatedSource    string
 }
 
 type User struct {
