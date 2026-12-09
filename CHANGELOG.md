@@ -1,3 +1,20 @@
+# [1.2.0](https://github.com/bart-sysf/timekeepr/compare/v1.1.0...v1.2.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* reload an edited customer in place and stack record tables on phones ([3a1ea68](https://github.com/bart-sysf/timekeepr/commit/3a1ea6802c487c26f0ddc387f055a2b9032e6d4a))
+* surface restore conflicts, refetch the organization on reload and spell out the billability table ([d742021](https://github.com/bart-sysf/timekeepr/commit/d742021bc157e31c97447f82e5a8776909817a20))
+
+
+### Features
+
+* add billability resolution ([0d5dd76](https://github.com/bart-sysf/timekeepr/commit/0d5dd761af0a9ae02f756ebaf1207f254a39e9cc))
+* add the catalog API and OpenAPI contract ([0e8439e](https://github.com/bart-sysf/timekeepr/commit/0e8439e050958e2f7375b3cd39004adc2ef504ed))
+* add the catalog schema and queries ([9557163](https://github.com/bart-sysf/timekeepr/commit/9557163cdfef0e6beedf876aa9b1221031dfb221))
+* add the catalog screens and organization settings ([130f261](https://github.com/bart-sysf/timekeepr/commit/130f261da6834791a6d45a1da22d52072e1307c5))
+* add the catalog service ([e5ffaef](https://github.com/bart-sysf/timekeepr/commit/e5ffaef67df946a2ba7437dd5d81d2a2d391f5b7))
+
 # [1.1.0](https://github.com/bart-sysf/timekeepr/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 
