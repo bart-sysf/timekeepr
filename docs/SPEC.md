@@ -129,7 +129,7 @@ Mileage records business trips made with a privately owned vehicle. A mileage en
 
 Mileage is registered on its own or together with time. A combined registration creates one time entry and one mileage entry in a single transaction; both succeed or neither is created. The records are not linked afterwards: they are edited, processed and deleted independently. Several mileage entries may exist on the same day.
 
-A return trip is entered as one entry with the round-trip distance; the form offers a return-trip toggle that doubles the one-way distance and records "return" in the route (for example "Office – Customer site – Office").
+A return trip is entered as one entry with the round-trip distance; the form offers a return-trip toggle that doubles the one-way distance, and the entry stores a return-trip flag that displays show as origin – destination – origin (for example Office – Customer site – Office).
 
 ### 3.6 Frequent routes
 
@@ -153,7 +153,7 @@ Selected records can be marked processed, and processed records can be reopened.
 
 ### 3.8 Data integrity, history and concurrency
 
-Master data is archived, not deleted. Unprocessed entries can be soft-deleted after confirmation; deleted entries are excluded from reports, search and billing. Audit history is kept and a controlled restore operation exists (UI optional in v1). Processed records are never deleted through normal CRUD. Records have stable IDs, UTC created/updated timestamps, actor and source, and a version that increases on every change. Entry edits and processing use optimistic concurrency (HTTP ETag/If-Match or an explicit expected version; stale versions return a conflict). Catalog records use the same version check as entries, and archived catalog records can't be edited until restored.
+Master data is archived, not deleted. Unprocessed entries can be soft-deleted after confirmation; deleted entries are excluded from reports, search and billing. Audit history is kept and a controlled restore operation exists (UI optional in v1). Deleted entries can be restored through the API; the web app offers Undo right after deleting. Processed records are never deleted through normal CRUD. Records have stable IDs, UTC created/updated timestamps, actor and source, and a version that increases on every change. Entry edits and processing use optimistic concurrency (HTTP ETag/If-Match or an explicit expected version; stale versions return a conflict). Catalog records use the same version check as entries, and archived catalog records can't be edited until restored.
 
 Audit events record the organization (where applicable), the actor user or trusted operator, the token where applicable, the action, the resource ID, the time and relevant before/after fields. Record creation, edits, deletion, processing and reopening, billing-rule changes and security and administration changes. Never store passwords, tokens or session secrets in audit history. Audit data is append-only through the application; it isn't tamper-proof against the host administrator. Provide an entry history view; browsing the global audit log may stay a CLI capability.
 
@@ -323,7 +323,8 @@ Base `/api/v1`; `{org}` means `/organizations/{orgId}`.
 | `{org}/members` | Members for entry ownership and reports |
 | `{org}/customers`, `{org}/projects`, `{org}/work-types`, `{org}/routes` | List, create, get, update, archive |
 | `{org}/projects/{id}/work-type-rules` | Effective work types with billability; set or clear overrides |
-| `{org}/time-entries`, `{org}/mileage-entries` | List (with search and filters), create; get, update, delete eligible entries |
+| `{org}/time-entries`, `{org}/mileage-entries` | Create; get, update, delete and restore eligible entries |
+| `{org}/entries` | Unified time and mileage list with search, filters and totals |
 | `{org}/registrations` | Atomic combined time and mileage registration |
 | `{org}/entries/{kind}/{id}/history` | Entry audit history |
 | `{org}/week` | Week grid data for a user and week |
@@ -345,7 +346,7 @@ Content-Type: application/json
 {
   "project_id": "project_example",
   "work_type_id": "type_development",
-  "date": "2026-01-15",
+  "work_date": "2026-01-15",
   "duration_minutes": 150,
   "description": "Maintenance of deployment pipelines"
 }
@@ -364,7 +365,7 @@ Users create and revoke their own organization-bound tokens in Settings. Secrets
 
 No token can manage tokens or memberships, process or reopen entries, or delete anything. A token stops working when its account is disabled, its membership removed, or it expires or is revoked. Use HTTPS (or an explicit local development connection) and redact credentials from logs.
 
-API and MCP creates and processing requests require an idempotency key; the UI generates one where needed. Keys are scoped by principal, organization and operation, and stored atomically with the mutation together with a request digest and the result. An identical retry returns the original result; reuse with a different payload is a conflict. Authorization happens before a stored result is replayed. Keys are kept at least 30 days and pruned safely. Similar entries are never deduplicated by content: identical work can be legitimate.
+API and MCP creates and processing requests require an idempotency key; the UI generates one where needed. Browser sessions may send an idempotency key; the web app always does. Keys are scoped by principal, organization and operation, and stored atomically with the mutation together with a request digest and the result. An identical retry returns the original result; reuse with a different payload is a conflict. Authorization happens before a stored result is replayed. Keys are kept at least 30 days and pruned safely. Similar entries are never deduplicated by content: identical work can be legitimate.
 
 ## 8. MCP server
 
