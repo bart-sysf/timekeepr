@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -134,9 +135,16 @@ func TestSchemaNewerThanBinaryIsRefusedAndUntouched(t *testing.T) {
 	db := open(t, dir)
 	_, err := db.SQL().Exec("INSERT INTO goose_db_version (version_id, is_applied) VALUES (7, 1)")
 	must(t, err)
+	before := snapshot(t, db.SQL())
 	must(t, db.Close())
 
 	_, err = Open(context.Background(), dir)
+	raw, rerr := sql.Open("sqlite", DSN(filepath.Join(dir, "timekeepr.db")))
+	must(t, rerr)
+	defer raw.Close()
+	if after := snapshot(t, raw); after != before {
+		t.Errorf("a refused open changed the database:\nbefore %s\nafter  %s", before, after)
+	}
 	var tooNew *SchemaTooNewError
 	if !errors.As(err, &tooNew) || tooNew.Database != 7 || tooNew.Supported != 1 {
 		t.Fatalf("got %v, want SchemaTooNewError{7, 1}", err)
@@ -148,6 +156,15 @@ func TestSchemaNewerThanBinaryIsRefusedAndUntouched(t *testing.T) {
 	if !errors.Is(err, ErrSchemaTooNew) {
 		t.Fatal("error should match ErrSchemaTooNew")
 	}
+}
+
+// snapshot summarizes the migration rows and the instance row.
+func snapshot(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	var versions, created string
+	must(t, db.QueryRow("SELECT group_concat(version_id || ':' || is_applied) FROM (SELECT * FROM goose_db_version ORDER BY version_id)").Scan(&versions))
+	must(t, db.QueryRow("SELECT created_at FROM instance WHERE id = 1").Scan(&created))
+	return versions + " | " + created
 }
 
 func TestPing(t *testing.T) {

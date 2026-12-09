@@ -63,6 +63,12 @@ func TestHealthcheck(t *testing.T) {
 	}
 }
 
+func TestHealthcheckBadFlagExitsOne(t *testing.T) {
+	if code, _, errs := exec(t, "healthcheck", "--bogus"); code != 1 || errs == "" {
+		t.Errorf("code %d err %q", code, errs)
+	}
+}
+
 func TestHealthcheckTimesOut(t *testing.T) {
 	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {

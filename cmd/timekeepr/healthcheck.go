@@ -20,7 +20,7 @@ func healthcheck(ctx context.Context, args []string, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	url := fs.String("url", defaultHealthcheckURL, "URL to request")
 	if err := fs.Parse(args); err != nil {
-		return 2
+		return 1 // healthcheck exits 1 for every failure
 	}
 	ctx, cancel := context.WithTimeout(ctx, healthcheckTimeout)
 	defer cancel()

@@ -4,6 +4,8 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -21,9 +23,11 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/webassets"
 )
 
+// shutdownTimeout is how long shutdown waits for in-flight requests; a variable so tests can shorten it.
+var shutdownTimeout = 15 * time.Second
+
 const (
-	shutdownTimeout = 15 * time.Second
-	pingTimeout     = 2 * time.Second
+	pingTimeout = 2 * time.Second
 
 	contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
 		"font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
@@ -62,7 +66,7 @@ func newServer(deps Deps, extra func(chi.Router)) *Server {
 	s.ready.Store(true)
 
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, s.requestLog, securityHeaders, s.recoverer)
+	r.Use(requestID, s.requestLog, securityHeaders, s.recoverer)
 	r.Get("/healthz", s.healthz)
 	r.Head("/healthz", s.healthz)
 	r.Get("/readyz", s.readyz)
@@ -114,6 +118,12 @@ func (s *Server) Run(ctx context.Context, ln net.Listener) error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		err = srv.Shutdown(shutdownCtx)
 		cancel()
+		if errors.Is(err, context.DeadlineExceeded) {
+			// Requests still running after the wait are cut off; that is still a clean exit.
+			s.deps.Logger.Warn("shutdown timed out; closing remaining connections")
+			_ = srv.Close()
+			err = nil
+		}
 		<-serveErr
 	}
 	s.ready.Store(false)
@@ -122,6 +132,17 @@ func (s *Server) Run(ctx context.Context, ln net.Listener) error {
 		err = fmt.Errorf("close database: %w", cerr)
 	}
 	return err
+}
+
+// requestID gives every request a server-generated id. It ignores any
+// X-Request-Id header, so client-chosen text never reaches the logs.
+func requestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var raw [8]byte
+		_, _ = rand.Read(raw[:])
+		ctx := context.WithValue(r.Context(), middleware.RequestIDKey, hex.EncodeToString(raw[:]))
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 func isJSONPath(path string) bool {

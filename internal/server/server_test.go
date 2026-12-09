@@ -149,6 +149,55 @@ func TestPanicBecomesEnvelopeAndIsLogged(t *testing.T) {
 	}
 }
 
+func TestRequestIDIsServerGenerated(t *testing.T) {
+	s, logs := newTestServer(t, &fakeDB{})
+	req := httptest.NewRequest("GET", "/api/v1/meta", nil)
+	req.Header.Set("X-Request-Id", "client-chosen-value")
+	s.Handler().ServeHTTP(httptest.NewRecorder(), req)
+	if strings.Contains(logs.String(), "client-chosen-value") {
+		t.Errorf("a client header value reached the log: %s", logs)
+	}
+	var e map[string]any
+	if err := json.Unmarshal(logs.Bytes(), &e); err != nil {
+		t.Fatal(err)
+	}
+	if id, _ := e["request_id"].(string); len(id) < 8 {
+		t.Errorf("request_id %q should be a generated id", id)
+	}
+}
+
+func TestSlowShutdownStillExitsCleanly(t *testing.T) {
+	old := shutdownTimeout
+	shutdownTimeout = 50 * time.Millisecond
+	defer func() { shutdownTimeout = old }()
+	db := &fakeDB{}
+	s, _ := newTestServer(t, db)
+	release := make(chan struct{})
+	s.handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-release })
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- s.Run(ctx, ln) }()
+	go func() { _, _ = http.Get("http://" + ln.Addr().String() + "/") }()
+	time.Sleep(200 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return")
+	}
+	close(release)
+	if !db.closed.Load() {
+		t.Error("database not closed")
+	}
+}
+
 func TestRequestLog(t *testing.T) {
 	s, logs := newTestServer(t, &fakeDB{})
 	req := httptest.NewRequest("GET", "/api/v1/meta?token=secret", nil)
