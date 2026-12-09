@@ -7,9 +7,12 @@ import (
 	"io"
 	"net"
 
+	"github.com/bart-sysf/timekeepr/internal/api"
+	"github.com/bart-sysf/timekeepr/internal/auth"
 	"github.com/bart-sysf/timekeepr/internal/config"
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/logging"
+	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/server"
 )
 
@@ -17,6 +20,10 @@ import (
 func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 	cfg, err := config.Load(environ)
 	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if err := cfg.CheckServe(); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
@@ -37,7 +44,13 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		return 1
 	}
 	log.Info("starting", "version", version, "listen", ln.Addr().String(), "data_dir", cfg.DataDir)
-	srv := server.New(server.Deps{Version: version, DB: db, Logger: log})
+	srv := server.New(server.Deps{Version: version, DB: db, Logger: log, API: api.Deps{
+		Auth:           auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout),
+		Orgs:           &organization.Service{DB: db},
+		ExternalOrigin: cfg.ExternalOrigin,
+		Dev:            cfg.Dev,
+		Trusted:        cfg.TrustedProxies,
+	}})
 	if err := srv.Run(ctx, ln); err != nil && !errors.Is(err, context.Canceled) {
 		log.Error("server failed", "error", err)
 		return 1

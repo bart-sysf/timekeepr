@@ -1,0 +1,33 @@
+package api
+
+import (
+	"net/http"
+
+	"github.com/bart-sysf/timekeepr/internal/organization"
+)
+
+func (h *handlers) listOrganizations(w http.ResponseWriter, r *http.Request) {
+	items, err := h.Orgs.ListForUser(r.Context(), principal(r).UserID)
+	if err != nil {
+		h.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Items []organization.Org `json:"items"`
+	}{items})
+}
+
+func (h *handlers) getOrganization(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, organization.FromContext(r.Context()))
+}
+
+func (h *handlers) listMembers(w http.ResponseWriter, r *http.Request) {
+	items, err := h.Orgs.Members(r.Context(), organization.FromContext(r.Context()).ID)
+	if err != nil {
+		h.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Items []organization.Member `json:"items"`
+	}{items})
+}

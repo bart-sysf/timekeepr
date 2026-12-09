@@ -11,7 +11,7 @@ import (
 func do(t *testing.T, method, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	Router("1.2.3").ServeHTTP(rec, httptest.NewRequest(method, target, nil))
+	Router(Deps{Version: "1.2.3"}).ServeHTTP(rec, httptest.NewRequest(method, target, nil))
 	return rec
 }
 

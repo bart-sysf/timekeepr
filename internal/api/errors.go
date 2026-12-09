@@ -3,26 +3,17 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+
+	"github.com/bart-sysf/timekeepr/internal/apierror"
 )
 
 // FieldError names one invalid field in a request.
-type FieldError struct {
-	Field string `json:"field"`
-	Code  string `json:"code"`
-}
-
-type errorBody struct {
-	Code    string       `json:"code"`
-	Message string       `json:"message"`
-	Fields  []FieldError `json:"fields,omitempty"`
-}
+type FieldError = apierror.Field
 
 // WriteError writes {"error":{"code":…,"message":…,"fields":[…]}} with
 // Content-Type application/json and Cache-Control no-store.
 func WriteError(w http.ResponseWriter, status int, code, message string, fields []FieldError) {
-	writeJSON(w, status, struct {
-		Error errorBody `json:"error"`
-	}{errorBody{Code: code, Message: message, Fields: fields}})
+	apierror.Write(w, status, code, message, fields)
 }
 
 // NotFound writes the 404 envelope.
