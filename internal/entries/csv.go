@@ -64,9 +64,13 @@ func (s *Service) WriteCSV(ctx context.Context, w io.Writer, orgID string, f Fil
 	if totals.Count > MaxExportRows {
 		return ErrExportTooLarge
 	}
-	rows, err := s.rows(ctx, orgID, f, true, MaxExportRows, 0)
+	// One row more than allowed: entries may have been added since the count.
+	rows, err := s.rows(ctx, orgID, f, true, MaxExportRows+1, 0)
 	if err != nil {
 		return err
+	}
+	if len(rows) > MaxExportRows {
+		return ErrExportTooLarge
 	}
 	if _, err := io.WriteString(w, "\ufeff"); err != nil {
 		return err

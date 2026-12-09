@@ -919,3 +919,22 @@ func TestIdempotentCreate(t *testing.T) {
 		t.Fatalf("%d keys", n)
 	}
 }
+
+func TestEmptyOptionalReferencesAreRequired(t *testing.T) {
+	e := newEnv(t)
+	_, _, err := e.svc.CreateTime(e.ctx, e.org, e.actor, e.timeBody(`"user_id":""`), nil)
+	wantField(t, err, "user_id", "required")
+	_, _, err = e.svc.CreateMileage(e.ctx, e.org.ID, e.actor, e.mileageBody(`"user_id":""`), nil)
+	wantField(t, err, "user_id", "required")
+	_, _, err = e.svc.CreateMileage(e.ctx, e.org.ID, e.actor, e.mileageBody(`"route_id":""`), nil)
+	wantField(t, err, "route_id", "required")
+}
+
+func TestTodayUsesTheOrganizationZone(t *testing.T) {
+	s := &Service{Now: func() time.Time { return time.Date(2027, 1, 14, 23, 30, 0, 0, time.UTC) }}
+	for zone, want := range map[string]string{"Europe/Amsterdam": "2027-01-15", "UTC": "2027-01-14", "America/New_York": "2027-01-14"} {
+		if got := s.Today(zone); got != want {
+			t.Errorf("%s: %s, want %s", zone, got, want)
+		}
+	}
+}

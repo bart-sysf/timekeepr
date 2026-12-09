@@ -249,6 +249,9 @@ func parseDate(s string) (timing.Civil, error) {
 // archived, removed or disabled one is unavailable.
 
 func available(field, id string, lookup func() (bool, error)) error {
+	if id == "" {
+		return fieldErr(field, "required")
+	}
 	if !ids.Valid(id) {
 		return fieldErr(field, "invalid")
 	}
