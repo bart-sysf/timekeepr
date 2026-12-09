@@ -7,10 +7,13 @@
   },
   "nav": {
     "label": "Hoofdmenu",
-    "overview": "Overzicht"
+    "overview": "Overzicht",
+    "customers": "Klanten",
+    "projects": "Projecten"
   },
   "settings": {
-    "label": "Instellingen"
+    "label": "Instellingen",
+    "organization": "Organisatie"
   },
   "theme": {
     "label": "Thema",
@@ -60,5 +63,119 @@
     "title": "TimeKeepr is niet bereikbaar",
     "body": "Controleer je verbinding en probeer het opnieuw.",
     "retry": "Opnieuw proberen"
+  },
+  "actions": {
+    "new": "Nieuw",
+    "edit": "Bewerken",
+    "archive": "Archiveren",
+    "restore": "Herstellen",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "reload": "Opnieuw laden",
+    "create": "Aanmaken",
+    "confirm": "Archiveren"
+  },
+  "status": {
+    "label": "Status",
+    "active": "Actief",
+    "archived": "Gearchiveerd",
+    "all": "Alle"
+  },
+  "catalog": {
+    "billable": "Declarabel",
+    "notBillable": "Niet declarabel",
+    "archived": "Gearchiveerd",
+    "loading": "Laden…",
+    "loadError": "Dit kon niet worden geladen. Probeer het opnieuw.",
+    "name": "Naam",
+    "notes": "Notities",
+    "readOnlyArchivedOrg": "Deze organisatie is gearchiveerd. Je kunt kijken, maar niets wijzigen.",
+    "none": "Geen"
+  },
+  "errors": {
+    "taken": "Er is al een actief item met deze naam.",
+    "unavailable": "Deze keuze is niet beschikbaar.",
+    "invalid": "Deze waarde is niet geldig.",
+    "required": "Dit veld is verplicht.",
+    "versionConflict": "Dit item is ergens anders gewijzigd. Laad het opnieuw om de nieuwste versie te zien.",
+    "orgArchived": "Deze organisatie is gearchiveerd.",
+    "generic": "Er ging iets mis. Probeer het opnieuw.",
+    "customerArchived": "Deze klant is gearchiveerd. Herstel de klant eerst.",
+    "distanceInvalid": "Vul een getal in, zoals 12,5.",
+    "distancePrecision": "Gebruik maximaal 3 decimalen.",
+    "distanceRange": "Vul een afstand in van 0,001 tot 2000 km."
+  },
+  "customers": {
+    "title": "Klanten",
+    "detailTitle": "Klant",
+    "new": "Nieuwe klant",
+    "edit": "Klant bewerken",
+    "name": "Naam",
+    "notes": "Notities",
+    "activeProjects": "Actieve projecten",
+    "projects": "Projecten",
+    "empty": "Nog geen klanten. Een klant groepeert de projecten die je samen factureert.",
+    "emptyArchived": "Geen klanten voor dit filter.",
+    "noProjects": "Nog geen projecten.",
+    "archiveWithProjects": "Deze klant en de {count} actieve projecten archiveren?",
+    "archiveConfirmTitle": "Klant archiveren"
+  },
+  "projects": {
+    "title": "Projecten",
+    "detailTitle": "Project",
+    "new": "Nieuw project",
+    "internal": "Intern",
+    "internalOption": "Intern (geen klant)",
+    "customer": "Klant",
+    "timeDefault": "Tijd is standaard declarabel",
+    "mileageDefault": "Kilometers zijn standaard declarabel",
+    "timeColumn": "Tijd",
+    "mileageColumn": "Kilometers",
+    "empty": "Nog geen projecten. Op een project registreer je tijd en kilometers.",
+    "emptyArchived": "Geen projecten voor dit filter.",
+    "details": "Projectgegevens",
+    "rulesTitle": "Werksoorten",
+    "rulesIntro": "Overschrijf de standaard voor tijd per werksoort in dit project.",
+    "workType": "Werksoort",
+    "billability": "Declarabiliteit",
+    "effective": "Geldt nu",
+    "noWorkTypes": "Nog geen werksoorten. Voeg ze toe in de organisatie-instellingen.",
+    "saved": "Opgeslagen."
+  },
+  "rules": {
+    "projectDefault": "Projectstandaard ({value})",
+    "billable": "Declarabel",
+    "notBillable": "Niet declarabel"
+  },
+  "workTypes": {
+    "title": "Werksoorten",
+    "empty": "Nog geen werksoorten. Een werksoort beschrijft het soort werk, zoals Ontwikkeling of Overleg, en is beschikbaar in elk project.",
+    "new": "Nieuwe werksoort",
+    "edit": "Werksoort bewerken",
+    "name": "Naam",
+    "description": "Omschrijving"
+  },
+  "routes": {
+    "title": "Vaste routes",
+    "empty": "Nog geen routes. Een route bewaart een vertrekpunt, een bestemming en een afstand die je vaak rijdt.",
+    "new": "Nieuwe route",
+    "edit": "Route bewerken",
+    "name": "Naam",
+    "origin": "Vertrekpunt",
+    "destination": "Bestemming",
+    "distance": "Afstand (km, enkele reis)",
+    "defaultProject": "Standaardproject",
+    "noDefault": "Geen standaardproject",
+    "archivedOption": "{name} (gearchiveerd)",
+    "journey": "{origin} → {destination}",
+    "km": "{value} km"
+  },
+  "orgSettings": {
+    "title": "Organisatie-instellingen",
+    "name": "Naam",
+    "slug": "Slug",
+    "timezone": "Tijdzone",
+    "readOnlyNote": "De naam en de slug worden beheerd door degene die TimeKeepr beheert.",
+    "timezoneSaved": "Tijdzone opgeslagen."
   }
 }

@@ -7,10 +7,13 @@
   },
   "nav": {
     "label": "Main",
-    "overview": "Overview"
+    "overview": "Overview",
+    "customers": "Customers",
+    "projects": "Projects"
   },
   "settings": {
-    "label": "Settings"
+    "label": "Settings",
+    "organization": "Organization"
   },
   "theme": {
     "label": "Theme",
@@ -60,5 +63,119 @@
     "title": "TimeKeepr can't be reached",
     "body": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "actions": {
+    "new": "New",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reload": "Reload",
+    "create": "Create",
+    "confirm": "Archive"
+  },
+  "status": {
+    "label": "Status",
+    "active": "Active",
+    "archived": "Archived",
+    "all": "All"
+  },
+  "catalog": {
+    "billable": "Billable",
+    "notBillable": "Not billable",
+    "archived": "Archived",
+    "loading": "Loading…",
+    "loadError": "This couldn't be loaded. Try again.",
+    "name": "Name",
+    "notes": "Notes",
+    "readOnlyArchivedOrg": "This organization is archived. You can look, but not change anything.",
+    "none": "None"
+  },
+  "errors": {
+    "taken": "Another active item already uses this name.",
+    "unavailable": "This choice isn't available.",
+    "invalid": "This value isn't valid.",
+    "required": "This field is required.",
+    "versionConflict": "This item was changed elsewhere. Reload to see the latest version.",
+    "orgArchived": "This organization is archived.",
+    "generic": "Something went wrong. Try again.",
+    "customerArchived": "This customer is archived. Restore it first.",
+    "distanceInvalid": "Enter a number such as 12,5.",
+    "distancePrecision": "Use at most 3 decimals.",
+    "distanceRange": "Enter a distance from 0.001 to 2000 km."
+  },
+  "customers": {
+    "title": "Customers",
+    "detailTitle": "Customer",
+    "new": "New customer",
+    "edit": "Edit customer",
+    "name": "Name",
+    "notes": "Notes",
+    "activeProjects": "Active projects",
+    "projects": "Projects",
+    "empty": "No customers yet. A customer groups the projects you bill together.",
+    "emptyArchived": "No customers match this filter.",
+    "noProjects": "No projects yet.",
+    "archiveWithProjects": "Archive this customer and its {count} active projects?",
+    "archiveConfirmTitle": "Archive customer"
+  },
+  "projects": {
+    "title": "Projects",
+    "detailTitle": "Project",
+    "new": "New project",
+    "internal": "Internal",
+    "internalOption": "Internal (no customer)",
+    "customer": "Customer",
+    "timeDefault": "Time is billable by default",
+    "mileageDefault": "Mileage is billable by default",
+    "timeColumn": "Time",
+    "mileageColumn": "Mileage",
+    "empty": "No projects yet. A project is what you register time and mileage on.",
+    "emptyArchived": "No projects match this filter.",
+    "details": "Project details",
+    "rulesTitle": "Work types",
+    "rulesIntro": "Override the time default for a work type in this project.",
+    "workType": "Work type",
+    "billability": "Billability",
+    "effective": "Effective",
+    "noWorkTypes": "No work types yet. Add them in the organization settings.",
+    "saved": "Saved."
+  },
+  "rules": {
+    "projectDefault": "Project default ({value})",
+    "billable": "Billable",
+    "notBillable": "Not billable"
+  },
+  "workTypes": {
+    "title": "Work types",
+    "empty": "No work types yet. Work types describe the kind of work, such as Development or Meetings, and are available in every project.",
+    "new": "New work type",
+    "edit": "Edit work type",
+    "name": "Name",
+    "description": "Description"
+  },
+  "routes": {
+    "title": "Frequent routes",
+    "empty": "No routes yet. A route saves an origin, a destination and a distance you drive often.",
+    "new": "New route",
+    "edit": "Edit route",
+    "name": "Name",
+    "origin": "Origin",
+    "destination": "Destination",
+    "distance": "Distance (km, one way)",
+    "defaultProject": "Default project",
+    "noDefault": "No default project",
+    "archivedOption": "{name} (archived)",
+    "journey": "{origin} → {destination}",
+    "km": "{value} km"
+  },
+  "orgSettings": {
+    "title": "Organization settings",
+    "name": "Name",
+    "slug": "Slug",
+    "timezone": "Timezone",
+    "readOnlyNote": "The name and slug are managed by the person who runs TimeKeepr.",
+    "timezoneSaved": "Timezone saved."
   }
 }

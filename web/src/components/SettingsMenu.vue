@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { logout, session } from '@/lib/session'
 import LanguageSwitch from './LanguageSwitch.vue'
 import ThemeSwitch from './ThemeSwitch.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
+const orgSlug = computed(() => (typeof route.params.orgSlug === 'string' ? route.params.orgSlug : ''))
 const menu = ref<HTMLDetailsElement>()
 
 async function onLogout() {
@@ -92,6 +94,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
           {{ t('account.logout') }}
         </button>
       </div>
+      <RouterLink
+        v-if="orgSlug"
+        :to="`/o/${orgSlug}/settings`"
+        class="settings-link"
+        data-testid="org-settings-link"
+        @click="close()"
+      >
+        {{ t('orgSettings.title') }}
+      </RouterLink>
       <ThemeSwitch />
       <LanguageSwitch />
     </div>

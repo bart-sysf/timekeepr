@@ -4,6 +4,7 @@ import type { Me, Organization } from '@/lib/session'
 export const get = vi.fn()
 export const post = vi.fn()
 export const patch = vi.fn()
+export const put = vi.fn()
 export const setUnauthorizedHandler = vi.fn()
 
 /** The module that replaces '@/lib/api/client' in component tests. */
@@ -12,6 +13,7 @@ export const clientModule = {
     GET: (...args: unknown[]) => get(...args),
     POST: (...args: unknown[]) => post(...args),
     PATCH: (...args: unknown[]) => patch(...args),
+    PUT: (...args: unknown[]) => put(...args),
   },
   setUnauthorizedHandler: (...args: unknown[]) => setUnauthorizedHandler(...args),
 }
@@ -26,8 +28,8 @@ export const alice: Me = {
   preferences: { language: null, theme: null },
 }
 
-export const example: Organization = { id: '0193b6a2-0000-7000-8000-000000000001', name: 'Example Company', slug: 'example', timezone: 'Europe/Amsterdam', archived: false }
-export const sample: Organization = { id: '0193b6a2-0000-7000-8000-000000000002', name: 'Sample Studio', slug: 'sample', timezone: 'Europe/Amsterdam', archived: false }
+export const example: Organization = { id: '0193b6a2-0000-7000-8000-000000000001', name: 'Example Company', slug: 'example', timezone: 'Europe/Amsterdam', archived: false, version: 1 }
+export const sample: Organization = { id: '0193b6a2-0000-7000-8000-000000000002', name: 'Sample Studio', slug: 'sample', timezone: 'Europe/Amsterdam', archived: false, version: 1 }
 
 export interface Backend {
   me: Me | null
@@ -43,6 +45,7 @@ export function backend(state: Backend): Backend {
   get.mockReset()
   post.mockReset()
   patch.mockReset()
+  put.mockReset()
   get.mockImplementation(async (path: string) => {
     if (path === '/meta') return ok({ api_version: 'v1', version: '1.2.3' })
     if (path === '/me') {

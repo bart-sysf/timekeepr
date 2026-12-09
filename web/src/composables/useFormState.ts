@@ -1,0 +1,53 @@
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Failure, FailureKind } from '@/lib/catalog'
+
+const FIELD_KEYS: Record<string, string> = {
+  taken: 'errors.taken',
+  unavailable: 'errors.unavailable',
+  invalid: 'errors.invalid',
+  required: 'errors.required',
+}
+
+/** Server errors of one write form: messages next to fields and one alert. */
+export function useFormState() {
+  const { t } = useI18n()
+  const busy = ref(false)
+  const fields = ref<Record<string, string>>({})
+  const alertKind = ref<FailureKind | null>(null)
+  const alertCode = ref('')
+
+  function reset() {
+    fields.value = {}
+    alertKind.value = null
+    alertCode.value = ''
+  }
+
+  function fail(failure: Failure) {
+    fields.value = failure.fields
+    alertKind.value = failure.kind === 'fields' ? null : failure.kind
+    alertCode.value = failure.code
+  }
+
+  /** The dictionary message for a field's server error, or '' when it has none. */
+  function fieldError(field: string): string {
+    const code = fields.value[field]
+    return code ? t(FIELD_KEYS[code] ?? 'errors.invalid') : ''
+  }
+
+  const alertMessage = computed(() => {
+    switch (alertKind.value) {
+      case 'conflict':
+        return t('errors.versionConflict')
+      case 'archived':
+        return t('errors.orgArchived')
+      case 'notfound':
+      case 'error':
+        return alertCode.value === 'customer_archived' ? t('errors.customerArchived') : t('errors.generic')
+      default:
+        return ''
+    }
+  })
+
+  return { busy, fields, alertKind, alertMessage, reset, fail, fieldError }
+}

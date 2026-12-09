@@ -39,7 +39,12 @@ onMounted(async () => {
         class="primary-nav"
         :aria-label="t('nav.label')"
       >
-        <RouterLink :to="`/o/${currentOrg.slug}`">{{ t('nav.overview') }}</RouterLink>
+        <RouterLink
+          :to="`/o/${currentOrg.slug}`"
+          data-overview
+        >{{ t('nav.overview') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}/customers`">{{ t('nav.customers') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}/projects`">{{ t('nav.projects') }}</RouterLink>
       </nav>
       <SettingsMenu />
     </header>
