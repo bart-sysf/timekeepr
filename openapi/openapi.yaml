@@ -9,6 +9,8 @@ info:
     identifier: MIT
 servers:
   - url: /api/v1
+security:
+  - sessionCookie: []
 paths:
   /meta:
     get:
@@ -22,10 +24,303 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Meta"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in with a username and password
+      description: >-
+        Starts a session and sets the session cookie. An unknown user, a wrong
+        password, a disabled user and a user without a password all return the
+        same 401 invalid_credentials error. Login attempts are rate limited.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: The session cookie (timekeepr_session).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          description: Incorrect username or password (invalid_credentials), or an Authorization header was sent (unauthenticated).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Log out
+      description: Revokes the presented session and clears the cookie. It succeeds with or without a valid session.
+      security: []
+      responses:
+        "204":
+          description: Logged out. The session cookie is cleared.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        default:
+          $ref: "#/components/responses/Error"
+  /me:
+    get:
+      operationId: getMe
+      summary: Get the signed-in user
+      responses:
+        "200":
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        default:
+          $ref: "#/components/responses/Error"
+  /me/preferences:
+    get:
+      operationId: getPreferences
+      summary: Get the signed-in user's preferences
+      responses:
+        "200":
+          description: The preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updatePreferences
+      summary: Update the signed-in user's preferences
+      description: An omitted field is unchanged, null clears it, any other invalid value returns 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesPatch"
+      responses:
+        "200":
+          description: The updated preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations:
+    get:
+      operationId: listOrganizations
+      summary: List the organizations the user belongs to
+      description: Active memberships only, archived organizations included, sorted by name and then slug.
+      responses:
+        "200":
+          description: The organizations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}:
+    get:
+      operationId: getOrganization
+      summary: Get one organization
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/members:
+    get:
+      operationId: listMembers
+      summary: List the active members of an organization
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: The members, sorted by display name and then username.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
         default:
           $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: timekeepr_session
+      description: The session cookie set by login. API tokens are not supported yet.
+  parameters:
+    OrgId:
+      name: orgId
+      in: path
+      required: true
+      description: The organization ID (a lowercase UUID).
+      schema:
+        type: string
+        format: uuid
   schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          examples: [alice]
+        password:
+          type: string
+          format: password
+    Preferences:
+      type: object
+      additionalProperties: false
+      required: [language, theme]
+      properties:
+        language:
+          type: [string, "null"]
+          enum: [en, nl, null]
+        theme:
+          type: [string, "null"]
+          enum: [system, light, dark, null]
+    PreferencesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        language:
+          type: [string, "null"]
+          enum: [en, nl, null]
+        theme:
+          type: [string, "null"]
+          enum: [system, light, dark, null]
+    Me:
+      type: object
+      additionalProperties: false
+      required: [id, username, display_name, preferences]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          examples: [alice]
+        display_name:
+          type: string
+          examples: [Alice Example]
+        preferences:
+          $ref: "#/components/schemas/Preferences"
+    Organization:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, timezone, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Example Company]
+        slug:
+          type: string
+          examples: [example]
+        timezone:
+          type: string
+          examples: [Europe/Amsterdam]
+        archived:
+          type: boolean
+    OrganizationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Organization"
+    Member:
+      type: object
+      additionalProperties: false
+      required: [id, username, display_name, disabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        display_name:
+          type: string
+        disabled:
+          type: boolean
+    MemberList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
     Meta:
       type: object
       additionalProperties: false
@@ -62,7 +357,12 @@ components:
           properties:
             code:
               type: string
-              description: A stable machine-readable error code.
+              description: >-
+                A stable machine-readable error code: invalid_request,
+                unauthenticated, invalid_credentials, cross_origin, not_found,
+                organization_archived (no M1 route returns it yet),
+                request_too_large, unsupported_media_type, validation_failed,
+                rate_limited or internal.
               examples: [not_found]
             message:
               type: string
@@ -73,6 +373,59 @@ components:
               items:
                 $ref: "#/components/schemas/FieldError"
   responses:
+    Unauthenticated:
+      description: Authentication is required, or an Authorization header was sent (code unauthenticated).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    CrossOrigin:
+      description: The request came from another origin (code cross_origin).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The resource does not exist or is not available to the user (code not_found).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidRequest:
+      description: The body is not valid JSON or has unknown fields (code invalid_request).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RequestTooLarge:
+      description: The body exceeds 64 KiB (code request_too_large).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnsupportedMediaType:
+      description: The body is not application/json (code unsupported_media_type).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationFailed:
+      description: A field is missing or invalid (code validation_failed), with per-field codes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Too many login attempts (code rate_limited).
+      headers:
+        Retry-After:
+          description: Seconds until the limit window resets.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     Error:
       description: The request failed.
       content:
