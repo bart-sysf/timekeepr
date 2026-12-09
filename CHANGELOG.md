@@ -1,3 +1,19 @@
+# [1.3.0](https://github.com/bart-sysf/timekeepr/compare/v1.2.0...v1.3.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* report empty optional references as required and never truncate an export ([425568a](https://github.com/bart-sysf/timekeepr/commit/425568acbc3c6291ed938085130ee99c7211d2be))
+
+
+### Features
+
+* add time entry, mileage entry and idempotency tables ([a657c98](https://github.com/bart-sysf/timekeepr/commit/a657c980b545bc48eb50af777c440096d3f4e946))
+* compute start/end durations across offset changes ([e38fec3](https://github.com/bart-sysf/timekeepr/commit/e38fec372abe05c694d1c50fe27383e6467f3347))
+* register, list, export and audit time and mileage entries ([1fd3a26](https://github.com/bart-sysf/timekeepr/commit/1fd3a263c32166e619f9483735b8e88ece45fa9a))
+* serve time, mileage, registration, history and export routes ([c34d6cb](https://github.com/bart-sysf/timekeepr/commit/c34d6cb83357a77e4d5a50543d090aa291a8a6e3))
+* store create responses under idempotency keys ([a86d60e](https://github.com/bart-sysf/timekeepr/commit/a86d60e1020de3de26330bd85429232ba1a81c4d))
+
 # [1.2.0](https://github.com/bart-sysf/timekeepr/compare/v1.1.0...v1.2.0) (2026-12-09)
 
 
