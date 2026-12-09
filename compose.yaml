@@ -1,0 +1,27 @@
+services:
+  timekeepr:
+    # Builds from source. To run a release instead, set the image to
+    # ghcr.io/bart-sysf/timekeepr:<version> and remove the build line.
+    image: timekeepr:local
+    build: .
+    restart: unless-stopped
+    environment:
+      TIMEKEEPR_LOG_LEVEL: info
+      GOMEMLIMIT: 230MiB
+    volumes:
+      - timekeepr-data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "/timekeepr", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  timekeepr-data:

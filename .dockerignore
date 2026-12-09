@@ -1,0 +1,12 @@
+.git
+.github
+.data
+.impeccable
+bin
+web/node_modules
+web/dist
+internal/webassets/dist/*
+!internal/webassets/dist/.gitkeep
+docs
+*.md
+!README.md
