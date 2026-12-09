@@ -1,0 +1,403 @@
+name: Build and release
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  test:
+    if: github.actor != 'dependabot[bot]'
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify actions-lock
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh extension install github/gh-actions-lock
+          gh actions-lock --verify
+
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Verify go.mod
+        run: |
+          go mod verify
+          go mod tidy
+          if ! git diff --exit-code go.mod go.sum; then
+            echo "go.mod or go.sum is not tidy"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run gofmt
+        run: |
+          if [ -n "$(gofmt -l cmd internal)" ]; then
+            echo "Go files are not formatted:"
+            gofmt -l cmd internal
+            exit 1
+          fi
+
+      - name: Run tests
+        run: go test -race ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Check sqlc output
+        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  web:
+    if: github.actor != 'dependabot[bot]'
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Install Aikido Safe Chain
+        run: |
+          curl -fsSL https://github.com/AikidoSec/safe-chain/releases/download/1.5.27/install-safe-chain.sh -o /tmp/install-safe-chain.sh
+          echo "600ebddcb3aaf1fd53653a8d7985df44528722c0f5ee7eb9fff86f26a1a4e5a8  /tmp/install-safe-chain.sh" | sha256sum -c -
+          sh /tmp/install-safe-chain.sh --ci
+          rm /tmp/install-safe-chain.sh
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+          cache: false
+          package_json_file: web/package.json
+
+      - name: Verify Safe Chain protects pnpm, then check the web app
+        run: |
+          export PATH="$HOME/.safe-chain/shims:$HOME/.safe-chain/bin:$PATH"
+          cd /tmp
+          pnpm safe-chain-verify
+          cd "$GITHUB_WORKSPACE"
+          pnpm_path="$(command -v pnpm)"
+          test "$pnpm_path" = "$HOME/.safe-chain/shims/pnpm" || { echo "pnpm is not routed through Safe Chain: $pnpm_path" >&2; exit 1; }
+          pnpm --version
+          cd "$GITHUB_WORKSPACE/web"
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm run type-check
+          pnpm run test
+          pnpm run build
+
+  image:
+    if: github.actor != 'dependabot[bot]'
+    name: Build image
+    needs: [test, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Work out the release version
+        id: version
+        run: echo "version=$(go run ./cmd/release-gate next-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          platforms: linux/amd64
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          tags: timekeepr:verified
+
+      - name: Smoke image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          got=$(docker run --rm --read-only timekeepr:verified version)
+          test "$got" = "$VERSION" || { echo "image reports $got, want $VERSION" >&2; exit 1; }
+          docker run -d --name smoke --read-only --tmpfs /tmp --tmpfs /data:uid=65532,gid=65532 \
+            -p 127.0.0.1:18080:8080 timekeepr:verified
+          ready=false
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/readyz >/dev/null 2>&1; then ready=true; break; fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then docker logs smoke; exit 1; fi
+          curl -fsS http://127.0.0.1:18080/healthz || { docker logs smoke; exit 1; }
+          curl -fsS http://127.0.0.1:18080/ | grep -q '<div id="app">' || { docker logs smoke; exit 1; }
+          docker rm -f smoke
+
+      - name: Save verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save timekeepr:verified -o /tmp/timekeepr-image.tar
+
+      - name: Upload verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: verified-image
+          path: /tmp/timekeepr-image.tar
+          if-no-files-found: error
+
+  authorize:
+    # Only the merge of an approved pull request into main may release.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+    name: Authorize release
+    needs: [test, web, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Verify merged PR and release retry eligibility
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          EXPECTED_REPOSITORY: bart-sysf/timekeepr
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          go build -o "$RUNNER_TEMP/release-gate" ./cmd/release-gate
+          PRS_JSON=$(gh api "repos/$REPOSITORY/commits/$EVENT_SHA/pulls")
+          CURRENT_MAIN=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          PRIOR_RELEASE_JSON=$("$RUNNER_TEMP/release-gate" prior-release "$EVENT_SHA")
+          export PRS_JSON CURRENT_MAIN PRIOR_RELEASE_JSON
+          "$RUNNER_TEMP/release-gate" authorize
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+    name: Release
+    needs: [image, authorize]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: timekeepr-release-main
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Download verified image
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: verified-image
+          path: /tmp
+
+      - name: Find release already created for this approved SHA
+        id: prior
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPROVED_SHA: ${{ github.sha }}
+        run: |
+          go build -o "$RUNNER_TEMP/release-gate" ./cmd/release-gate
+          prior=$("$RUNNER_TEMP/release-gate" prior-release "$APPROVED_SHA")
+          echo "prior_release=$prior" >> "$GITHUB_OUTPUT"
+          if [[ "$prior" == null ]]; then echo "exists=false" >> "$GITHUB_OUTPUT"; else echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Require current main before a new release
+        if: steps.prior.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          remote=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$remote" = "$GITHUB_SHA" || { echo "Refusing stale release: main is $remote, verified image is $GITHUB_SHA" >&2; exit 1; }
+
+      - name: Run semantic release
+        id: semantic
+        if: steps.prior.outputs.exists == 'false'
+        uses: cycjimmy/semantic-release-action@v8.1.4
+        with:
+          semantic_version: 25.0.2
+          extra_plugins: |
+            @semantic-release/changelog@6.0.3
+            @semantic-release/commit-analyzer@13.0.1
+            @semantic-release/exec@7.1.0
+            @semantic-release/git@10.0.1
+            @semantic-release/github@12.0.2
+            @semantic-release/release-notes-generator@14.1.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve release or authorized missing-image retry
+        id: version
+        env:
+          RELEASED: ${{ steps.semantic.outputs.new_release_published }}
+          RELEASE_VERSION: ${{ steps.semantic.outputs.new_release_version }}
+          PRIOR_RELEASE_JSON: ${{ steps.prior.outputs.prior_release }}
+        run: |
+          resolved=$("$RUNNER_TEMP/release-gate" release-version)
+          if [[ -n "$resolved" ]]; then echo "version=$resolved" >> "$GITHUB_OUTPUT"; else echo "No release belongs to this commit; skipping image publication."; fi
+
+      - name: Require the verified image to carry the release version
+        if: steps.version.outputs.version != ''
+        env:
+          VERIFIED: ${{ needs.image.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          test "$VERSION" = "$VERIFIED" || { echo "Verified image carries $VERIFIED but the release is $VERSION; not publishing." >&2; exit 1; }
+
+      - name: Load verified image
+        if: steps.version.outputs.version != ''
+        run: docker load -i /tmp/timekeepr-image.tar
+
+      - name: Log in to GHCR
+        if: steps.version.outputs.version != ''
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish image only when the version tag is missing
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image="ghcr.io/bart-sysf/timekeepr:$VERSION"
+          MANIFEST_OUTPUT=$(docker manifest inspect "$image" 2>&1) && MANIFEST_FOUND=true || MANIFEST_FOUND=false
+          export MANIFEST_OUTPUT MANIFEST_FOUND
+          action=$("$RUNNER_TEMP/release-gate" image-action)
+          if [[ "$action" == publish ]]; then
+            docker tag timekeepr:verified "$image"
+            docker push "$image"
+          else
+            echo "$image already exists; preserving the immutable tag."
+          fi
+
+  scan:
+    if: needs.release.outputs.version != ''
+    name: Scan released image
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: read
+      issues: write
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scan released image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ghcr.io/bart-sysf/timekeepr:${{ needs.release.outputs.version }}
+          format: json
+          output: trivy-results.json
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+      - name: Record scan summary
+        uses: actions/github-script@v9.0.0
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('trivy-results.json', 'utf8'));
+            const vulns = (report.Results || []).flatMap(r => r.Vulnerabilities || []);
+            await core.summary.addHeading('Trivy scan: timekeepr', 3)
+              .addRaw(`Image: ghcr.io/bart-sysf/timekeepr:${process.env.VERSION}`).addBreak()
+              .addRaw(`HIGH: ${vulns.filter(v => v.Severity === 'HIGH').length}; CRITICAL: ${vulns.filter(v => v.Severity === 'CRITICAL').length}`).write();
+
+      - name: Create or update Trivy findings issue
+        uses: actions/github-script@v9.0.0
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('trivy-results.json', 'utf8'));
+            const vulns = (report.Results || []).flatMap(r => r.Vulnerabilities || []);
+            if (!vulns.length) { core.info('No Trivy findings detected.'); return; }
+            const label = 'trivy-findings';
+            try { await github.rest.issues.getLabel({ ...context.repo, name: label }); }
+            catch { await github.rest.issues.createLabel({ ...context.repo, name: label, color: 'd73a4a', description: 'Automated Trivy vulnerability findings' }); }
+            const title = 'security: trivy findings for timekeepr';
+            const body = `Trivy found ${vulns.length} HIGH/CRITICAL vulnerabilities in ghcr.io/bart-sysf/timekeepr:${process.env.VERSION}.\n\nWorkflow: ${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const { data } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: label, per_page: 100 });
+            const existing = data.find(issue => issue.title === title);
+            if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: [label], assignees: ['bart-sysf'] });
