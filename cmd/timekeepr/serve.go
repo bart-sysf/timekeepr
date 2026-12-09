@@ -1,0 +1,46 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+
+	"github.com/bart-sysf/timekeepr/internal/config"
+	"github.com/bart-sysf/timekeepr/internal/database"
+	"github.com/bart-sysf/timekeepr/internal/logging"
+	"github.com/bart-sysf/timekeepr/internal/server"
+)
+
+// serve runs the server until ctx is cancelled and returns the exit code.
+func serve(ctx context.Context, environ []string, stderr io.Writer) int {
+	cfg, err := config.Load(environ)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	log, err := logging.New(stderr, cfg.LogLevel, cfg.LogFormat)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	db, err := database.Open(ctx, cfg.DataDir)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	ln, err := net.Listen("tcp", cfg.Listen)
+	if err != nil {
+		_ = db.Close()
+		fmt.Fprintf(stderr, "listen: %v\n", err)
+		return 1
+	}
+	log.Info("starting", "version", version, "listen", ln.Addr().String(), "data_dir", cfg.DataDir)
+	srv := server.New(server.Deps{Version: version, DB: db, Logger: log})
+	if err := srv.Run(ctx, ln); err != nil && !errors.Is(err, context.Canceled) {
+		log.Error("server failed", "error", err)
+		return 1
+	}
+	return 0
+}
