@@ -45,6 +45,26 @@ const (
 	SessionLoginSucceeded = "session.login_succeeded"
 	SessionLoginFailed    = "session.login_failed"
 	SessionLogout         = "session.logout"
+
+	CustomerCreated          = "customer.created"
+	CustomerUpdated          = "customer.updated"
+	CustomerArchived         = "customer.archived"
+	CustomerRestored         = "customer.restored"
+	ProjectCreated           = "project.created"
+	ProjectUpdated           = "project.updated"
+	ProjectArchived          = "project.archived"
+	ProjectRestored          = "project.restored"
+	ProjectWorkTypeRuleSet   = "project.work_type_rule_set"
+	ProjectWorkTypeRuleClear = "project.work_type_rule_cleared"
+	WorkTypeCreated          = "work_type.created"
+	WorkTypeUpdated          = "work_type.updated"
+	WorkTypeArchived         = "work_type.archived"
+	WorkTypeRestored         = "work_type.restored"
+	RouteCreated             = "route.created"
+	RouteUpdated             = "route.updated"
+	RouteArchived            = "route.archived"
+	RouteRestored            = "route.restored"
+	OrganizationUpdated      = "organization.updated"
 )
 
 // Event is one audit row. Never put secrets in Changes.
