@@ -2,7 +2,7 @@
 
 A small, self-hosted application for registering business time and mileage, preparing billing summaries and reporting business activity. It replaces a spreadsheet; it is not an accounting or workforce management system.
 
-TimeKeepr is under construction. The current build serves an empty, themed, bilingual shell (English and Dutch, light and dark) and reports its health. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
+TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). There is no time or mileage registration yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -12,7 +12,16 @@ You need Docker with Compose.
 docker compose up -d --build
 ```
 
-Open <http://127.0.0.1:8080>. The port is bound to the loopback interface only; put a reverse proxy with TLS in front of it to reach TimeKeepr from other machines. The database lives in the `timekeepr-data` volume, mounted at `/data`.
+Then create the owner, an organization and its first member (see [docs/administration.md](docs/administration.md) for every command). `--password-stdin` reads the password from the first line of standard input; without it the command asks twice on a terminal.
+
+```sh
+docker compose exec timekeepr /timekeepr admin init --username owner --display-name "Olivia Owner"
+printf '%s\n' "$PASSWORD" | docker compose exec -T timekeepr /timekeepr user create --username alice --display-name "Alice Example" --password-stdin
+docker compose exec timekeepr /timekeepr org create --name "Example Company" --slug example --timezone Europe/Amsterdam
+docker compose exec timekeepr /timekeepr org add-user example alice
+```
+
+Open <http://127.0.0.1:8080> and log in. The port is bound to the loopback interface only; put a reverse proxy with TLS in front of it to reach TimeKeepr from other machines. The database lives in the `timekeepr-data` volume, mounted at `/data`.
 
 The container reports health through `timekeepr healthcheck`. Probe it yourself with `GET /healthz` (the process serves HTTP) and `GET /readyz` (the database answers). To run a published release instead of building from source, set the `image` in `compose.yaml` to `ghcr.io/bart-sysf/timekeepr:<version>` and remove the `build` line. Images are published for linux/amd64 only.
 
@@ -26,9 +35,13 @@ The container reports health through `timekeepr healthcheck`. Probe it yourself 
 | `TIMEKEEPR_DATA_DIR` | `/data` | Directory for the SQLite database and the instance lock. Created with mode 0700. |
 | `TIMEKEEPR_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TIMEKEEPR_LOG_FORMAT` | `json` | `json` or `text`. Logs go to stderr. |
-| `TIMEKEEPR_DEV` | `false` | `true` or `false`. Local development only. |
+| `TIMEKEEPR_DEV` | `false` | `true` or `false`. Local development only: lets the server start without an external origin. |
+| `TIMEKEEPR_EXTERNAL_ORIGIN` | none | Required unless `TIMEKEEPR_DEV=true`. The address people type in the browser: `https://host[:port]`, or `http://` with host `localhost`, `127.0.0.1` or `[::1]`. No path, query or userinfo. `compose.yaml` defaults it to `http://127.0.0.1:8080`. |
+| `TIMEKEEPR_TRUSTED_PROXIES` | empty | Comma-separated IP addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for login rate limiting. |
+| `TIMEKEEPR_SESSION_MAX_AGE` | `720h` | Absolute session lifetime, a Go duration from `1h` to `8760h`. |
+| `TIMEKEEPR_SESSION_IDLE_TIMEOUT` | `168h` | A session unused for this long ends. A Go duration from `5m` up to the maximum age. |
 
-Only one server may use a data directory at a time. Back up the data directory (or the volume) while the server is stopped.
+The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up the data directory (or the volume) while the server is stopped.
 
 ## Development
 

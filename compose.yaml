@@ -7,7 +7,9 @@ services:
     restart: unless-stopped
     environment:
       TIMEKEEPR_LOG_LEVEL: info
-      GOMEMLIMIT: 230MiB
+      # The address people type in the browser. Use the https:// URL of your TLS proxy in production.
+      TIMEKEEPR_EXTERNAL_ORIGIN: ${TIMEKEEPR_EXTERNAL_ORIGIN:-http://127.0.0.1:8080}
+      GOMEMLIMIT: 460MiB
     volumes:
       - timekeepr-data:/data
     ports:
@@ -16,7 +18,7 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 256m
+    mem_limit: 512m
     pids_limit: 128
     healthcheck:
       test: ["CMD", "/timekeepr", "healthcheck"]

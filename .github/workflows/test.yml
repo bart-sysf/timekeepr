@@ -164,7 +164,7 @@ jobs:
           got=$(docker run --rm --read-only timekeepr:verified version)
           test "$got" = "$VERSION" || { echo "image reports $got, want $VERSION" >&2; exit 1; }
           docker run -d --name smoke --read-only --tmpfs /tmp --tmpfs /data:uid=65532,gid=65532 \
-            -p 127.0.0.1:18080:8080 timekeepr:verified
+            -e TIMEKEEPR_EXTERNAL_ORIGIN=http://127.0.0.1:18080 -p 127.0.0.1:18080:8080 timekeepr:verified
           ready=false
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:18080/readyz >/dev/null 2>&1; then ready=true; break; fi
@@ -173,6 +173,14 @@ jobs:
           if [[ "$ready" != true ]]; then docker logs smoke; exit 1; fi
           curl -fsS http://127.0.0.1:18080/healthz || { docker logs smoke; exit 1; }
           curl -fsS http://127.0.0.1:18080/ | grep -q '<div id="app">' || { docker logs smoke; exit 1; }
+          # A non-dev server answers 401 without a session, and the CLI works next to it.
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/v1/me)
+          test "$code" = 401 || { echo "GET /api/v1/me gave $code, want 401" >&2; docker logs smoke; exit 1; }
+          printf 'correct-horse-example-1\n' | docker exec -i smoke /timekeepr user create --username smoke --display-name "Smoke Test" --password-stdin \
+            || { docker logs smoke; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://127.0.0.1:18080' -H 'Content-Type: application/json' \
+            -d '{"username":"smoke","password":"correct-horse-example-1"}' http://127.0.0.1:18080/api/v1/auth/login)
+          test "$code" = 200 || { echo "login gave $code, want 200" >&2; docker logs smoke; exit 1; }
           docker rm -f smoke
 
       - name: Save verified image

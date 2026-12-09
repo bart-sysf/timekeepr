@@ -9,7 +9,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | # | Milestone | Outcome | Status |
 |---|---|---|---|
 | M0 | Foundations | One container serves an empty, themed, bilingual shell and reports healthy | Done |
-| M1 | Platform and access | Operators provision users and organizations; members log in and switch organizations safely | Planned |
+| M1 | Platform and access | Operators provision users and organizations; members log in and switch organizations safely | Done |
 | M2 | Catalog | Customers, projects, work types with billability rules, and frequent routes are managed | Planned |
 | M3 | Registration | Time and mileage are registered, searched, edited, exported, backed up and restored | Planned |
 | M4 | Week view | Spreadsheet-speed week grid on desktop and a day view on mobile | Planned |
@@ -31,7 +31,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 
 ### M1 — Platform and access
 
-- CLI: owner bootstrap, users, organizations, memberships, disable and archive, safe deletion and owner recovery.
+- CLI: owner bootstrap, users, organizations, memberships, disable and archive, safe user deletion and owner recovery. `org delete` moved to M3, together with `backup create`.
 - Password authentication, sessions, CSRF and origin checks, login rate limiting, logout, current user and preferences.
 - Organization middleware with live membership checks, the organization switcher and the no-membership empty state.
 - Audit infrastructure, used for administration and security events.
@@ -55,6 +55,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 - Entries screen: quick entry, list with text search, filters, sorting and pagination, edit, duplicate, delete; mobile-friendly form and list. Reviewed with Impeccable.
 - Detailed CSV export with formula-injection protection.
 - `backup create` and the documented restore procedure, demonstrated with synthetic data.
+- `org delete` (moved from M1): it purges an organization's data, so it arrives with backups.
 
 **Acceptance:** 2h 30m by duration and 09:00–11:30 by start/end both store 150 minutes. A start time in a skipped DST hour is rejected. Mileage registers alone and with time; a failed combined registration creates neither. Explicit false and true override the opposite defaults; changing project rules doesn't change existing entries. Concurrent edits produce a conflict instead of a lost update. Search finds entries by description, route and project name. The CSV export matches the stored values. A backup restores with intact records. From here, daily registration can move off the spreadsheet once the server is deployed.
 
