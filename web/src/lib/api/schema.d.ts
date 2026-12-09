@@ -276,7 +276,7 @@ export interface paths {
         head?: never;
         /**
          * Update a project
-         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409. A project with time or mileage entries, deleted ones included, keeps its customer: changing customer_id returns 409 project_has_entries.
          */
         patch: operations["updateProject"];
         trace?: never;
@@ -519,6 +519,222 @@ export interface paths {
          * @description Needs the stored version. Restoring an active record changes nothing.
          */
         post: operations["restoreRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List time and mileage entries
+         * @description Both kinds together, ordered by work_date, creation time and ID in the direction of sort. Deleted entries are excluded. totals covers every matching entry, not only this page. A work_type_id filter excludes mileage. A malformed parameter, or date_from after date_to, returns 400.
+         */
+        get: operations["listEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/entries/{kind}/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an entry's history
+         * @description Oldest first. It works for deleted entries.
+         */
+        get: operations["getEntryHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/exports/entries.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export entries as CSV
+         * @description UTF-8 with a byte order mark, comma-separated with CRLF, oldest first, with the filters of the entry list. limit, offset and sort return 400. More than 50,000 matching entries returns 422 export_too_large. Text cells that a spreadsheet could read as a formula start with an apostrophe.
+         */
+        get: operations["exportEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register time and mileage together
+         * @description Validates both parts and creates both entries in one transaction, or neither. Field errors carry the part, such as mileage.purpose. With an Idempotency-Key header, an identical retry returns the stored response and creates nothing; the same key with another body returns 409 idempotency_key_reused.
+         */
+        post: operations["createRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/time-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register time
+         * @description Send duration_minutes, or start_time and end_time with optional end_next_day and timezone (default: the organization's). Start/end durations are computed in that zone: a skipped wall time is nonexistent, a repeated one means its first occurrence. With an Idempotency-Key header, an identical retry returns the stored response and creates nothing; the same key with another body returns 409 idempotency_key_reused.
+         */
+        post: operations["createTimeEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/time-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one time entry
+         * @description A deleted entry returns 404.
+         */
+        get: operations["getTimeEntry"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a time entry
+         * @description Soft-deletes the entry and returns it with its new version, so it can be restored. Deleting a deleted entry changes nothing. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict.
+         */
+        delete: operations["deleteTimeEntry"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a time entry
+         * @description Needs the stored version. An omitted field is unchanged; only billable_override accepts null, which resets billability to the current project rules. duration_minutes switches to duration mode; start_time with end_time switches to or updates start/end mode. A new work_date recomputes a start/end duration. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict. A change that alters nothing returns 200 without a new version.
+         */
+        patch: operations["updateTimeEntry"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/time-entries/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted time entry
+         * @description Restoring an entry that is not deleted changes nothing. References are not checked again. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict.
+         */
+        post: operations["restoreTimeEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/mileage-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register mileage
+         * @description distance_meters is the full distance driven. With route_id, omitted origin, destination, distance (doubled for a return trip) and project come from the route; the entry keeps no reference to it. With an Idempotency-Key header, an identical retry returns the stored response and creates nothing; the same key with another body returns 409 idempotency_key_reused.
+         */
+        post: operations["createMileageEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/mileage-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one mileage entry
+         * @description A deleted entry returns 404.
+         */
+        get: operations["getMileageEntry"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a mileage entry
+         * @description Soft-deletes the entry and returns it with its new version, so it can be restored. Deleting a deleted entry changes nothing. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict.
+         */
+        delete: operations["deleteMileageEntry"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a mileage entry
+         * @description Needs the stored version. An omitted field is unchanged; only billable_override accepts null, which resets billability to the project default. The distance is never derived from return_trip. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict. A change that alters nothing returns 200 without a new version.
+         */
+        patch: operations["updateMileageEntry"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/mileage-entries/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted mileage entry
+         * @description Restoring an entry that is not deleted changes nothing. References are not checked again. A processed entry returns 409 entry_processed; a stale version returns 409 version_conflict.
+         */
+        post: operations["restoreMileageEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -800,7 +1016,7 @@ export interface components {
         Error: {
             error: {
                 /**
-                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived, request_too_large, unsupported_media_type, validation_failed, rate_limited, name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived or internal.
+                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived, request_too_large, unsupported_media_type, validation_failed, rate_limited, name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived, project_has_entries, entry_processed, idempotency_key_reused, export_too_large or internal.
                  * @example not_found
                  */
                 code: string;
@@ -809,6 +1025,248 @@ export interface components {
                 /** @description Per-field problems, present only when there are some. */
                 fields?: components["schemas"]["FieldError"][];
             };
+        };
+        UserRef: {
+            /** Format: uuid */
+            id: string;
+            /** @example Alice Example */
+            display_name: string;
+        };
+        Timing: {
+            /** @example 09:00 */
+            start_time: string;
+            /** @example 09:00 */
+            end_time: string;
+            end_next_day: boolean;
+            timezone: string;
+        };
+        TimeEntry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "time";
+            /** Format: uuid */
+            id: string;
+            user: components["schemas"]["UserRef"];
+            project: components["schemas"]["ProjectRef"];
+            /** @description The customer, or null for an internal project. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            work_type: components["schemas"]["WorkTypeRef"];
+            /** Format: date */
+            work_date: string;
+            duration_minutes: number;
+            /** @description null for an entry registered by duration. */
+            timing: components["schemas"]["Timing"] | null;
+            description: string;
+            billable_override: boolean | null;
+            is_billable: boolean;
+            /** @enum {string} */
+            state: "non_billable" | "unprocessed" | "processed";
+            /** Format: date-time */
+            processed_at: string | null;
+            deleted: boolean;
+            /**
+             * @description The interface that created the entry.
+             * @enum {string}
+             */
+            source: "ui" | "api" | "mcp" | "cli";
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TimeEntryCreate: {
+            /**
+             * Format: uuid
+             * @description A member of the organization. Defaults to the session user on create.
+             */
+            user_id?: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            work_type_id: string;
+            /**
+             * Format: date
+             * @description From 2000-01-01 to 2099-12-31.
+             */
+            work_date: string;
+            duration_minutes?: number;
+            /** @example 09:00 */
+            start_time?: string;
+            /** @example 09:00 */
+            end_time?: string;
+            end_next_day?: boolean;
+            /** @description An IANA timezone name such as Europe/Amsterdam. */
+            timezone?: string;
+            description: string;
+            /** @description true or false overrides the project rules; null or omitted inherits them. */
+            billable_override?: boolean | null;
+        };
+        TimeEntryPatch: {
+            /** @description The version read before the change. */
+            version: number;
+            /**
+             * Format: uuid
+             * @description A member of the organization. Defaults to the session user on create.
+             */
+            user_id?: string;
+            /** Format: uuid */
+            project_id?: string;
+            /** Format: uuid */
+            work_type_id?: string;
+            /**
+             * Format: date
+             * @description From 2000-01-01 to 2099-12-31.
+             */
+            work_date?: string;
+            duration_minutes?: number;
+            /** @example 09:00 */
+            start_time?: string;
+            /** @example 09:00 */
+            end_time?: string;
+            end_next_day?: boolean;
+            /** @description An IANA timezone name such as Europe/Amsterdam. */
+            timezone?: string;
+            description?: string;
+            /** @description true or false overrides the project rules; null or omitted inherits them. */
+            billable_override?: boolean | null;
+        };
+        MileageEntry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "mileage";
+            /** Format: uuid */
+            id: string;
+            user: components["schemas"]["UserRef"];
+            project: components["schemas"]["ProjectRef"];
+            /** @description The customer, or null for an internal project. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            /** Format: date */
+            work_date: string;
+            /** @description The full distance driven in meters (the round trip for a return trip). */
+            distance_meters: number;
+            origin: string;
+            destination: string;
+            return_trip: boolean;
+            purpose: string;
+            billable_override: boolean | null;
+            is_billable: boolean;
+            /** @enum {string} */
+            state: "non_billable" | "unprocessed" | "processed";
+            /** Format: date-time */
+            processed_at: string | null;
+            deleted: boolean;
+            /**
+             * @description The interface that created the entry.
+             * @enum {string}
+             */
+            source: "ui" | "api" | "mcp" | "cli";
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Without route_id, project_id, distance_meters, origin and destination are required. */
+        MileageEntryCreate: {
+            /**
+             * Format: uuid
+             * @description A member of the organization. Defaults to the session user on create.
+             */
+            user_id?: string;
+            /** Format: uuid */
+            project_id?: string;
+            /**
+             * Format: date
+             * @description From 2000-01-01 to 2099-12-31.
+             */
+            work_date: string;
+            /** @description The full distance driven in meters (the round trip for a return trip). */
+            distance_meters?: number;
+            origin?: string;
+            destination?: string;
+            return_trip?: boolean;
+            purpose: string;
+            /** @description true or false overrides the project rules; null or omitted inherits them. */
+            billable_override?: boolean | null;
+            /**
+             * Format: uuid
+             * @description An active route that fills the omitted fields.
+             */
+            route_id?: string;
+        };
+        MileageEntryPatch: {
+            /** @description The version read before the change. */
+            version: number;
+            /**
+             * Format: uuid
+             * @description A member of the organization. Defaults to the session user on create.
+             */
+            user_id?: string;
+            /** Format: uuid */
+            project_id?: string;
+            /**
+             * Format: date
+             * @description From 2000-01-01 to 2099-12-31.
+             */
+            work_date?: string;
+            /** @description The full distance driven in meters (the round trip for a return trip). */
+            distance_meters?: number;
+            origin?: string;
+            destination?: string;
+            return_trip?: boolean;
+            purpose?: string;
+            /** @description true or false overrides the project rules; null or omitted inherits them. */
+            billable_override?: boolean | null;
+        };
+        RegistrationCreate: {
+            time: components["schemas"]["TimeEntryCreate"];
+            mileage: components["schemas"]["MileageEntryCreate"];
+        };
+        Registration: {
+            time_entry: components["schemas"]["TimeEntry"];
+            mileage_entry: components["schemas"]["MileageEntry"];
+        };
+        EntryTotals: {
+            count: number;
+            time_minutes: number;
+            mileage_meters: number;
+        };
+        EntryList: {
+            items: (components["schemas"]["TimeEntry"] | components["schemas"]["MileageEntry"])[];
+            /** @description The offset of the next page, or null on the last page. */
+            next_offset: number | null;
+            totals: components["schemas"]["EntryTotals"];
+        };
+        /** @description A user with id and display_name, or the operator. */
+        HistoryActor: {
+            /** @enum {string} */
+            kind: "user" | "operator";
+            /** Format: uuid */
+            id?: string;
+            display_name?: string;
+        };
+        HistoryItem: {
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            action: "created" | "updated" | "deleted" | "restored";
+            actor: components["schemas"]["HistoryActor"];
+            /** @enum {string} */
+            source: "ui" | "api" | "mcp" | "cli";
+            /** @description before and after values of the changed fields; null for delete and restore. */
+            changes: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntryHistory: {
+            items: components["schemas"]["HistoryItem"][];
         };
     };
     responses: {
@@ -839,7 +1297,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The body is not valid JSON or has unknown fields (code invalid_request). */
+        /** @description The body is not valid JSON or has unknown fields, or a parameter or header is malformed (code invalid_request). */
         InvalidRequest: {
             headers: {
                 [name: string]: unknown;
@@ -848,7 +1306,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The change conflicts with the current state (code name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived or organization_archived). */
+        /** @description The change conflicts with the current state (code name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived, project_has_entries (a project with entries keeps its customer), entry_processed, idempotency_key_reused or organization_archived). */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -875,7 +1333,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description A field is missing or invalid (code validation_failed), with per-field codes. */
+        /** @description A field is missing or invalid (code validation_failed), with per-field codes, or an export is too large (code export_too_large). */
         ValidationFailed: {
             headers: {
                 [name: string]: unknown;
@@ -918,8 +1376,34 @@ export interface components {
         Limit: number;
         /** @description The number of records to skip. */
         Offset: number;
-        /** @description Only projects of this customer, or none for internal projects. */
+        /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
         CustomerFilter: string;
+        /** @description A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. */
+        IdempotencyKey: string;
+        /** @description The version read before the change. */
+        Version: number;
+        /** @description The kind of entry. */
+        EntryKind: "time" | "mileage";
+        /** @description Only time or only mileage entries. */
+        EntryKindFilter: "time" | "mileage";
+        /** @description The first work date to include. */
+        DateFrom: string;
+        /** @description The last work date to include. */
+        DateTo: string;
+        /** @description Only entries of this member. */
+        UserFilter: string;
+        /** @description Only entries of this project. */
+        ProjectFilter: string;
+        /** @description Only time entries of this work type. */
+        WorkTypeFilter: string;
+        /** @description Only entries in this state. */
+        StateFilter: "non_billable" | "unprocessed" | "processed";
+        /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
+        Search: string;
+        /** @description The order of the work dates. */
+        Sort: "date_desc" | "date_asc";
+        /** @description The page size, 1 to 200. */
+        EntryLimit: number;
     };
     requestBodies: never;
     headers: never;
@@ -1418,7 +1902,7 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description The number of records to skip. */
                 offset?: components["parameters"]["Offset"];
-                /** @description Only projects of this customer, or none for internal projects. */
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
                 customer_id?: components["parameters"]["CustomerFilter"];
             };
             header?: never;
@@ -2102,6 +2586,542 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listEntries: {
+        parameters: {
+            query?: {
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+                /** @description The first work date to include. */
+                date_from?: components["parameters"]["DateFrom"];
+                /** @description The last work date to include. */
+                date_to?: components["parameters"]["DateTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Only entries in this state. */
+                state?: components["parameters"]["StateFilter"];
+                /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
+                q?: components["parameters"]["Search"];
+                /** @description The order of the work dates. */
+                sort?: components["parameters"]["Sort"];
+                /** @description The page size, 1 to 200. */
+                limit?: components["parameters"]["EntryLimit"];
+                /** @description The number of records to skip. */
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryList"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntryHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The kind of entry. */
+                kind: components["parameters"]["EntryKind"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The changes of the entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryHistory"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportEntries: {
+        parameters: {
+            query?: {
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+                /** @description The first work date to include. */
+                date_from?: components["parameters"]["DateFrom"];
+                /** @description The last work date to include. */
+                date_to?: components["parameters"]["DateTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Only entries in this state. */
+                state?: components["parameters"]["StateFilter"];
+                /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
+                q?: components["parameters"]["Search"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file. */
+            200: {
+                headers: {
+                    /** @description attachment; filename="timekeepr-entries-<slug>-<YYYYMMDD>.csv", dated today in the organization's timezone. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example kind,entry_id,work_date,user,customer,project,work_type,duration_minutes,distance_meters,distance_km,origin,destination,return_trip,description,billable,billable_override,state,processed_at,created_at,updated_at,source
+                     *     time,0193c1d0-3333-7aaa-8bbb-000000000003,2027-01-15,Alice Example,Example Customer,Website maintenance,Development,150,,,,,,Maintenance of deployment pipelines,true,,unprocessed,,2027-01-15T12:00:00.000Z,2027-01-15T12:00:00.000Z,ui
+                     */
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationCreate"];
+            };
+        };
+        responses: {
+            /** @description Both new entries. */
+            201: {
+                headers: {
+                    /** @description Present and true when this is the stored response of an earlier request with the same key. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createTimeEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description The new time entry. */
+            201: {
+                headers: {
+                    /** @description Present and true when this is the stored response of an earlier request with the same key. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTimeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTimeEntry: {
+        parameters: {
+            query: {
+                /** @description The version read before the change. */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deleted entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateTimeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryPatch"];
+            };
+        };
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreTimeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createMileageEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MileageEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description The new mileage entry. */
+            201: {
+                headers: {
+                    /** @description Present and true when this is the stored response of an earlier request with the same key. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MileageEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getMileageEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MileageEntry"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMileageEntry: {
+        parameters: {
+            query: {
+                /** @description The version read before the change. */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deleted entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MileageEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateMileageEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MileageEntryPatch"];
+            };
+        };
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MileageEntry"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreMileageEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MileageEntry"];
                 };
             };
             400: components["responses"]["InvalidRequest"];

@@ -60,6 +60,15 @@ func (s *Service) now() time.Time {
 	return time.Now().UTC()
 }
 
+// Today is the current date in the zone, or in UTC when the zone is unknown.
+func (s *Service) Today(zone string) string {
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		loc = time.UTC
+	}
+	return s.now().In(loc).Format(time.DateOnly)
+}
+
 // Ref is a catalog record shown inside an entry.
 type Ref struct {
 	ID       string `json:"id"`

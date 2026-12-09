@@ -11,6 +11,7 @@ import (
 
 	"github.com/bart-sysf/timekeepr/internal/auth"
 	"github.com/bart-sysf/timekeepr/internal/catalog"
+	"github.com/bart-sysf/timekeepr/internal/entries"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
 
@@ -20,6 +21,7 @@ type Deps struct {
 	Auth    *auth.Service
 	Orgs    *organization.Service
 	Catalog *catalog.Service
+	Entries *entries.Service
 	// ExternalOrigin is the normalized origin browsers use; empty only in development.
 	ExternalOrigin string
 	Dev            bool
@@ -92,6 +94,23 @@ func Router(deps Deps) http.Handler {
 			r.Patch("/organizations/{orgId}/routes/{id}", h.patchRoute)
 			r.Post("/organizations/{orgId}/routes/{id}/archive", h.archiveRoute)
 			r.Post("/organizations/{orgId}/routes/{id}/restore", h.restoreRoute)
+
+			r.Get("/organizations/{orgId}/entries", h.listEntries)
+			r.Get("/organizations/{orgId}/entries/{kind}/{id}/history", h.entryHistory)
+			r.Get("/organizations/{orgId}/exports/entries.csv", h.exportEntries)
+			r.Post("/organizations/{orgId}/registrations", h.createRegistration)
+
+			r.Post("/organizations/{orgId}/time-entries", h.createTimeEntry)
+			r.Get("/organizations/{orgId}/time-entries/{id}", h.getTimeEntry)
+			r.Patch("/organizations/{orgId}/time-entries/{id}", h.patchTimeEntry)
+			r.Delete("/organizations/{orgId}/time-entries/{id}", h.deleteTimeEntry)
+			r.Post("/organizations/{orgId}/time-entries/{id}/restore", h.restoreTimeEntry)
+
+			r.Post("/organizations/{orgId}/mileage-entries", h.createMileageEntry)
+			r.Get("/organizations/{orgId}/mileage-entries/{id}", h.getMileageEntry)
+			r.Patch("/organizations/{orgId}/mileage-entries/{id}", h.patchMileageEntry)
+			r.Delete("/organizations/{orgId}/mileage-entries/{id}", h.deleteMileageEntry)
+			r.Post("/organizations/{orgId}/mileage-entries/{id}/restore", h.restoreMileageEntry)
 		})
 	})
 	return r

@@ -18,6 +18,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/auth"
 	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/database"
+	"github.com/bart-sysf/timekeepr/internal/entries"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
 
@@ -54,7 +55,7 @@ func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
 	e.auth.Limiter = auth.NewLimiter(clock)
 	e.admin = admin.New(db)
 	e.admin.Now = clock
-	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted})
+	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted})
 	return e
 }
 
@@ -573,6 +574,12 @@ func TestRouteTable(t *testing.T) {
 		want = append(want, "GET "+base, "POST "+base, "GET "+base+"/{id}", "PATCH "+base+"/{id}", "POST "+base+"/{id}/archive", "POST "+base+"/{id}/restore")
 	}
 	want = append(want, "GET /organizations/{orgId}/projects/{id}/work-type-rules", "PUT /organizations/{orgId}/projects/{id}/work-type-rules/{workTypeId}")
+	for _, kind := range []string{"time-entries", "mileage-entries"} {
+		base := "/organizations/{orgId}/" + kind
+		want = append(want, "POST "+base, "GET "+base+"/{id}", "PATCH "+base+"/{id}", "DELETE "+base+"/{id}", "POST "+base+"/{id}/restore")
+	}
+	want = append(want, "GET /organizations/{orgId}/entries", "GET /organizations/{orgId}/entries/{kind}/{id}/history",
+		"GET /organizations/{orgId}/exports/entries.csv", "POST /organizations/{orgId}/registrations")
 	sort.Strings(want)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("routes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

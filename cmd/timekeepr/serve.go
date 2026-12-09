@@ -12,6 +12,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/config"
 	"github.com/bart-sysf/timekeepr/internal/database"
+	"github.com/bart-sysf/timekeepr/internal/entries"
 	"github.com/bart-sysf/timekeepr/internal/logging"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/server"
@@ -49,6 +50,7 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		Auth:           auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout),
 		Orgs:           &organization.Service{DB: db},
 		Catalog:        &catalog.Service{DB: db},
+		Entries:        &entries.Service{DB: db},
 		ExternalOrigin: cfg.ExternalOrigin,
 		Dev:            cfg.Dev,
 		Trusted:        cfg.TrustedProxies,
