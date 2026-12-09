@@ -133,7 +133,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update the organization's timezone
+         * @description Needs the stored version. A body with only the version, or the current timezone, changes nothing. An archived organization returns 409 organization_archived.
+         */
+        patch: operations["updateOrganization"];
         trace?: never;
     };
     "/organizations/{orgId}/members": {
@@ -147,6 +151,374 @@ export interface paths {
         get: operations["listMembers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List customers
+         * @description Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+         */
+        get: operations["listCustomers"];
+        put?: never;
+        /** Create a customer */
+        post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one customer */
+        get: operations["getCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a customer
+         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+         */
+        patch: operations["updateCustomer"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/customers/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a customer
+         * @description Needs the stored version. Archiving an archived record changes nothing. With active projects it needs archive_projects: true, which archives them too.
+         */
+        post: operations["archiveCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/customers/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a customer
+         * @description Needs the stored version. Restoring an active record changes nothing.
+         */
+        post: operations["restoreCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List projects
+         * @description Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+         */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create a project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one project */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a project
+         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+         */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a project
+         * @description Needs the stored version. Archiving an archived record changes nothing.
+         */
+        post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a project
+         * @description Needs the stored version. Restoring an active record changes nothing.
+         */
+        post: operations["restoreProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects/{id}/work-type-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a project's work-type rules
+         * @description Every active work type, plus archived ones that carry an override, ordered by name.
+         */
+        get: operations["listWorkTypeRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/projects/{id}/work-type-rules/{workTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear a project's billability override for a work type
+         * @description Needs the project version. billable true or false sets the override, null clears it, an omitted billable returns 422. It increments the project version.
+         */
+        put: operations["setWorkTypeRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/work-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List work types
+         * @description Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+         */
+        get: operations["listWorkTypes"];
+        put?: never;
+        /** Create a work type */
+        post: operations["createWorkType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/work-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one work type */
+        get: operations["getWorkType"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a work type
+         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+         */
+        patch: operations["updateWorkType"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/work-types/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a work type
+         * @description Needs the stored version. Archiving an archived record changes nothing.
+         */
+        post: operations["archiveWorkType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/work-types/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a work type
+         * @description Needs the stored version. Restoring an active record changes nothing.
+         */
+        post: operations["restoreWorkType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List routes
+         * @description Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+         */
+        get: operations["listRoutes"];
+        put?: never;
+        /** Create a route */
+        post: operations["createRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/routes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one route */
+        get: operations["getRoute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a route
+         * @description Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+         */
+        patch: operations["updateRoute"];
+        trace?: never;
+    };
+    "/organizations/{orgId}/routes/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a route
+         * @description Needs the stored version. Archiving an archived record changes nothing.
+         */
+        post: operations["archiveRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/routes/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a route
+         * @description Needs the stored version. Restoring an active record changes nothing.
+         */
+        post: operations["restoreRoute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -194,6 +566,13 @@ export interface components {
             /** @example Europe/Amsterdam */
             timezone: string;
             archived: boolean;
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+        };
+        OrganizationPatch: {
+            version: number;
+            /** @description An IANA timezone name such as Europe/Amsterdam. */
+            timezone?: string;
         };
         OrganizationList: {
             items: components["schemas"]["Organization"][];
@@ -207,6 +586,198 @@ export interface components {
         };
         MemberList: {
             items: components["schemas"]["Member"][];
+        };
+        VersionRequest: {
+            /** @description The version read before the change. */
+            version: number;
+        };
+        Customer: {
+            /** Format: uuid */
+            id: string;
+            /** @example Example Customer */
+            name: string;
+            notes: string;
+            active_project_count: number;
+            archived: boolean;
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CustomerList: {
+            items: components["schemas"]["Customer"][];
+            /** @description The offset of the next page, or null on the last page. */
+            next_offset: number | null;
+        };
+        CustomerCreate: {
+            name: string;
+            notes?: string;
+        };
+        CustomerPatch: {
+            /** @description The version read before the change. */
+            version: number;
+            name?: string;
+            notes?: string;
+        };
+        CustomerArchive: {
+            /** @description The version read before the change. */
+            version: number;
+            /** @description Also archive the customer's active projects in the same change. */
+            archive_projects?: boolean;
+        };
+        CustomerRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+        };
+        Project: {
+            /** Format: uuid */
+            id: string;
+            /** @example Website maintenance */
+            name: string;
+            notes: string;
+            /** @description The customer, or null for an internal project. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            time_billable_default: boolean;
+            mileage_billable_default: boolean;
+            archived: boolean;
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ProjectList: {
+            items: components["schemas"]["Project"][];
+            /** @description The offset of the next page, or null on the last page. */
+            next_offset: number | null;
+        };
+        ProjectCreate: {
+            name: string;
+            notes?: string;
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @description Defaults to true with a customer and false for an internal project. */
+            time_billable_default?: boolean;
+            /** @description Defaults to true with a customer and false for an internal project. */
+            mileage_billable_default?: boolean;
+        };
+        ProjectPatch: {
+            /** @description The version read before the change. */
+            version: number;
+            name?: string;
+            notes?: string;
+            /**
+             * Format: uuid
+             * @description A customer ID, or null to make the project internal.
+             */
+            customer_id?: string | null;
+            time_billable_default?: boolean;
+            mileage_billable_default?: boolean;
+        };
+        WorkTypeRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+        };
+        WorkTypeRule: {
+            work_type: components["schemas"]["WorkTypeRef"];
+            /** @description The project's time-billability override, or null to use the project default. */
+            override: boolean | null;
+            effective_billable: boolean;
+        };
+        WorkTypeRules: {
+            project_version: number;
+            items: components["schemas"]["WorkTypeRule"][];
+        };
+        WorkTypeRuleSet: {
+            /** @description The version read before the change. */
+            version: number;
+            /** @description true or false sets the override, null clears it. */
+            billable: boolean | null;
+        };
+        WorkType: {
+            /** Format: uuid */
+            id: string;
+            /** @example Development */
+            name: string;
+            description: string;
+            archived: boolean;
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        WorkTypeList: {
+            items: components["schemas"]["WorkType"][];
+            /** @description The offset of the next page, or null on the last page. */
+            next_offset: number | null;
+        };
+        WorkTypeCreate: {
+            name: string;
+            description?: string;
+        };
+        WorkTypePatch: {
+            /** @description The version read before the change. */
+            version: number;
+            name?: string;
+            description?: string;
+        };
+        ProjectRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+        };
+        Route: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            origin: string;
+            destination: string;
+            /** @description The one-way distance in meters. */
+            distance_meters: number;
+            default_project: components["schemas"]["ProjectRef"] | null;
+            archived: boolean;
+            /** @description Increases on every change. Send it back when updating. */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RouteList: {
+            items: components["schemas"]["Route"][];
+            /** @description The offset of the next page, or null on the last page. */
+            next_offset: number | null;
+        };
+        RouteCreate: {
+            name: string;
+            origin: string;
+            destination: string;
+            distance_meters: number;
+            /** Format: uuid */
+            default_project_id?: string | null;
+        };
+        RoutePatch: {
+            /** @description The version read before the change. */
+            version: number;
+            name?: string;
+            origin?: string;
+            destination?: string;
+            distance_meters?: number;
+            /**
+             * Format: uuid
+             * @description A project ID, or null to clear the default.
+             */
+            default_project_id?: string | null;
         };
         Meta: {
             /**
@@ -229,7 +800,7 @@ export interface components {
         Error: {
             error: {
                 /**
-                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived (no M1 route returns it yet), request_too_large, unsupported_media_type, validation_failed, rate_limited or internal.
+                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived, request_too_large, unsupported_media_type, validation_failed, rate_limited, name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived or internal.
                  * @example not_found
                  */
                 code: string;
@@ -270,6 +841,15 @@ export interface components {
         };
         /** @description The body is not valid JSON or has unknown fields (code invalid_request). */
         InvalidRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The change conflicts with the current state (code name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived or organization_archived). */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -328,6 +908,18 @@ export interface components {
     parameters: {
         /** @description The organization ID (a lowercase UUID). */
         OrgId: string;
+        /** @description The record ID (a lowercase UUID) within the organization. */
+        Id: string;
+        /** @description The work type ID (a lowercase UUID) within the organization. */
+        WorkTypeId: string;
+        /** @description Which records to list. The default is active. */
+        Status: "active" | "archived" | "all";
+        /** @description The page size, 1 to 500. */
+        Limit: number;
+        /** @description The number of records to skip. */
+        Offset: number;
+        /** @description Only projects of this customer, or none for internal projects. */
+        CustomerFilter: string;
     };
     requestBodies: never;
     headers: never;
@@ -543,6 +1135,42 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    updateOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationPatch"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
     listMembers: {
         parameters: {
             query?: never;
@@ -566,6 +1194,924 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Which records to list. The default is active. */
+                status?: components["parameters"]["Status"];
+                /** @description The page size, 1 to 500. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The number of records to skip. */
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of customers ordered by name, then ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerList"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCreate"];
+            };
+        };
+        responses: {
+            /** @description The new customer. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPatch"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    archiveCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerArchive"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: {
+                /** @description Which records to list. The default is active. */
+                status?: components["parameters"]["Status"];
+                /** @description The page size, 1 to 500. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The number of records to skip. */
+                offset?: components["parameters"]["Offset"];
+                /** @description Only projects of this customer, or none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of projects ordered by name, then ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description The new project. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPatch"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    archiveProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listWorkTypeRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkTypeRules"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setWorkTypeRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+                /** @description The work type ID (a lowercase UUID) within the organization. */
+                workTypeId: components["parameters"]["WorkTypeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkTypeRuleSet"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkTypeRules"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listWorkTypes: {
+        parameters: {
+            query?: {
+                /** @description Which records to list. The default is active. */
+                status?: components["parameters"]["Status"];
+                /** @description The page size, 1 to 500. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The number of records to skip. */
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of work types ordered by name, then ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkTypeList"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createWorkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkTypeCreate"];
+            };
+        };
+        responses: {
+            /** @description The new work type. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkType"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getWorkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkType"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateWorkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkTypePatch"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkType"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    archiveWorkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkType"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreWorkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkType"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listRoutes: {
+        parameters: {
+            query?: {
+                /** @description Which records to list. The default is active. */
+                status?: components["parameters"]["Status"];
+                /** @description The page size, 1 to 500. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The number of records to skip. */
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of routes ordered by name, then ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteList"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteCreate"];
+            };
+        };
+        responses: {
+            /** @description The new route. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutePatch"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    archiveRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The record ID (a lowercase UUID) within the organization. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description The record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["CrossOrigin"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
             default: components["responses"]["Error"];
         };
     };

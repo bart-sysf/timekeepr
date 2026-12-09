@@ -10,7 +10,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 |---|---|---|---|
 | M0 | Foundations | One container serves an empty, themed, bilingual shell and reports healthy | Done |
 | M1 | Platform and access | Operators provision users and organizations; members log in and switch organizations safely | Done |
-| M2 | Catalog | Customers, projects, work types with billability rules, and frequent routes are managed | Planned |
+| M2 | Catalog | Customers, projects, work types with billability rules, and frequent routes are managed | Done |
 | M3 | Registration | Time and mileage are registered, searched, edited, exported, backed up and restored | Planned |
 | M4 | Week view | Spreadsheet-speed week grid on desktop and a day view on mobile | Planned |
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Planned |

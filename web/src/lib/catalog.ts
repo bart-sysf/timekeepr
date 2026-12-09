@@ -1,0 +1,117 @@
+import { api } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { session, type Organization } from '@/lib/session'
+
+type Schemas = components['schemas']
+export type Customer = Schemas['Customer']
+export type Project = Schemas['Project']
+export type WorkType = Schemas['WorkType']
+export type Route = Schemas['Route']
+export type WorkTypeRules = Schemas['WorkTypeRules']
+export type Kind = 'customers' | 'projects' | 'work-types' | 'routes'
+export type Query = Record<string, string | number | undefined>
+
+/** Why a write did not go through, as the forms show it. */
+export type FailureKind = 'conflict' | 'archived' | 'fields' | 'notfound' | 'error'
+export interface Failure {
+  ok: false
+  kind: FailureKind
+  status: number
+  code: string
+  /** Server field errors: field name to code (`taken`, `unavailable`, …). */
+  fields: Record<string, string>
+}
+export type Outcome<T> = { ok: true; data: T } | Failure
+
+interface ErrorBody {
+  error?: { code?: string; fields?: { field: string; code: string }[] }
+}
+type Raw = (path: string, init?: unknown) => Promise<{ data?: unknown; error?: unknown; response: { status: number } }>
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT'
+
+function failure(status: number, error: unknown): Failure {
+  const body = (error ?? {}) as ErrorBody
+  const code = body.error?.code ?? ''
+  const fields: Record<string, string> = {}
+  for (const f of body.error?.fields ?? []) fields[f.field] = f.code
+  let kind: FailureKind = 'error'
+  if (code === 'version_conflict') kind = 'conflict'
+  else if (code === 'organization_archived') kind = 'archived'
+  else if (status === 404) kind = 'notfound'
+  else if (Object.keys(fields).length > 0) kind = 'fields'
+  return { ok: false, kind, status, code, fields }
+}
+
+/** One API call. It never throws: a network failure is a failure of kind `error`. */
+export async function call<T>(method: Method, path: string, init: { body?: unknown; query?: Query } = {}): Promise<Outcome<T>> {
+  try {
+    const options: { body?: unknown; params?: { query: Query } } = {}
+    if (init.body !== undefined) options.body = init.body
+    if (init.query) options.params = { query: init.query }
+    const result = await (api[method] as unknown as Raw)(path, options)
+    const status = result.response.status
+    if (status >= 200 && status < 300 && result.data !== undefined) return { ok: true, data: result.data as T }
+    return failure(status, result.error)
+  } catch {
+    return failure(0, undefined)
+  }
+}
+
+const base = (orgId: string) => `/organizations/${orgId}`
+
+interface Page<T> {
+  items: T[]
+  next_offset: number | null
+}
+
+/** Fetches every page of a list route by following `next_offset`. */
+export async function listAll<T>(orgId: string, kind: Kind, query: Query = {}): Promise<Outcome<T[]>> {
+  const items: T[] = []
+  let offset: number | null = 0
+  while (offset !== null) {
+    const page: Outcome<Page<T>> = await call<Page<T>>('GET', `${base(orgId)}/${kind}`, { query: { ...query, limit: 500, offset } })
+    if (!page.ok) return page
+    items.push(...page.data.items)
+    offset = page.data.next_offset
+  }
+  return { ok: true, data: items }
+}
+
+export function getRecord<T>(orgId: string, kind: Kind, id: string): Promise<Outcome<T>> {
+  return call<T>('GET', `${base(orgId)}/${kind}/${id}`)
+}
+
+export function createRecord<T>(orgId: string, kind: Kind, body: object): Promise<Outcome<T>> {
+  return call<T>('POST', `${base(orgId)}/${kind}`, { body })
+}
+
+export function updateRecord<T>(orgId: string, kind: Kind, id: string, version: number, body: object): Promise<Outcome<T>> {
+  return call<T>('PATCH', `${base(orgId)}/${kind}/${id}`, { body: { version, ...body } })
+}
+
+export function archiveRecord<T>(orgId: string, kind: Kind, id: string, version: number, extra: object = {}): Promise<Outcome<T>> {
+  return call<T>('POST', `${base(orgId)}/${kind}/${id}/archive`, { body: { version, ...extra } })
+}
+
+export function restoreRecord<T>(orgId: string, kind: Kind, id: string, version: number): Promise<Outcome<T>> {
+  return call<T>('POST', `${base(orgId)}/${kind}/${id}/restore`, { body: { version } })
+}
+
+export function getRules(orgId: string, projectId: string): Promise<Outcome<WorkTypeRules>> {
+  return call<WorkTypeRules>('GET', `${base(orgId)}/projects/${projectId}/work-type-rules`)
+}
+
+/** Sets (true/false) or clears (null) a project's override for a work type. */
+export function setRule(orgId: string, projectId: string, workTypeId: string, version: number, billable: boolean | null): Promise<Outcome<WorkTypeRules>> {
+  return call<WorkTypeRules>('PUT', `${base(orgId)}/projects/${projectId}/work-type-rules/${workTypeId}`, { body: { version, billable } })
+}
+
+/** Saves the organization's timezone and keeps the session's copy in step. */
+export async function saveTimezone(org: Organization, timezone: string): Promise<Outcome<Organization>> {
+  const result = await call<Organization>('PATCH', base(org.id), { body: { version: org.version, timezone } })
+  if (result.ok) {
+    const index = session.organizations.findIndex((o) => o.id === org.id)
+    if (index >= 0) session.organizations[index] = result.data
+  }
+  return result
+}

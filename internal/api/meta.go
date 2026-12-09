@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/bart-sysf/timekeepr/internal/auth"
+	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
 
@@ -18,6 +19,7 @@ type Deps struct {
 	Version string
 	Auth    *auth.Service
 	Orgs    *organization.Service
+	Catalog *catalog.Service
 	// ExternalOrigin is the normalized origin browsers use; empty only in development.
 	ExternalOrigin string
 	Dev            bool
@@ -59,6 +61,37 @@ func Router(deps Deps) http.Handler {
 			r.Use(organization.Middleware(deps.Orgs, h.internalError))
 			r.Get("/organizations/{orgId}", h.getOrganization)
 			r.Get("/organizations/{orgId}/members", h.listMembers)
+			r.Patch("/organizations/{orgId}", h.patchOrganization)
+
+			r.Get("/organizations/{orgId}/customers", h.listCustomers)
+			r.Post("/organizations/{orgId}/customers", h.createCustomer)
+			r.Get("/organizations/{orgId}/customers/{id}", h.getCustomer)
+			r.Patch("/organizations/{orgId}/customers/{id}", h.patchCustomer)
+			r.Post("/organizations/{orgId}/customers/{id}/archive", h.archiveCustomer)
+			r.Post("/organizations/{orgId}/customers/{id}/restore", h.restoreCustomer)
+
+			r.Get("/organizations/{orgId}/projects", h.listProjects)
+			r.Post("/organizations/{orgId}/projects", h.createProject)
+			r.Get("/organizations/{orgId}/projects/{id}", h.getProject)
+			r.Patch("/organizations/{orgId}/projects/{id}", h.patchProject)
+			r.Post("/organizations/{orgId}/projects/{id}/archive", h.archiveProject)
+			r.Post("/organizations/{orgId}/projects/{id}/restore", h.restoreProject)
+			r.Get("/organizations/{orgId}/projects/{id}/work-type-rules", h.listRules)
+			r.Put("/organizations/{orgId}/projects/{id}/work-type-rules/{workTypeId}", h.putRule)
+
+			r.Get("/organizations/{orgId}/work-types", h.listWorkTypes)
+			r.Post("/organizations/{orgId}/work-types", h.createWorkType)
+			r.Get("/organizations/{orgId}/work-types/{id}", h.getWorkType)
+			r.Patch("/organizations/{orgId}/work-types/{id}", h.patchWorkType)
+			r.Post("/organizations/{orgId}/work-types/{id}/archive", h.archiveWorkType)
+			r.Post("/organizations/{orgId}/work-types/{id}/restore", h.restoreWorkType)
+
+			r.Get("/organizations/{orgId}/routes", h.listRoutes)
+			r.Post("/organizations/{orgId}/routes", h.createRoute)
+			r.Get("/organizations/{orgId}/routes/{id}", h.getRoute)
+			r.Patch("/organizations/{orgId}/routes/{id}", h.patchRoute)
+			r.Post("/organizations/{orgId}/routes/{id}/archive", h.archiveRoute)
+			r.Post("/organizations/{orgId}/routes/{id}/restore", h.restoreRoute)
 		})
 	})
 	return r

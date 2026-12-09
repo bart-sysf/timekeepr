@@ -44,9 +44,11 @@ describe('AppShell', () => {
     expect(focusable[0]?.getAttribute('href')).toBe('#main')
     expect(wrapper.find('header').exists()).toBe(true)
     expect(wrapper.find('nav[aria-label="Main"]').exists()).toBe(true)
-    expect(wrapper.findAll('nav a')).toHaveLength(1)
-    expect(wrapper.find('nav a').text()).toBe('Overview')
-    expect(wrapper.find('nav a').attributes('href')).toBe('/o/example')
+    expect(wrapper.findAll('nav a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Overview', '/o/example'],
+      ['Customers', '/o/example/customers'],
+      ['Projects', '/o/example/projects'],
+    ])
     expect(wrapper.find('main#main').exists()).toBe(true)
     expect(wrapper.find('footer').exists()).toBe(true)
   })
@@ -65,6 +67,21 @@ describe('AppShell', () => {
     ;(menu.element as HTMLDetailsElement).open = true
     await menu.trigger('keydown', { key: 'Escape' })
     expect((menu.element as HTMLDetailsElement).open).toBe(false)
+  })
+
+  it('links to the organization settings from the settings menu on organization routes only', async () => {
+    const { wrapper } = await mountApp('/o/example')
+    const link = wrapper.find('[data-testid="org-settings-link"]')
+    expect(link.text()).toBe('Organization settings')
+    expect(link.attributes('href')).toBe('/o/example/settings')
+    // The link sits above the theme and language groups, and no header control is named "Settings" twice.
+    const panel = wrapper.find('.settings-panel').element
+    expect(panel.querySelector('[data-testid="org-settings-link"]')?.compareDocumentPosition(panel.querySelector('fieldset') as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(wrapper.findAll('header a, header summary').filter((el) => el.text() === 'Settings')).toHaveLength(1)
+    wrapper.unmount()
+    resetSession()
+    const home = await mountApp('/', { orgs: [] })
+    expect(home.wrapper.find('[data-testid="org-settings-link"]').exists()).toBe(false)
   })
 
   it('groups theme and language radios in labelled fieldsets', async () => {

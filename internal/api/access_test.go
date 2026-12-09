@@ -16,6 +16,7 @@ import (
 
 	"github.com/bart-sysf/timekeepr/internal/admin"
 	"github.com/bart-sysf/timekeepr/internal/auth"
+	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
@@ -53,7 +54,7 @@ func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
 	e.auth.Limiter = auth.NewLimiter(clock)
 	e.admin = admin.New(db)
 	e.admin.Now = clock
-	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted})
+	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted})
 	return e
 }
 
@@ -443,6 +444,7 @@ func TestOrganizationsAndTenantIsolation(t *testing.T) {
 	type org struct {
 		ID, Name, Slug, Timezone string
 		Archived                 bool
+		Version                  int64
 	}
 	list := func(token string) []org {
 		rec := e.get("/organizations", token)
@@ -453,7 +455,8 @@ func TestOrganizationsAndTenantIsolation(t *testing.T) {
 		return b.Items
 	}
 	got := list(alice)
-	if len(got) != 2 || got[0].Slug != "example" || got[1].Slug != "sample" || got[0].Archived || !got[1].Archived || got[0].Timezone != "Europe/Amsterdam" {
+	if len(got) != 2 || got[0].Slug != "example" || got[1].Slug != "sample" || got[0].Archived || !got[1].Archived || got[0].Timezone != "Europe/Amsterdam" ||
+		got[0].Version != 1 || got[1].Version != 2 {
 		t.Fatalf("%+v", got)
 	}
 	if bobs := list(bob); len(bobs) != 1 || bobs[0].Slug != "example" {
@@ -563,8 +566,14 @@ func TestRouteTable(t *testing.T) {
 	sort.Strings(got)
 	want := []string{
 		"GET /me", "GET /me/preferences", "GET /meta", "GET /organizations", "GET /organizations/{orgId}",
-		"GET /organizations/{orgId}/members", "PATCH /me/preferences", "POST /auth/login", "POST /auth/logout",
+		"GET /organizations/{orgId}/members", "PATCH /me/preferences", "PATCH /organizations/{orgId}", "POST /auth/login", "POST /auth/logout",
 	}
+	for _, kind := range []string{"customers", "projects", "work-types", "routes"} {
+		base := "/organizations/{orgId}/" + kind
+		want = append(want, "GET "+base, "POST "+base, "GET "+base+"/{id}", "PATCH "+base+"/{id}", "POST "+base+"/{id}/archive", "POST "+base+"/{id}/restore")
+	}
+	want = append(want, "GET /organizations/{orgId}/projects/{id}/work-type-rules", "PUT /organizations/{orgId}/projects/{id}/work-type-rules/{workTypeId}")
+	sort.Strings(want)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("routes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}

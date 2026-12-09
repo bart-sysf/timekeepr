@@ -2,15 +2,25 @@ import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { i18n } from '@/i18n'
 import { setUnauthorizedHandler } from '@/lib/api/client'
 import { clear, ensureLoaded, session } from '@/lib/session'
+import CustomerDetailView from '@/views/CustomerDetailView.vue'
+import CustomersView from '@/views/CustomersView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import OrgOverviewView from '@/views/OrgOverviewView.vue'
+import ProjectDetailView from '@/views/ProjectDetailView.vue'
+import ProjectsView from '@/views/ProjectsView.vue'
+import SettingsView from '@/views/SettingsView.vue'
 
 export const routes = [
   { path: '/login', component: LoginView, meta: { public: true, layout: 'bare', titleKey: 'login.title' } },
   { path: '/', component: HomeView, meta: { titleKey: 'noOrganization.title' } },
   { path: '/o/:orgSlug', component: OrgOverviewView, meta: { titleKey: 'overview.title' } },
+  { path: '/o/:orgSlug/customers', component: CustomersView, meta: { titleKey: 'customers.title' } },
+  { path: '/o/:orgSlug/customers/:id', component: CustomerDetailView, meta: { titleKey: 'customers.detailTitle' } },
+  { path: '/o/:orgSlug/projects', component: ProjectsView, meta: { titleKey: 'projects.title' } },
+  { path: '/o/:orgSlug/projects/:id', component: ProjectDetailView, meta: { titleKey: 'projects.detailTitle' } },
+  { path: '/o/:orgSlug/settings', component: SettingsView, meta: { titleKey: 'orgSettings.title' } },
   { path: '/:pathMatch(.*)*', component: NotFoundView, meta: { titleKey: 'notFound.title' } },
 ]
 
