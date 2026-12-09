@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '@/i18n'
-import { LOCALES } from '@/lib/locale'
+import { LOCALES, type Locale } from '@/lib/locale'
+import { savePreferences } from '@/lib/session'
 
 const { t, locale } = useI18n()
+
+function choose(option: Locale) {
+  setLocale(option)
+  void savePreferences({ language: option })
+}
 </script>
 
 <template>
@@ -22,7 +28,7 @@ const { t, locale } = useI18n()
           :checked="locale === option"
           :lang="option"
           :data-testid="`locale-${option}`"
-          @change="setLocale(option)"
+          @change="choose(option)"
         >
         <label
           :for="`locale-${option}`"

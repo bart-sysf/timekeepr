@@ -1,0 +1,51 @@
+# Security
+
+How TimeKeepr authenticates people and what protects each request. Report vulnerabilities as described in [SECURITY.md](../SECURITY.md).
+
+## Passwords
+
+Passwords are hashed with argon2id (`golang.org/x/crypto/argon2`) and a random 16-byte salt, producing a 32-byte key. The parameters are time 3, memory 64 MiB and 4 threads (the second recommended option of RFC 9106). The hash is stored in PHC form, `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>`, so parameters can change later without breaking old hashes. Verification reads the parameters from the stored string, refuses out-of-range values (memory above 1 GiB, time above 10, threads above 16) and compares in constant time.
+
+At most two hashes are computed at the same time across the process, which bounds the peak at about 128 MiB. The container limit is 512 MiB with `GOMEMLIMIT` at 460 MiB. A login waiting for a free slot gives up when the client disconnects.
+
+Benchmark the cost on your own hardware before changing anything:
+
+```sh
+go test -run '^$' -bench BenchmarkHashPassword ./internal/auth
+```
+
+A login should take a fraction of a second. The parameters are constants in `internal/auth/password.go`; raise them only if the benchmark leaves room and memory allows it.
+
+A password is at least 12 characters and at most 256 bytes. Passwords and hashes are never logged or audited. Unknown users, wrong passwords, disabled users and users without a password all produce the same answer, each after verifying one hash, so neither the response nor its timing shows which accounts exist.
+
+## Sessions
+
+A login creates a 32-byte random token and sends it in the cookie `timekeepr_session`. Only the SHA-256 digest of the token is stored. A login always issues a new token and revokes the session it was sent with. A session is valid while it is not revoked, its absolute lifetime (`TIMEKEEPR_SESSION_MAX_AGE`, default 30 days) has not passed, it was used within `TIMEKEEPR_SESSION_IDLE_TIMEOUT` (default 7 days) and the user is enabled. The last-used time is written at most once an hour. A login removes sessions that expired or were revoked more than 30 days ago.
+
+Sessions belong to a user, not to an organization. Organization access is checked against the live membership on every request, so removing a membership takes effect on the next request without ending the user's other work. Disabling a user and setting a new password revoke all of the user's sessions.
+
+## Cookies
+
+The cookie is `HttpOnly`, `SameSite=Lax` and has `Path=/`. It has the `Secure` flag exactly when `TIMEKEEPR_EXTERNAL_ORIGIN` is an `https` address. An `http` loopback origin (`localhost`, `127.0.0.1` or `[::1]`) sends the cookie without `Secure`, which works in every browser, including Safari, and is acceptable because the traffic never leaves the host. Any other deployment must use `https`; the configuration refuses other `http` origins.
+
+## Cross-site requests
+
+Requests that change data (POST, PUT, PATCH, DELETE under `/api/v1`) pass three checks:
+
+1. Go's `http.CrossOriginProtection` rejects browser requests marked cross-site by `Sec-Fetch-Site`, or whose `Origin` differs from the `Host`. The configured external origin is added as a trusted origin.
+2. When an `Origin` header is present and an external origin is configured, it must equal that origin exactly.
+3. A request with a body must be `application/json`.
+
+Bodies are limited to 64 KiB and unknown JSON fields are rejected. There is no synchronizer token: fetch metadata, `SameSite=Lax` and JSON-only writes cover the browser cases. No CORS headers are sent. A request that carries an `Authorization` header is refused, because API tokens do not exist yet.
+
+## Login rate limits
+
+Limits are kept in memory in fixed 15-minute windows: 20 login attempts per client address, and 5 failed attempts per username (whether or not the user exists). Over a limit the server answers `429` with a `Retry-After` header before it computes any hash. A successful login clears the username's failures. The limits restart empty when the server restarts, which is acceptable for a single instance.
+
+## Trusted proxies
+
+The client address is the TCP peer. Behind a reverse proxy every login would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
+
+## Audit
+
+Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts and every command-line change. Database triggers reject updates and deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.

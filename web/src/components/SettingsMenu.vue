@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { logout, session } from '@/lib/session'
 import LanguageSwitch from './LanguageSwitch.vue'
 import ThemeSwitch from './ThemeSwitch.vue'
 
 const { t } = useI18n()
+const router = useRouter()
 const menu = ref<HTMLDetailsElement>()
+
+async function onLogout() {
+  close()
+  await logout()
+  await router.push('/login')
+}
 
 function close(restoreFocus = false) {
   if (!menu.value?.open) return
@@ -66,6 +75,23 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
       {{ t('settings.label') }}
     </summary>
     <div class="settings-panel">
+      <div
+        v-if="session.status === 'authenticated' && session.me"
+        class="account"
+        data-testid="account"
+      >
+        <p class="account-name">
+          {{ t('account.signedInAs', { name: session.me.display_name }) }}
+        </p>
+        <button
+          type="button"
+          class="button button-secondary"
+          data-testid="logout"
+          @click="onLogout"
+        >
+          {{ t('account.logout') }}
+        </button>
+      </div>
       <ThemeSwitch />
       <LanguageSwitch />
     </div>

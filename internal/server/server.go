@@ -46,6 +46,8 @@ type Deps struct {
 	DB      Database
 	Dist    fs.FS // the web build; defaults to the embedded one
 	Logger  *slog.Logger
+	// API holds the services and settings of /api/v1; Version and Logger are filled in here.
+	API api.Deps
 }
 
 // Server is the HTTP server.
@@ -62,6 +64,10 @@ func newServer(deps Deps, extra func(chi.Router)) *Server {
 	if deps.Dist == nil {
 		deps.Dist = webassets.Dist()
 	}
+	deps.API.Version = deps.Version
+	if deps.API.Logger == nil {
+		deps.API.Logger = deps.Logger
+	}
 	s := &Server{deps: deps}
 	s.ready.Store(true)
 
@@ -71,7 +77,7 @@ func newServer(deps Deps, extra func(chi.Router)) *Server {
 	r.Head("/healthz", s.healthz)
 	r.Get("/readyz", s.readyz)
 	r.Head("/readyz", s.readyz)
-	r.Mount("/api/v1", api.Router(deps.Version))
+	r.Mount("/api/v1", api.Router(deps.API))
 	for _, pattern := range []string{"/api", "/api/*", "/mcp", "/mcp/*"} {
 		r.HandleFunc(pattern, api.NotFound)
 	}

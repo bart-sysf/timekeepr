@@ -1,8 +1,10 @@
 package config
 
 import (
+	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadDefaults(t *testing.T) {
@@ -10,8 +12,9 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{Listen: ":8080", DataDir: "/data", LogLevel: "info", LogFormat: "json", Dev: false}
-	if cfg != want {
+	want := Config{Listen: ":8080", DataDir: "/data", LogLevel: "info", LogFormat: "json", Dev: false,
+		SessionMaxAge: 720 * time.Hour, SessionIdleTimeout: 168 * time.Hour}
+	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("got %+v, want %+v", cfg, want)
 	}
 }
@@ -28,8 +31,9 @@ func TestLoadValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{Listen: "127.0.0.1:9000", DataDir: "/tmp/x", LogLevel: "debug", LogFormat: "text", Dev: true}
-	if cfg != want {
+	want := Config{Listen: "127.0.0.1:9000", DataDir: "/tmp/x", LogLevel: "debug", LogFormat: "text", Dev: true,
+		SessionMaxAge: 720 * time.Hour, SessionIdleTimeout: 168 * time.Hour}
+	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("got %+v, want %+v", cfg, want)
 	}
 }

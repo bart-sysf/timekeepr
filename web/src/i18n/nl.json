@@ -1,10 +1,28 @@
 {
-  "app": { "name": "TimeKeepr" },
-  "shell": { "skipToContent": "Ga naar de inhoud" },
-  "nav": { "label": "Hoofdmenu", "overview": "Overzicht" },
-  "settings": { "label": "Instellingen" },
-  "theme": { "label": "Thema", "system": "Systeem", "light": "Licht", "dark": "Donker" },
-  "language": { "label": "Taal", "en": "English", "nl": "Nederlands" },
+  "app": {
+    "name": "TimeKeepr"
+  },
+  "shell": {
+    "skipToContent": "Ga naar de inhoud"
+  },
+  "nav": {
+    "label": "Hoofdmenu",
+    "overview": "Overzicht"
+  },
+  "settings": {
+    "label": "Instellingen"
+  },
+  "theme": {
+    "label": "Thema",
+    "system": "Systeem",
+    "light": "Licht",
+    "dark": "Donker"
+  },
+  "language": {
+    "label": "Taal",
+    "en": "English",
+    "nl": "Nederlands"
+  },
   "overview": {
     "title": "Overzicht",
     "empty": "Uren en kilometers registreren komt in een latere versie."
@@ -14,5 +32,33 @@
     "body": "Deze pagina bestaat niet.",
     "back": "Naar het overzicht"
   },
-  "footer": { "version": "TimeKeepr {version}" }
+  "footer": {
+    "version": "TimeKeepr {version}"
+  },
+  "login": {
+    "title": "Inloggen",
+    "username": "Gebruikersnaam",
+    "password": "Wachtwoord",
+    "submit": "Inloggen",
+    "invalid": "De gebruikersnaam of het wachtwoord klopt niet.",
+    "rateLimited": "Te veel pogingen. Probeer het over een paar minuten opnieuw.",
+    "error": "Er ging iets mis. Probeer het opnieuw."
+  },
+  "account": {
+    "signedInAs": "Ingelogd als {name}",
+    "logout": "Uitloggen"
+  },
+  "organization": {
+    "label": "Organisatie",
+    "archived": "Gearchiveerd"
+  },
+  "noOrganization": {
+    "title": "Nog geen organisatie",
+    "body": "Je account is nog geen lid van een organisatie. Vraag degene die TimeKeepr beheert om je toe te voegen."
+  },
+  "unavailable": {
+    "title": "TimeKeepr is niet bereikbaar",
+    "body": "Controleer je verbinding en probeer het opnieuw.",
+    "retry": "Opnieuw proberen"
+  }
 }
