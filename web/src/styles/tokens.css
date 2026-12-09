@@ -1,6 +1,6 @@
 /* Semantic design tokens. Light is the default; the theme switch sets
    data-theme on <html>. Hex values only, so the contrast test can read them.
-   Light follows sysf-keepr (slate and sky); dark follows GitHub's dark grays. */
+   Light uses slate and sky; dark uses GitHub's dark grays. */
 :root,
 :root[data-theme='light'] {
   --color-bg: #f8fafc;

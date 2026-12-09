@@ -71,9 +71,9 @@ components:
 
 **Creative North Star: "The Return Form"**
 
-TimeKeepr is a tool people operate, so it follows the maintainer's own business software, sysf-keepr: a dark slate top bar over a pale slate page, white bordered panels, sky-blue actions, flat surfaces and tight 2–4px corners. Dark mode takes GitHub's dark grays (canvas, subtle, overlay) so it has real depth between layers. Numbers are set in tabular figures so columns line up. Calm, compact and exact, never decorative. This direction was set by the maintainer, not rolled.
+TimeKeepr is a tool people operate, so it follows the look the maintainer prefers for business software: a dark slate top bar over a pale slate page, white bordered panels, sky-blue actions, flat surfaces and tight 2–4px corners. Dark mode takes GitHub's dark grays (canvas, subtle, overlay) so it has real depth between layers. Numbers are set in tabular figures so columns line up. Calm, compact and exact, never decorative. This direction was set by the maintainer, not rolled.
 
-Signature move: the dark shell bar carries brand, navigation and one Settings menu (theme and language), the way pf-cauldron's sheet menu does; everything below it is plain ruled panels.
+Signature move: the dark shell bar carries brand, navigation and one Settings menu (theme and language), as a disclosure menu; everything below it is plain ruled panels.
 
 The scene: a sole proprietor at a desk or on a phone right after a meeting, in office light or at night, who wants to enter hours in seconds. Both themes are first class and follow the system by default.
 

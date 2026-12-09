@@ -94,12 +94,14 @@
   transform: none;
 }
 
-/* Header: a dark slate bar like sysf-keepr's, flat and tight. */
+/* Header: a flat, tight dark slate bar. It wraps instead of scrolling when Dutch labels run long. */
 .shell-header {
   display: flex;
+  flex-wrap: wrap;
+  padding-block: 0.5rem;
   align-items: center;
   gap: 0.75rem 1rem;
-  padding: 0 1rem;
+  padding-inline: 1rem;
   min-block-size: 3.5rem;
   background: var(--color-shell);
   color: var(--color-shell-text);
@@ -114,7 +116,6 @@
 .primary-nav {
   display: flex;
   gap: 0.25rem;
-  margin-inline-end: auto;
 }
 .primary-nav a {
   padding: 0.4375rem 0.75rem;
@@ -133,9 +134,11 @@
   outline-color: var(--color-shell-text);
 }
 
-/* Settings menu: a disclosure like pf-cauldron's sheet menu. */
+/* Settings menu: a disclosure whose panel holds the theme and language groups. */
 .settings-menu {
   position: relative;
+  /* Right-aligned on every row, so the panel opens inside the viewport. */
+  margin-inline-start: auto;
 }
 .settings-menu summary {
   display: flex;

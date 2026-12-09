@@ -5,7 +5,8 @@
   try {
     var stored = window.localStorage.getItem('timekeepr.theme')
     if (stored === 'light' || stored === 'dark') choice = stored
-  } catch {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (e) {
     // Storage can be blocked; fall back to the system theme.
   }
   var dark = choice === 'dark'

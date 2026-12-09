@@ -28,7 +28,7 @@ See docs/SPEC.md. Time by duration or start/end, mileage with origin, destinatio
 
 ## Brand Commitments
 
-The name is written TimeKeepr. No logo or brand colors exist yet. Voice: plain, direct and calm. Dutch copy uses "je". Visual language follows the maintainer's sysf-keepr (dark slate top bar, slate and sky, flat, tight 2–4px corners), with GitHub-style grays in dark mode, and one Settings menu in the header for theme and language.
+The name is written TimeKeepr. No logo or brand colors exist yet. Voice: plain, direct and calm. Dutch copy uses "je". Visual language: a dark slate top bar, slate and sky, flat, tight 2–4px corners, with GitHub-style grays in dark mode, and one Settings menu in the header for theme and language.
 
 ## Evidence on Hand
 
