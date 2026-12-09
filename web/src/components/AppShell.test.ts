@@ -28,7 +28,7 @@ beforeEach(() => {
 describe('AppShell', () => {
   it('renders the skip link first, then landmarks', async () => {
     const { wrapper } = await mountApp()
-    const focusable = (wrapper.element as HTMLElement).querySelectorAll<HTMLElement>('a[href], input, button')
+    const focusable = (wrapper.element as HTMLElement).querySelectorAll<HTMLElement>('a[href], summary, input, button')
     expect(focusable[0]?.getAttribute('data-testid')).toBe('skip-link')
     expect(focusable[0]?.getAttribute('href')).toBe('#main')
     expect(wrapper.find('header').exists()).toBe(true)
@@ -37,6 +37,16 @@ describe('AppShell', () => {
     expect(wrapper.find('nav a').text()).toBe('Overview')
     expect(wrapper.find('main#main').exists()).toBe(true)
     expect(wrapper.find('footer').exists()).toBe(true)
+  })
+
+  it('keeps theme and language in a settings menu that closes on Escape', async () => {
+    const { wrapper } = await mountApp()
+    const menu = wrapper.find('details[data-testid="settings-menu"]')
+    expect(menu.find('summary').text()).toBe('Settings')
+    expect((menu.element as HTMLDetailsElement).open).toBe(false)
+    ;(menu.element as HTMLDetailsElement).open = true
+    await menu.trigger('keydown', { key: 'Escape' })
+    expect((menu.element as HTMLDetailsElement).open).toBe(false)
   })
 
   it('groups theme and language radios in labelled fieldsets', async () => {

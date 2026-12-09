@@ -1,33 +1,30 @@
 ---
 name: TimeKeepr
-description: A calm, compact, form-like business UI for hours and kilometers, in ink blue on cool paper grays.
+description: A flat, tight, business-appropriate UI in slate and sky, with GitHub-style grays in dark mode.
 colors:
-  bg-light: "#eef1f6"
-  surface-light: "#f8f9fc"
+  bg-light: "#f8fafc"
+  surface-light: "#f1f5f9"
   surface-raised-light: "#ffffff"
-  border-light: "#7a86a2"
-  text-light: "#14213d"
-  text-muted-light: "#46526b"
-  accent-light: "#1d3f8f"
+  border-light: "#7c8ba1"
+  border-subtle-light: "#cbd5e1"
+  text-light: "#0f172a"
+  text-muted-light: "#475569"
+  accent-light: "#0369a1"
   accent-contrast-light: "#ffffff"
-  focus-light: "#1b45c9"
-  success-light: "#17623a"
-  warning-light: "#805300"
-  danger-light: "#b3261e"
-  info-light: "#1d5ba3"
-  bg-dark: "#0d1424"
-  surface-dark: "#131c31"
-  surface-raised-dark: "#1a2540"
-  border-dark: "#6d7c9e"
-  text-dark: "#e6ebf5"
-  text-muted-dark: "#a5b0c7"
-  accent-dark: "#93b3ff"
-  accent-contrast-dark: "#0b1530"
-  focus-dark: "#a8c1ff"
-  success-dark: "#5fd08a"
-  warning-dark: "#f0b954"
-  danger-dark: "#ff8f86"
-  info-dark: "#80b7f6"
+  focus-light: "#0284c7"
+  shell-light: "#0f172a"
+  shell-text-light: "#e2e8f0"
+  bg-dark: "#0d1117"
+  surface-dark: "#161b22"
+  surface-raised-dark: "#1c2128"
+  border-dark: "#6e7681"
+  border-subtle-dark: "#30363d"
+  text-dark: "#e6edf3"
+  text-muted-dark: "#9198a1"
+  accent-dark: "#58a6ff"
+  accent-contrast-dark: "#0d1117"
+  shell-dark: "#010409"
+  shell-text-dark: "#e6edf3"
 typography:
   body:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -43,18 +40,18 @@ typography:
   label:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.5
 rounded:
-  sm: "6px"
-  md: "8px"
+  sm: "2px"
+  md: "4px"
 spacing:
   sm: "8px"
   md: "16px"
   lg: "24px"
 components:
   button-segment:
-    backgroundColor: "{colors.surface-light}"
+    backgroundColor: "{colors.surface-raised-light}"
     textColor: "{colors.text-light}"
     rounded: "{rounded.sm}"
     padding: "5px 12px"
@@ -74,20 +71,21 @@ components:
 
 **Creative North Star: "The Return Form"**
 
-TimeKeepr is a tool people operate, so the interface reads like the form a careful bookkeeper would trust: pale cool paper, ink-blue type and rules, and numbers set in tabular figures so columns always line up. The world lends type, palette, density and one signature move; it never lends the layout or the controls, which stay standard web components. Calm, compact and exact, never decorative.
+TimeKeepr is a tool people operate, so it follows the maintainer's own business software, sysf-keepr: a dark slate top bar over a pale slate page, white bordered panels, sky-blue actions, flat surfaces and tight 2–4px corners. Dark mode takes GitHub's dark grays (canvas, subtle, overlay) so it has real depth between layers. Numbers are set in tabular figures so columns line up. Calm, compact and exact, never decorative. This direction was set by the maintainer, not rolled.
 
-Signature move: a heavy ink-blue top rule above the header, like the printed band at the head of a return form, with ruled boxes below it for every block of content. Totals, when they arrive, sit in boxed value cells with tabular numerals.
+Signature move: the dark shell bar carries brand, navigation and one Settings menu (theme and language), the way pf-cauldron's sheet menu does; everything below it is plain ruled panels.
 
 The scene: a sole proprietor at a desk or on a phone right after a meeting, in office light or at night, who wants to enter hours in seconds. Both themes are first class and follow the system by default.
 
 ## Colors
 
-Restrained: cool paper neutrals tinted toward the accent hue, one ink-blue accent for primary actions, the current location and selection. Status colors carry meaning only and never stand alone (always with text or an icon). All values live in `web/src/styles/tokens.css` as semantic tokens for both themes.
+Restrained: slate neutrals in light and GitHub grays in dark, one sky-blue accent for primary actions, the current location and selection. Status colors carry meaning only and never stand alone (always with text or an icon). All values live in `web/src/styles/tokens.css` as semantic tokens for both themes.
 
-- **Paper** (`bg`): the page ground. **Panel** (`surface`, `surface-raised`): working areas, one step lighter than the ground in light and one step lighter in dark.
+- **Page** (`bg`) and **Panel** (`surface`, `surface-raised`): in dark mode three grays step up from canvas to subtle to overlay; in light the raised panel is white on a slate page.
+- **Shell** (`shell`, `shell-text`, `shell-hover`, `shell-active`, `shell-border`): the top bar, dark in both themes.
 - **Ink** (`text`, `text-muted`): body and secondary text, both at least 4.5:1 on every ground.
-- **Ink Blue** (`accent`): the single accent. `accent-contrast` is the text on it. In dark theme the accent flips to a light periwinkle so it stays readable.
-- **Rule** (`border`): boundaries of controls and panels, at least 3:1 against the grounds.
+- **Sky** (`accent`): the single accent. `accent-contrast` is the text on it. In dark theme it becomes GitHub's light blue.
+- **Rule** (`border`): boundaries of controls, at least 3:1 against the grounds. `border-subtle` draws panel and section lines, which carry no meaning on their own.
 - **Status** (`success`, `warning`, `danger`, `info`) and **Series** (`chart-1` … `chart-6`): reserved for state and data.
 
 Do not use pure black or white as grounds, and no gradients.
@@ -98,21 +96,22 @@ One system sans stack, no downloaded fonts. Body 15px, labels 13px, page title 2
 
 ## Layout
 
-A top bar (brand, primary navigation, theme and language controls) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the controls wrap beneath the brand; nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
+A dark top bar (brand, primary navigation, one Settings menu) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the bar keeps one row and the Settings panel stays inside the viewport; nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
 
 ## Elevation & Depth
 
-Flat. Depth is a 1px rule, never a shadow. Panels are raised by tone, not by blur.
+Flat. Depth is a 1px rule and a tone step, never a shadow.
 
 ## Shapes
 
-Small, consistent radii: 6px for controls, 8px for panels. Segmented controls share one outer radius and are divided by hairline rules.
+Tight, consistent radii: 2px for controls, 4px for panels and menus. Segmented controls share one outer radius and are divided by hairline rules.
 
 ## Components
 
-- **Segmented radio group** (theme, language): native radio inputs in a `fieldset` with a `legend`, drawn as a joined segmented control. Selected = ink-blue fill with contrast text and weight 600; focus = a 2px focus-colored ring inside the segment.
-- **Navigation link**: plain text with a rule-colored border on hover; the current page fills with the accent.
-- **Panel**: raised surface, 1px rule border, 8px radius, used for each block of content.
+- **Settings menu**: a `details` disclosure in the shell bar. Its panel holds the theme and language groups, closes on Escape (focus returns to the button), on a click outside and when focus leaves it.
+- **Segmented radio group** (theme, language): native radio inputs in a `fieldset` with a `legend`, drawn as a joined segmented control. Selected = sky fill with contrast text and weight 600; focus = a 2px focus-colored ring inside the segment.
+- **Navigation link**: light text on the shell; hover and the current page use a lighter shell step.
+- **Panel**: raised surface, 1px subtle border, 4px radius, used for each block of content.
 - **Skip link**: first focusable element; hidden off-screen until focused, then an accent button.
 - **Focus**: every control shows a 2px `focus` outline with 2px offset, in both themes.
 

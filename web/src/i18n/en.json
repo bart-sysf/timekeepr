@@ -2,6 +2,7 @@
   "app": { "name": "TimeKeepr" },
   "shell": { "skipToContent": "Skip to content" },
   "nav": { "label": "Main", "overview": "Overview" },
+  "settings": { "label": "Settings" },
   "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
   "language": { "label": "Language", "en": "English", "nl": "Nederlands" },
   "overview": {

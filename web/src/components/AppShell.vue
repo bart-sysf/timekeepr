@@ -2,8 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api/client'
-import LanguageSwitch from './LanguageSwitch.vue'
-import ThemeSwitch from './ThemeSwitch.vue'
+import SettingsMenu from './SettingsMenu.vue'
 
 const { t } = useI18n()
 const version = ref<string | null>(null)
@@ -35,10 +34,7 @@ onMounted(async () => {
       >
         <RouterLink to="/">{{ t('nav.overview') }}</RouterLink>
       </nav>
-      <div class="controls">
-        <ThemeSwitch />
-        <LanguageSwitch />
-      </div>
+      <SettingsMenu />
     </header>
     <main
       id="main"

@@ -34,7 +34,7 @@ function contrast(a: string, b: string): number {
 
 const required = [
   'bg', 'surface', 'surface-raised', 'border', 'text', 'text-muted', 'accent', 'accent-contrast', 'focus',
-  'success', 'warning', 'danger', 'info', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6',
+  'success', 'warning', 'danger', 'info', 'border-subtle', 'shell', 'shell-text', 'shell-hover', 'shell-active', 'shell-border', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6',
 ]
 
 describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
@@ -64,5 +64,12 @@ describe.each(Object.entries(themes))('%s theme', (_name, tokens) => {
         expect(contrast(tokens[name]!, tokens[ground]!), `${name} on ${ground}`).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+
+  it('keeps the header readable and focusable (4.5:1 text, 3:1 focus)', () => {
+    for (const ground of ['shell', 'shell-hover', 'shell-active']) {
+      expect(contrast(tokens['shell-text']!, tokens[ground]!), `shell-text on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(contrast(tokens['shell-text']!, tokens['shell']!), 'focus ring on shell').toBeGreaterThanOrEqual(3)
   })
 })
