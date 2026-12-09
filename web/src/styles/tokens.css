@@ -1,0 +1,59 @@
+/* Semantic design tokens. Light is the default; the theme switch sets
+   data-theme on <html>. Hex values only, so the contrast test can read them.
+   Light uses slate and sky; dark uses GitHub's dark grays. */
+:root,
+:root[data-theme='light'] {
+  --color-bg: #f8fafc;
+  --color-surface: #f1f5f9;
+  --color-surface-raised: #ffffff;
+  --color-border: #7c8ba1;
+  --color-border-subtle: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-accent: #0369a1;
+  --color-accent-contrast: #ffffff;
+  --color-focus: #0284c7;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #0e7490;
+  --color-shell: #0f172a;
+  --color-shell-text: #e2e8f0;
+  --color-shell-hover: #1e293b;
+  --color-shell-active: #334155;
+  --color-shell-border: #334155;
+  --color-chart-1: #0369a1;
+  --color-chart-2: #b45309;
+  --color-chart-3: #047857;
+  --color-chart-4: #6d28d9;
+  --color-chart-5: #be123c;
+  --color-chart-6: #475569;
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #0d1117;
+  --color-surface: #161b22;
+  --color-surface-raised: #1c2128;
+  --color-border: #6e7681;
+  --color-border-subtle: #30363d;
+  --color-text: #e6edf3;
+  --color-text-muted: #9198a1;
+  --color-accent: #58a6ff;
+  --color-accent-contrast: #0d1117;
+  --color-focus: #58a6ff;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  --color-danger: #f85149;
+  --color-info: #79c0ff;
+  --color-shell: #010409;
+  --color-shell-text: #e6edf3;
+  --color-shell-hover: #21262d;
+  --color-shell-active: #30363d;
+  --color-shell-border: #30363d;
+  --color-chart-1: #58a6ff;
+  --color-chart-2: #d29922;
+  --color-chart-3: #3fb950;
+  --color-chart-4: #bc8cff;
+  --color-chart-5: #ff7b72;
+  --color-chart-6: #9198a1;
+}

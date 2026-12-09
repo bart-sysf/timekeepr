@@ -16,7 +16,7 @@ Its primary workflows are:
 
 The default experience is optimized for a sole proprietor, while several users and organizations are supported without architectural changes. The default installation runs without email, external identity providers, separate database servers or paid services.
 
-### 1.1 Explicit exclusions for v1.0
+### 1.1 Explicit exclusions for the first public release
 
 No financial rates, amounts, currencies, revenue calculations, taxes or VAT, mileage allowances or deduction amounts, invoice numbers, invoice generation, payments, accounting integration, payroll, employee leave, task management, approvals or draft entries, live timers, GPS tracking or route calculation, business-vehicle administration (vehicle register, odometer readings, private trips), native mobile apps, offline synchronization or data import. No self-service registration, password reset, account activation, email, invitations, SSO or per-organization roles. No instance administration web UI. No external AI service is required; external agents connect through the API or MCP.
 
@@ -264,8 +264,8 @@ timekeepr/
 ├── cmd/timekeepr/
 ├── internal/            # e.g. admin, auth, organization, catalog, entries,
 │                        # routes, billing, reporting, audit, api, mcp, database, webassets
-├── db/migrations/
-├── db/queries/
+├── internal/database/migrations/
+├── internal/database/queries/
 ├── web/                 # Vue SPA (src/{views,components,composables,lib,i18n})
 ├── openapi/openapi.yaml
 ├── docs/
@@ -429,6 +429,6 @@ CI runs Go formatting, vet and race tests, an sqlc drift check, migration tests,
 
 Still to validate during implementation: MCP compatibility with the intended agent clients, dependency versions and their licenses, and backup and restore on the target deployment.
 
-## 12. Definition of done for v1.0
+## 12. Definition of done for the first public release
 
-v1.0 is ready when every roadmap milestone's acceptance criteria are met and TimeKeepr can be installed independently, used securely by several organizations and users, and maintained without third-party infrastructure. Registration, the week view, agent integration, billing preparation, the mileage trip log and business reporting are complete, consistent and tested. It remains a small time and mileage application without financial administration or self-service account management, and all public material is generic and ready for open source.
+The first public release is ready when every roadmap milestone's acceptance criteria are met and TimeKeepr can be installed independently, used securely by several organizations and users, and maintained without third-party infrastructure. Registration, the week view, agent integration, billing preparation, the mileage trip log and business reporting are complete, consistent and tested. It remains a small time and mileage application without financial administration or self-service account management, and all public material is generic and ready for open source.

@@ -1,0 +1,171 @@
+// Package database opens TimeKeepr's SQLite database, applies the embedded
+// migrations and guards the data directory with an instance lock.
+package database
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/pressly/goose/v3"
+	_ "modernc.org/sqlite" // registers the pure-Go "sqlite" driver
+
+	"github.com/bart-sysf/timekeepr/internal/database/dbq"
+	"github.com/bart-sysf/timekeepr/internal/lock"
+)
+
+// TimeLayout is the layout of every stored timestamp: UTC RFC 3339 text with
+// milliseconds. Always format from time.Now().UTC() so the value ends in "Z".
+const TimeLayout = "2006-01-02T15:04:05.000Z07:00"
+
+var (
+	// ErrLocked means another server holds the data directory.
+	ErrLocked = errors.New("database: another TimeKeepr server is using the data directory")
+	// ErrSchemaTooNew means the database was migrated by a newer TimeKeepr.
+	ErrSchemaTooNew = errors.New("database: schema is newer than this TimeKeepr supports")
+)
+
+type lockedError struct{ dir string }
+
+func (e *lockedError) Error() string {
+	return "database: another TimeKeepr server is using " + e.dir
+}
+func (e *lockedError) Is(target error) bool { return target == ErrLocked }
+
+// SchemaTooNewError reports the database's and the binary's schema versions.
+type SchemaTooNewError struct {
+	Database  int64
+	Supported int64
+}
+
+func (e *SchemaTooNewError) Error() string {
+	return fmt.Sprintf("database: schema version %d is newer than this TimeKeepr supports (%d); upgrade TimeKeepr",
+		e.Database, e.Supported)
+}
+func (e *SchemaTooNewError) Is(target error) bool { return target == ErrSchemaTooNew }
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+// DB is an open database holding the data directory's lock.
+type DB struct {
+	sql  *sql.DB
+	lock *lock.Lock
+}
+
+// Open creates the data directory (0700), takes the instance lock, creates
+// the database file (0600), applies migrations and ensures the instance row.
+func Open(ctx context.Context, dataDir string) (*DB, error) {
+	dir, err := filepath.Abs(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("database: create data directory: %w", err)
+	}
+	held, err := lock.Acquire(filepath.Join(dir, "timekeepr.lock"))
+	if err != nil {
+		if errors.Is(err, lock.ErrLocked) {
+			return nil, &lockedError{dir: dataDir}
+		}
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	db, err := openLocked(ctx, filepath.Join(dir, "timekeepr.db"))
+	if err != nil {
+		_ = held.Release()
+		return nil, err
+	}
+	return &DB{sql: db, lock: held}, nil
+}
+
+func openLocked(ctx context.Context, path string) (*sql.DB, error) {
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("database: create database file: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	db, err := sql.Open("sqlite", DSN(path))
+	if err != nil {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	db.SetMaxOpenConns(4)
+	if err := migrate(ctx, db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	if err := dbq.New(db).EnsureInstance(ctx, time.Now().UTC().Format(TimeLayout)); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("database: ensure instance: %w", err)
+	}
+	return db, nil
+}
+
+// DSN returns the connection string for the database file at path. Every
+// pooled connection gets the same pragmas and transactions begin IMMEDIATE.
+func DSN(path string) string {
+	q := url.Values{}
+	q.Set("_busy_timeout", "5000")
+	q.Set("_foreign_keys", "on")
+	q.Set("_journal_mode", "WAL")
+	q.Set("_synchronous", "NORMAL")
+	q.Set("_txlock", "immediate")
+	u := url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}
+	return u.String()
+}
+
+func migrate(ctx context.Context, db *sql.DB) error {
+	sub, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db, sub)
+	if err != nil {
+		return fmt.Errorf("database: migrations: %w", err)
+	}
+	var newest int64
+	for _, source := range provider.ListSources() {
+		newest = max(newest, source.Version)
+	}
+	current, err := provider.GetDBVersion(ctx)
+	if err != nil {
+		return fmt.Errorf("database: read schema version: %w", err)
+	}
+	if current > newest {
+		return &SchemaTooNewError{Database: current, Supported: newest}
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		return fmt.Errorf("database: migrate: %w", err)
+	}
+	return nil
+}
+
+// SQL returns the connection pool.
+func (d *DB) SQL() *sql.DB { return d.sql }
+
+// Queries returns the generated query set.
+func (d *DB) Queries() *dbq.Queries { return dbq.New(d.sql) }
+
+// Ping checks that the database answers.
+func (d *DB) Ping(ctx context.Context) error { return d.sql.PingContext(ctx) }
+
+// Close closes the pool and releases the lock. It is safe to call twice.
+func (d *DB) Close() error {
+	if d == nil || d.sql == nil {
+		return nil
+	}
+	err := d.sql.Close()
+	if lerr := d.lock.Release(); err == nil {
+		err = lerr
+	}
+	d.sql = nil
+	return err
+}

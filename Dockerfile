@@ -1,0 +1,34 @@
+FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS web
+ARG PNPM_VERSION=12.28.0
+ARG PNPM_SHA256=bff945d051b1e7ef84fc075344777cbbad1c0566f9174b8eceb59dd2a63b4630
+RUN wget -q -O /tmp/pnpm.tar.gz "https://github.com/pnpm/pnpm/releases/download/v${PNPM_VERSION}/pnpm-linux-x64-musl.tar.gz" \
+ && echo "${PNPM_SHA256}  /tmp/pnpm.tar.gz" | sha256sum -c - \
+ && mkdir -p /opt/pnpm && tar -xzf /tmp/pnpm.tar.gz -C /opt/pnpm && rm /tmp/pnpm.tar.gz \
+ && ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm && pnpm --version
+WORKDIR /src/web
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web/ ./
+RUN pnpm run build
+
+FROM golang:1.27.4-alpine3.24 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+COPY --from=web /src/web/dist/ ./internal/webassets/dist/
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/timekeepr ./cmd/timekeepr \
+ && mkdir -p /out/data && chown 65532:65532 /out/data
+
+FROM gcr.io/distroless/static-debian13:nonroot
+LABEL org.opencontainers.image.source="https://github.com/bart-sysf/timekeepr" \
+      org.opencontainers.image.description="Self-hosted time and mileage registration" \
+      org.opencontainers.image.licenses="MIT"
+COPY --from=build /out/timekeepr /timekeepr
+COPY --from=build --chown=65532:65532 /out/data /data
+USER 65532:65532
+ENV TIMEKEEPR_LISTEN=:8080 TIMEKEEPR_DATA_DIR=/data
+EXPOSE 8080
+ENTRYPOINT ["/timekeepr"]
+CMD ["serve"]

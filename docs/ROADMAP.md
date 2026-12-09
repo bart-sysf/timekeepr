@@ -1,6 +1,6 @@
 # TimeKeepr roadmap
 
-The roadmap splits v1.0 into milestones. Each milestone is planned separately, delivered as its own pull request (or a small series), and leaves an application that builds, passes its checks and runs. Versions come from semantic-release, not from milestones. The product rules are in [SPEC.md](SPEC.md).
+The roadmap splits the work up to the first public release into milestones. Each milestone is planned separately, delivered as its own pull request (or a small series), and leaves an application that builds, passes its checks and runs. Versions come from semantic-release, not from milestones. The product rules are in [SPEC.md](SPEC.md).
 
 The order puts a working, testable slice first: a running shell, then login, then the data needed to register work, then registration itself. The week view and agent access come before billing and reporting, so real entries exist to test those against.
 
@@ -8,7 +8,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 
 | # | Milestone | Outcome | Status |
 |---|---|---|---|
-| M0 | Foundations | One container serves an empty, themed, bilingual shell and reports healthy | Planned |
+| M0 | Foundations | One container serves an empty, themed, bilingual shell and reports healthy | Done |
 | M1 | Platform and access | Operators provision users and organizations; members log in and switch organizations safely | Planned |
 | M2 | Catalog | Customers, projects, work types with billability rules, and frequent routes are managed | Planned |
 | M3 | Registration | Time and mileage are registered, searched, edited, exported, backed up and restored | Planned |
@@ -16,7 +16,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Planned |
 | M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Planned |
 | M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Planned |
-| M8 | Hardening and release | Definition of done met; ready to publish images and release v1.0 | Planned |
+| M8 | Hardening and release | Definition of done met; ready for the first public release | Planned |
 
 ### M0 — Foundations
 

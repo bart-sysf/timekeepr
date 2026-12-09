@@ -1,0 +1,9 @@
+/.data/
+/bin/
+.impeccable/
+web/node_modules/
+web/dist/
+internal/webassets/dist/*
+!internal/webassets/dist/.gitkeep
+*.test
+*.out
