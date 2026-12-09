@@ -1,0 +1,17 @@
+{
+  "app": { "name": "TimeKeepr" },
+  "shell": { "skipToContent": "Skip to content" },
+  "nav": { "label": "Main", "overview": "Overview" },
+  "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
+  "language": { "label": "Language", "en": "English", "nl": "Nederlands" },
+  "overview": {
+    "title": "Overview",
+    "empty": "Time and mileage registration comes in a later release."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist.",
+    "back": "Go to the overview"
+  },
+  "footer": { "version": "TimeKeepr {version}" }
+}
