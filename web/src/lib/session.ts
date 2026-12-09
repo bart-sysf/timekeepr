@@ -56,13 +56,18 @@ async function enter(me: Me): Promise<boolean> {
   return true
 }
 
+// A 401 in the middle of loading has already ended the session; that is not "unavailable".
+function markError(): void {
+  if (session.status !== 'anonymous') session.status = 'error'
+}
+
 async function load(): Promise<void> {
   try {
     const { data, response } = await api.GET('/me')
     if (response.status === 401) return clear()
-    if (!data || !(await enter(data))) session.status = 'error'
+    if (!data || !(await enter(data))) markError()
   } catch {
-    session.status = 'error'
+    markError()
   }
 }
 

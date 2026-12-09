@@ -43,6 +43,17 @@ describe('ensureLoaded', () => {
     expect(session.status).toBe('error')
   })
 
+  it('stays anonymous when the session ends between /me and /organizations', async () => {
+    backend({ me: alice, orgs: [] })
+    get.mockImplementation(async (path: string) => {
+      if (path === '/me') return { data: alice, response: { status: 200 } }
+      clear() // what the unauthorized handler does on the 401
+      return { error: {}, response: { status: 401 } }
+    })
+    await ensureLoaded()
+    expect(session.status).toBe('anonymous')
+  })
+
   it('is an error on a network failure, and reload retries', async () => {
     const state = backend({ me: alice, orgs: [example] })
     get.mockRejectedValueOnce(new Error('offline'))
