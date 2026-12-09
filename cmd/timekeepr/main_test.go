@@ -14,7 +14,7 @@ import (
 func exec(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errb bytes.Buffer
-	code := run(context.Background(), args, nil, &out, &errb)
+	code := run(context.Background(), args, nil, strings.NewReader(""), &out, &errb)
 	return code, out.String(), errb.String()
 }
 
@@ -96,7 +96,7 @@ func freeAddr(t *testing.T) string {
 
 func TestServeRejectsBadConfig(t *testing.T) {
 	var errb bytes.Buffer
-	code := run(context.Background(), []string{"serve"}, []string{"TIMEKEEPR_LISTN=:1"}, nil, &errb)
+	code := run(context.Background(), []string{"serve"}, []string{"TIMEKEEPR_LISTN=:1"}, nil, nil, &errb)
 	if code != 1 || strings.TrimSpace(errb.String()) != "config: unknown variable TIMEKEEPR_LISTN" {
 		t.Fatalf("code %d err %q", code, errb.String())
 	}
@@ -105,11 +105,11 @@ func TestServeRejectsBadConfig(t *testing.T) {
 func TestServeRunsAndStops(t *testing.T) {
 	dir := t.TempDir()
 	addr := freeAddr(t)
-	env := []string{"TIMEKEEPR_LISTEN=" + addr, "TIMEKEEPR_DATA_DIR=" + dir, "TIMEKEEPR_LOG_LEVEL=debug"}
+	env := []string{"TIMEKEEPR_LISTEN=" + addr, "TIMEKEEPR_DATA_DIR=" + dir, "TIMEKEEPR_LOG_LEVEL=debug", "TIMEKEEPR_DEV=true"}
 	ctx, cancel := context.WithCancel(context.Background())
 	var out, errb bytes.Buffer
 	done := make(chan int, 1)
-	go func() { done <- run(ctx, []string{"serve"}, env, &out, &errb) }()
+	go func() { done <- run(ctx, []string{"serve"}, env, nil, &out, &errb) }()
 
 	ready := false
 	for range 100 {
@@ -130,7 +130,7 @@ func TestServeRunsAndStops(t *testing.T) {
 	// A second server on the same data directory must refuse to start.
 	var errb2 bytes.Buffer
 	code := run(context.Background(), []string{"serve"},
-		[]string{"TIMEKEEPR_LISTEN=" + freeAddr(t), "TIMEKEEPR_DATA_DIR=" + dir}, nil, &errb2)
+		[]string{"TIMEKEEPR_LISTEN=" + freeAddr(t), "TIMEKEEPR_DATA_DIR=" + dir, "TIMEKEEPR_DEV=true"}, nil, nil, &errb2)
 	if want := "database: another TimeKeepr server is using " + dir; code != 1 || !strings.Contains(errb2.String(), want) {
 		t.Errorf("second serve: code %d err %q", code, errb2.String())
 	}
