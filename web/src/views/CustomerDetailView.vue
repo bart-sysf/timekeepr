@@ -45,6 +45,19 @@ async function load() {
 // The component is reused between two customers, so follow the ID.
 watch([() => org.value?.id, id], load, { immediate: true })
 
+/** Refetches the customer and its projects in place; an open edit form picks up the new values. */
+async function refetch() {
+  if (!org.value) return
+  const [c, p] = await Promise.all([
+    getRecord<Customer>(org.value.id, 'customers', id.value),
+    listAll<Project>(org.value.id, 'projects', { status: 'all', customer_id: id.value }),
+  ])
+  if (c.ok && p.ok) {
+    customer.value = c.data
+    projects.value = p.data
+  }
+}
+
 function saved(c: Customer) {
   editing.value = false
   customer.value = c
@@ -219,7 +232,7 @@ function projectSaved(project: Project) {
         :customer="customer"
         @close="editing = false"
         @saved="saved"
-        @reload="load"
+        @reload="refetch"
       />
       <ProjectDialog
         :open="addingProject"
