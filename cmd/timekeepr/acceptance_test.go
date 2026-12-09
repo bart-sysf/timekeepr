@@ -11,6 +11,7 @@ import (
 
 	"github.com/bart-sysf/timekeepr/internal/api"
 	"github.com/bart-sysf/timekeepr/internal/auth"
+	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/config"
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/logging"
@@ -38,7 +39,7 @@ func TestAccessAcceptance(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := server.New(server.Deps{Version: "test", DB: db, Logger: log, API: api.Deps{
-		Auth: auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout), Orgs: &organization.Service{DB: db}, ExternalOrigin: cfg.ExternalOrigin,
+		Auth: auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout), Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, ExternalOrigin: cfg.ExternalOrigin,
 	}})
 	ts.Config.Handler = srv.Handler()
 	ts.Start()

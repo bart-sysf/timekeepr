@@ -186,6 +186,44 @@ paths:
           $ref: "#/components/responses/NotFound"
         default:
           $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateOrganization
+      summary: Update the organization's timezone
+      description: >-
+        Needs the stored version. A body with only the version, or the current timezone, changes nothing. An archived organization returns 409 organization_archived.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationPatch"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
   /organizations/{orgId}/members:
     get:
       operationId: listMembers
@@ -205,6 +243,874 @@ paths:
           $ref: "#/components/responses/NotFound"
         default:
           $ref: "#/components/responses/Error"
+  /organizations/{orgId}/customers:
+    get:
+      operationId: listCustomers
+      summary: List customers
+      description: >-
+        Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Status"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: One page of customers ordered by name, then ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createCustomer
+      summary: Create a customer
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerCreate"
+      responses:
+        "201":
+          description: The new customer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/customers/{id}:
+    get:
+      operationId: getCustomer
+      summary: Get one customer
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateCustomer
+      summary: Update a customer
+      description: >-
+        Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerPatch"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/customers/{id}/archive:
+    post:
+      operationId: archiveCustomer
+      summary: Archive a customer
+      description: >-
+        Needs the stored version. Archiving an archived record changes nothing. With active projects it needs archive_projects: true, which archives them too.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerArchive"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/customers/{id}/restore:
+    post:
+      operationId: restoreCustomer
+      summary: Restore a customer
+      description: >-
+        Needs the stored version. Restoring an active record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects:
+    get:
+      operationId: listProjects
+      summary: List projects
+      description: >-
+        Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Status"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/CustomerFilter"
+      responses:
+        "200":
+          description: One page of projects ordered by name, then ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createProject
+      summary: Create a project
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        "201":
+          description: The new project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects/{id}:
+    get:
+      operationId: getProject
+      summary: Get one project
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateProject
+      summary: Update a project
+      description: >-
+        Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectPatch"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects/{id}/archive:
+    post:
+      operationId: archiveProject
+      summary: Archive a project
+      description: >-
+        Needs the stored version. Archiving an archived record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects/{id}/restore:
+    post:
+      operationId: restoreProject
+      summary: Restore a project
+      description: >-
+        Needs the stored version. Restoring an active record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects/{id}/work-type-rules:
+    get:
+      operationId: listWorkTypeRules
+      summary: List a project's work-type rules
+      description: >-
+        Every active work type, plus archived ones that carry an override, ordered by name.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkTypeRules"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/projects/{id}/work-type-rules/{workTypeId}:
+    put:
+      operationId: setWorkTypeRule
+      summary: Set or clear a project's billability override for a work type
+      description: >-
+        Needs the project version. billable true or false sets the override, null clears it, an omitted billable returns 422. It increments the project version.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/WorkTypeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkTypeRuleSet"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkTypeRules"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/work-types:
+    get:
+      operationId: listWorkTypes
+      summary: List work types
+      description: >-
+        Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Status"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: One page of work types ordered by name, then ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkTypeList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createWorkType
+      summary: Create a work type
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkTypeCreate"
+      responses:
+        "201":
+          description: The new work type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkType"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/work-types/{id}:
+    get:
+      operationId: getWorkType
+      summary: Get one work type
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkType"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateWorkType
+      summary: Update a work type
+      description: >-
+        Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkTypePatch"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkType"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/work-types/{id}/archive:
+    post:
+      operationId: archiveWorkType
+      summary: Archive a work type
+      description: >-
+        Needs the stored version. Archiving an archived record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkType"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/work-types/{id}/restore:
+    post:
+      operationId: restoreWorkType
+      summary: Restore a work type
+      description: >-
+        Needs the stored version. Restoring an active record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkType"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/routes:
+    get:
+      operationId: listRoutes
+      summary: List routes
+      description: >-
+        Filters by status (default active), limit (1-500, default 500) and offset. next_offset is null on the last page.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Status"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: One page of routes ordered by name, then ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createRoute
+      summary: Create a route
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteCreate"
+      responses:
+        "201":
+          description: The new route.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Route"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/routes/{id}:
+    get:
+      operationId: getRoute
+      summary: Get one route
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Route"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateRoute
+      summary: Update a route
+      description: >-
+        Needs the stored version. An omitted field is unchanged. A change that alters nothing returns 200 without a new version. An archived record returns 409.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoutePatch"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Route"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/routes/{id}/archive:
+    post:
+      operationId: archiveRoute
+      summary: Archive a route
+      description: >-
+        Needs the stored version. Archiving an archived record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Route"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/routes/{id}/restore:
+    post:
+      operationId: restoreRoute
+      summary: Restore a route
+      description: >-
+        Needs the stored version. Restoring an active record changes nothing.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionRequest"
+      responses:
+        "200":
+          description: The record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Route"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/CrossOrigin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     sessionCookie:
@@ -221,6 +1127,53 @@ components:
       schema:
         type: string
         format: uuid
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The record ID (a lowercase UUID) within the organization.
+      schema:
+        type: string
+        format: uuid
+    WorkTypeId:
+      name: workTypeId
+      in: path
+      required: true
+      description: The work type ID (a lowercase UUID) within the organization.
+      schema:
+        type: string
+        format: uuid
+    Status:
+      name: status
+      in: query
+      description: Which records to list. The default is active.
+      schema:
+        type: string
+        enum: [active, archived, all]
+        default: active
+    Limit:
+      name: limit
+      in: query
+      description: The page size, 1 to 500.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 500
+    Offset:
+      name: offset
+      in: query
+      description: The number of records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    CustomerFilter:
+      name: customer_id
+      in: query
+      description: Only projects of this customer, or none for internal projects.
+      schema:
+        type: string
   schemas:
     LoginRequest:
       type: object
@@ -273,7 +1226,7 @@ components:
     Organization:
       type: object
       additionalProperties: false
-      required: [id, name, slug, timezone, archived]
+      required: [id, name, slug, timezone, archived, version]
       properties:
         id:
           type: string
@@ -289,6 +1242,21 @@ components:
           examples: [Europe/Amsterdam]
         archived:
           type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back when updating.
+    OrganizationPatch:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        timezone:
+          type: string
+          description: An IANA timezone name such as Europe/Amsterdam.
     OrganizationList:
       type: object
       additionalProperties: false
@@ -321,6 +1289,395 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Member"
+    VersionRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+    Customer:
+      type: object
+      additionalProperties: false
+      required: [id, name, notes, archived, active_project_count, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Example Customer]
+        notes:
+          type: string
+        active_project_count:
+          type: integer
+        archived:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back when updating.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CustomerList:
+      type: object
+      additionalProperties: false
+      required: [items, next_offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+        next_offset:
+          type: [integer, "null"]
+          description: The offset of the next page, or null on the last page.
+    CustomerCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 2000
+    CustomerPatch:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        name:
+          type: string
+        notes:
+          type: string
+    CustomerArchive:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        archive_projects:
+          type: boolean
+          description: Also archive the customer's active projects in the same change.
+    CustomerRef:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        archived:
+          type: boolean
+    Project:
+      type: object
+      additionalProperties: false
+      required: [id, name, notes, customer, time_billable_default, mileage_billable_default, archived, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Website maintenance]
+        notes:
+          type: string
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+          description: The customer, or null for an internal project.
+        time_billable_default:
+          type: boolean
+        mileage_billable_default:
+          type: boolean
+        archived:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back when updating.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProjectList:
+      type: object
+      additionalProperties: false
+      required: [items, next_offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        next_offset:
+          type: [integer, "null"]
+          description: The offset of the next page, or null on the last page.
+    ProjectCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+        notes:
+          type: string
+        customer_id:
+          type: [string, "null"]
+          format: uuid
+        time_billable_default:
+          type: boolean
+          description: Defaults to true with a customer and false for an internal project.
+        mileage_billable_default:
+          type: boolean
+          description: Defaults to true with a customer and false for an internal project.
+    ProjectPatch:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        name:
+          type: string
+        notes:
+          type: string
+        customer_id:
+          type: [string, "null"]
+          format: uuid
+          description: A customer ID, or null to make the project internal.
+        time_billable_default:
+          type: boolean
+        mileage_billable_default:
+          type: boolean
+    WorkTypeRef:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        archived:
+          type: boolean
+    WorkTypeRule:
+      type: object
+      additionalProperties: false
+      required: [work_type, override, effective_billable]
+      properties:
+        work_type:
+          $ref: "#/components/schemas/WorkTypeRef"
+        override:
+          type: [boolean, "null"]
+          description: The project's time-billability override, or null to use the project default.
+        effective_billable:
+          type: boolean
+    WorkTypeRules:
+      type: object
+      additionalProperties: false
+      required: [project_version, items]
+      properties:
+        project_version:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkTypeRule"
+    WorkTypeRuleSet:
+      type: object
+      additionalProperties: false
+      required: [version, billable]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        billable:
+          type: [boolean, "null"]
+          description: true or false sets the override, null clears it.
+    WorkType:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, archived, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Development]
+        description:
+          type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back when updating.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    WorkTypeList:
+      type: object
+      additionalProperties: false
+      required: [items, next_offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkType"
+        next_offset:
+          type: [integer, "null"]
+          description: The offset of the next page, or null on the last page.
+    WorkTypeCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+    WorkTypePatch:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        name:
+          type: string
+        description:
+          type: string
+    ProjectRef:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        archived:
+          type: boolean
+    Route:
+      type: object
+      additionalProperties: false
+      required: [id, name, origin, destination, distance_meters, default_project, archived, version, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        distance_meters:
+          type: integer
+          minimum: 1
+          maximum: 2000000
+          description: The one-way distance in meters.
+        default_project:
+          oneOf:
+            - $ref: "#/components/schemas/ProjectRef"
+            - type: "null"
+        archived:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          description: Increases on every change. Send it back when updating.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RouteList:
+      type: object
+      additionalProperties: false
+      required: [items, next_offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Route"
+        next_offset:
+          type: [integer, "null"]
+          description: The offset of the next page, or null on the last page.
+    RouteCreate:
+      type: object
+      additionalProperties: false
+      required: [name, origin, destination, distance_meters]
+      properties:
+        name:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        distance_meters:
+          type: integer
+          minimum: 1
+          maximum: 2000000
+        default_project_id:
+          type: [string, "null"]
+          format: uuid
+    RoutePatch:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version read before the change.
+        name:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        distance_meters:
+          type: integer
+          minimum: 1
+          maximum: 2000000
+        default_project_id:
+          type: [string, "null"]
+          format: uuid
+          description: A project ID, or null to clear the default.
     Meta:
       type: object
       additionalProperties: false
@@ -360,9 +1717,11 @@ components:
               description: >-
                 A stable machine-readable error code: invalid_request,
                 unauthenticated, invalid_credentials, cross_origin, not_found,
-                organization_archived (no M1 route returns it yet),
-                request_too_large, unsupported_media_type, validation_failed,
-                rate_limited or internal.
+                organization_archived, request_too_large,
+                unsupported_media_type, validation_failed, rate_limited,
+                name_taken, version_conflict, customer_has_active_projects,
+                customer_archived, project_archived, work_type_archived,
+                route_archived or internal.
               examples: [not_found]
             message:
               type: string
@@ -393,6 +1752,16 @@ components:
             $ref: "#/components/schemas/Error"
     InvalidRequest:
       description: The body is not valid JSON or has unknown fields (code invalid_request).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: >-
+        The change conflicts with the current state (code name_taken,
+        version_conflict, customer_has_active_projects, customer_archived,
+        project_archived, work_type_archived, route_archived or
+        organization_archived).
       content:
         application/json:
           schema:

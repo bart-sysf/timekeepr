@@ -66,7 +66,7 @@ func (s *Service) GetForMember(ctx context.Context, orgID, userID string) (Org, 
 	if err != nil {
 		return Org{}, fmt.Errorf("organization: get: %w", err)
 	}
-	return Org{ID: r.ID, Name: r.Name, Slug: r.Slug, Timezone: r.Timezone, Archived: r.ArchivedAt.Valid}, nil
+	return Org{ID: r.ID, Name: r.Name, Slug: r.Slug, Timezone: r.Timezone, Archived: r.ArchivedAt.Valid, Version: r.Version}, nil
 }
 
 // Members returns the active members sorted by display name, then username.
