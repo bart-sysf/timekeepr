@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { api } from '@/lib/api/client'
+import { session } from '@/lib/session'
+import OrganizationSwitcher from './OrganizationSwitcher.vue'
 import SettingsMenu from './SettingsMenu.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const currentOrg = computed(() => session.organizations.find((o) => o.slug === route.params.orgSlug))
 const version = ref<string | null>(null)
 
 onMounted(async () => {
@@ -28,11 +33,13 @@ onMounted(async () => {
       <p class="brand">
         {{ t('app.name') }}
       </p>
+      <OrganizationSwitcher />
       <nav
+        v-if="currentOrg"
         class="primary-nav"
         :aria-label="t('nav.label')"
       >
-        <RouterLink to="/">{{ t('nav.overview') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}`">{{ t('nav.overview') }}</RouterLink>
       </nav>
       <SettingsMenu />
     </header>

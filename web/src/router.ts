@@ -1,20 +1,45 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { i18n } from '@/i18n'
+import { setUnauthorizedHandler } from '@/lib/api/client'
+import { clear, ensureLoaded, session } from '@/lib/session'
+import HomeView from '@/views/HomeView.vue'
+import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
-import OverviewView from '@/views/OverviewView.vue'
+import OrgOverviewView from '@/views/OrgOverviewView.vue'
 
 export const routes = [
-  { path: '/', component: OverviewView, meta: { titleKey: 'overview.title' } },
+  { path: '/login', component: LoginView, meta: { public: true, layout: 'bare', titleKey: 'login.title' } },
+  { path: '/', component: HomeView, meta: { titleKey: 'noOrganization.title' } },
+  { path: '/o/:orgSlug', component: OrgOverviewView, meta: { titleKey: 'overview.title' } },
   { path: '/:pathMatch(.*)*', component: NotFoundView, meta: { titleKey: 'notFound.title' } },
 ]
 
 export function createAppRouter(history = createWebHistory()) {
   const router = createRouter({ history, routes })
+  router.beforeEach(async (to) => {
+    await ensureLoaded()
+    // The app shows the unavailable state; the route itself is not judged.
+    if (session.status === 'error') return undefined
+    if (session.status === 'anonymous') {
+      return to.meta.public ? undefined : { path: '/login', query: { redirect: to.fullPath } }
+    }
+    return to.path === '/login' ? '/' : undefined
+  })
   router.afterEach((to) => {
     const key = to.meta.titleKey as string | undefined
     document.title = key ? `${i18n.global.t(key)} · TimeKeepr` : 'TimeKeepr'
   })
   return router
+}
+
+/** A 401 in the middle of a visit ends the session and returns to the login screen. */
+export function installUnauthorizedHandler(router: Router): void {
+  setUnauthorizedHandler(() => {
+    clear()
+    const current = router.currentRoute.value
+    if (current.path === '/login') return
+    void router.push({ path: '/login', query: { redirect: current.fullPath } })
+  })
 }
 
 export const router = createAppRouter()

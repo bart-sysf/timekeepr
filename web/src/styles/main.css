@@ -239,6 +239,141 @@
   outline-color: var(--color-accent-contrast);
 }
 
+/* Organization: the current one as text, or a native select when there are several. */
+.org-switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.org-label {
+  font-size: 0.8125rem;
+  color: var(--color-shell-text);
+  opacity: 0.8;
+}
+.org-switcher select {
+  max-inline-size: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-shell-border);
+  border-radius: 0.125rem;
+  background: var(--color-shell-hover);
+  color: var(--color-shell-text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.org-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.badge {
+  display: inline-block;
+  margin-inline-start: 0.375rem;
+  padding: 0 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Account block at the top of the settings panel. */
+.account {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-end: 0.875rem;
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+.account-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Buttons and form fields. */
+.button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.125rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.button-secondary {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+.field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.field input {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.125rem;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+.form-alert {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-danger);
+  border-inline-start-width: 0.25rem;
+  border-radius: 0.125rem;
+  font-weight: 600;
+}
+.form-alert:focus {
+  outline: none;
+}
+
+/* Login: its own minimal header, then a compact centered form. */
+.login {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+.login-main {
+  display: grid;
+  place-items: start center;
+  padding: 2rem 1rem;
+}
+.login-card {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 24rem);
+  padding: 1.25rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.25rem;
+}
+.login-card h1 {
+  margin: 0;
+}
+.unavailable {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-inline-size: 28rem;
+  padding: 2rem 1rem;
+  margin-inline: auto;
+}
+.unavailable h1 {
+  margin: 0;
+}
+
 .shell-main {
   padding: 1.5rem 1rem 2rem;
   max-inline-size: 72rem;
@@ -264,6 +399,18 @@
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   min-block-size: 2.75rem;
+}
+
+/* On a phone the organization label is only for screen readers, so the header stays on few lines. */
+@media (max-width: 39.99rem) {
+  .org-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @media (min-width: 40rem) {

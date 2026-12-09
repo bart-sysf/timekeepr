@@ -1,10 +1,28 @@
 {
-  "app": { "name": "TimeKeepr" },
-  "shell": { "skipToContent": "Skip to content" },
-  "nav": { "label": "Main", "overview": "Overview" },
-  "settings": { "label": "Settings" },
-  "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
-  "language": { "label": "Language", "en": "English", "nl": "Nederlands" },
+  "app": {
+    "name": "TimeKeepr"
+  },
+  "shell": {
+    "skipToContent": "Skip to content"
+  },
+  "nav": {
+    "label": "Main",
+    "overview": "Overview"
+  },
+  "settings": {
+    "label": "Settings"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "nl": "Nederlands"
+  },
   "overview": {
     "title": "Overview",
     "empty": "Time and mileage registration comes in a later release."
@@ -14,5 +32,33 @@
     "body": "This page doesn't exist.",
     "back": "Go to the overview"
   },
-  "footer": { "version": "TimeKeepr {version}" }
+  "footer": {
+    "version": "TimeKeepr {version}"
+  },
+  "login": {
+    "title": "Log in",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Log in",
+    "invalid": "The username or password is incorrect.",
+    "rateLimited": "Too many attempts. Try again in a few minutes.",
+    "error": "Something went wrong. Try again."
+  },
+  "account": {
+    "signedInAs": "Signed in as {name}",
+    "logout": "Log out"
+  },
+  "organization": {
+    "label": "Organization",
+    "archived": "Archived"
+  },
+  "noOrganization": {
+    "title": "No organization yet",
+    "body": "Your account isn't a member of any organization yet. Ask the person who runs TimeKeepr to add you."
+  },
+  "unavailable": {
+    "title": "TimeKeepr can't be reached",
+    "body": "Check your connection and try again.",
+    "retry": "Try again"
+  }
 }
