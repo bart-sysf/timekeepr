@@ -1,3 +1,23 @@
+# [1.1.0](https://github.com/bart-sysf/timekeepr/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* keep an ended session anonymous instead of unavailable ([bf84594](https://github.com/bart-sysf/timekeepr/commit/bf84594dcfc19111ebc028ebf74b34837ca561f5))
+
+
+### Features
+
+* add external origin, trusted proxy and session settings ([dfab172](https://github.com/bart-sysf/timekeepr/commit/dfab172ee65536b441d904bb81b065d1de3ca884))
+* add login, sessions, preferences and organization routes ([1f64f15](https://github.com/bart-sysf/timekeepr/commit/1f64f154011ae804c9877e441eca98e0b8eb4135))
+* add the access schema, ids and CLI database access ([1bb7a8c](https://github.com/bart-sysf/timekeepr/commit/1bb7a8c285b4858c0d766806a9ec041ffe863ba2))
+* add the audit recorder and the auth service ([03703e8](https://github.com/bart-sysf/timekeepr/commit/03703e8376380dfd877154c47f7ea53d20e02d9a))
+* add the login screen, session guard and organization switcher ([fc04796](https://github.com/bart-sysf/timekeepr/commit/fc04796dff197b2eb5447d92427ea4ea0f2ccb17))
+* add the M1 access acceptance test ([c05a720](https://github.com/bart-sysf/timekeepr/commit/c05a720ce725e00cbb21a8383af6867fbac0cf5e))
+* add the provisioning CLI and admin service ([c3b0b8a](https://github.com/bart-sysf/timekeepr/commit/c3b0b8a0e7de113024aa2f2f38597d3aade7e5a9))
+* document access, set the origin and extend the image smoke test ([e0a7981](https://github.com/bart-sysf/timekeepr/commit/e0a7981f8d102745d7557353ded264a0ca7b6307))
+* document the access API in OpenAPI and test its routes ([ee7e6d1](https://github.com/bart-sysf/timekeepr/commit/ee7e6d13c9ad03268b8264c986631fd76aa38580))
+
 # 1.0.0 (2026-12-09)
 
 
