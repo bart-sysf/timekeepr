@@ -1,0 +1,7 @@
+extends:
+  - recommended-strict
+rules:
+  # M1 turns this back on when session authentication is defined.
+  security-defined: off
+  # Every operation documents its errors through the shared `default` response.
+  operation-4xx-response: off
