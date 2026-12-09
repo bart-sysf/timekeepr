@@ -21,6 +21,22 @@ type AuditEvent struct {
 	Changes        sql.NullString
 }
 
+type Customer struct {
+	ID             string
+	OrganizationID string
+	Name           string
+	NameKey        string
+	Notes          string
+	ArchivedAt     sql.NullString
+	Version        int64
+	CreatedAt      string
+	CreatedBy      string
+	CreatedSource  string
+	UpdatedAt      string
+	UpdatedBy      string
+	UpdatedSource  string
+}
+
 type Instance struct {
 	ID        int64
 	CreatedAt string
@@ -34,6 +50,7 @@ type Organization struct {
 	ArchivedAt sql.NullString
 	CreatedAt  string
 	UpdatedAt  string
+	Version    int64
 }
 
 type OrganizationMembership struct {
@@ -41,6 +58,53 @@ type OrganizationMembership struct {
 	UserID         string
 	CreatedAt      string
 	RemovedAt      sql.NullString
+}
+
+type Project struct {
+	ID                     string
+	OrganizationID         string
+	CustomerID             sql.NullString
+	Name                   string
+	NameKey                string
+	Notes                  string
+	TimeBillableDefault    int64
+	MileageBillableDefault int64
+	ArchivedAt             sql.NullString
+	Version                int64
+	CreatedAt              string
+	CreatedBy              string
+	CreatedSource          string
+	UpdatedAt              string
+	UpdatedBy              string
+	UpdatedSource          string
+}
+
+type ProjectWorkTypeRule struct {
+	OrganizationID string
+	ProjectID      string
+	WorkTypeID     string
+	TimeBillable   int64
+	CreatedAt      string
+	UpdatedAt      string
+}
+
+type Route struct {
+	ID               string
+	OrganizationID   string
+	Name             string
+	NameKey          string
+	Origin           string
+	Destination      string
+	DistanceMeters   int64
+	DefaultProjectID sql.NullString
+	ArchivedAt       sql.NullString
+	Version          int64
+	CreatedAt        string
+	CreatedBy        string
+	CreatedSource    string
+	UpdatedAt        string
+	UpdatedBy        string
+	UpdatedSource    string
 }
 
 type Session struct {
@@ -64,4 +128,20 @@ type User struct {
 	Theme        sql.NullString
 	CreatedAt    string
 	UpdatedAt    string
+}
+
+type WorkType struct {
+	ID             string
+	OrganizationID string
+	Name           string
+	NameKey        string
+	Description    string
+	ArchivedAt     sql.NullString
+	Version        int64
+	CreatedAt      string
+	CreatedBy      string
+	CreatedSource  string
+	UpdatedAt      string
+	UpdatedBy      string
+	UpdatedSource  string
 }

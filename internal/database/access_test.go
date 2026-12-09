@@ -132,10 +132,10 @@ func TestOpenCLISchemaMismatchWhileLocked(t *testing.T) {
 	must(t, err)
 	_, err = OpenCLI(context.Background(), dir)
 	var mismatch *SchemaMismatchError
-	if !errors.As(err, &mismatch) || mismatch.Database != 9 || mismatch.Binary != 2 {
-		t.Fatalf("got %v, want SchemaMismatchError{9, 2}", err)
+	if !errors.As(err, &mismatch) || mismatch.Database != 9 || mismatch.Binary != 3 {
+		t.Fatalf("got %v, want SchemaMismatchError{9, 3}", err)
 	}
-	want := "database schema version 9 does not match this binary (2); run the same TimeKeepr version as the server"
+	want := "database schema version 9 does not match this binary (3); run the same TimeKeepr version as the server"
 	if err.Error() != want {
 		t.Fatalf("got %q, want %q", err, want)
 	}

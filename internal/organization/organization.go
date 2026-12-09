@@ -29,6 +29,7 @@ type Org struct {
 	Slug     string `json:"slug"`
 	Timezone string `json:"timezone"`
 	Archived bool   `json:"archived"`
+	Version  int64  `json:"version"`
 }
 
 // Member is an active member of an organization.
@@ -51,7 +52,7 @@ func (s *Service) ListForUser(ctx context.Context, userID string) ([]Org, error)
 	}
 	out := make([]Org, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Org{ID: r.ID, Name: r.Name, Slug: r.Slug, Timezone: r.Timezone, Archived: r.ArchivedAt.Valid})
+		out = append(out, Org{ID: r.ID, Name: r.Name, Slug: r.Slug, Timezone: r.Timezone, Archived: r.ArchivedAt.Valid, Version: r.Version})
 	}
 	return out, nil
 }

@@ -12,17 +12,17 @@ FROM organizations o
 ORDER BY o.slug;
 
 -- name: SetOrganizationArchivedAt :exec
-UPDATE organizations SET archived_at = sqlc.arg(archived_at), updated_at = sqlc.arg(updated_at) WHERE id = sqlc.arg(id);
+UPDATE organizations SET archived_at = sqlc.arg(archived_at), version = version + 1, updated_at = sqlc.arg(updated_at) WHERE id = sqlc.arg(id);
 
 -- name: ListOrganizationsForUser :many
-SELECT o.id, o.name, o.slug, o.timezone, o.archived_at
+SELECT o.id, o.name, o.slug, o.timezone, o.archived_at, o.version
 FROM organizations o
 JOIN organization_memberships m ON m.organization_id = o.id
 WHERE m.user_id = sqlc.arg(user_id) AND m.removed_at IS NULL
 ORDER BY o.name, o.slug;
 
 -- name: GetOrganizationForMember :one
-SELECT o.id, o.name, o.slug, o.timezone, o.archived_at
+SELECT o.id, o.name, o.slug, o.timezone, o.archived_at, o.version
 FROM organizations o
 JOIN organization_memberships m ON m.organization_id = o.id
 WHERE o.id = sqlc.arg(organization_id) AND m.user_id = sqlc.arg(user_id) AND m.removed_at IS NULL;

@@ -37,7 +37,7 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 }
 
 const getOrganizationBySlug = `-- name: GetOrganizationBySlug :one
-SELECT id, name, slug, timezone, archived_at, created_at, updated_at FROM organizations WHERE slug = ?1
+SELECT id, name, slug, timezone, archived_at, created_at, updated_at, version FROM organizations WHERE slug = ?1
 `
 
 func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organization, error) {
@@ -51,12 +51,13 @@ func (q *Queries) GetOrganizationBySlug(ctx context.Context, slug string) (Organ
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Version,
 	)
 	return i, err
 }
 
 const getOrganizationForMember = `-- name: GetOrganizationForMember :one
-SELECT o.id, o.name, o.slug, o.timezone, o.archived_at
+SELECT o.id, o.name, o.slug, o.timezone, o.archived_at, o.version
 FROM organizations o
 JOIN organization_memberships m ON m.organization_id = o.id
 WHERE o.id = ?1 AND m.user_id = ?2 AND m.removed_at IS NULL
@@ -73,6 +74,7 @@ type GetOrganizationForMemberRow struct {
 	Slug       string
 	Timezone   string
 	ArchivedAt sql.NullString
+	Version    int64
 }
 
 func (q *Queries) GetOrganizationForMember(ctx context.Context, arg GetOrganizationForMemberParams) (GetOrganizationForMemberRow, error) {
@@ -84,6 +86,7 @@ func (q *Queries) GetOrganizationForMember(ctx context.Context, arg GetOrganizat
 		&i.Slug,
 		&i.Timezone,
 		&i.ArchivedAt,
+		&i.Version,
 	)
 	return i, err
 }
@@ -169,7 +172,7 @@ func (q *Queries) ListMembersForCLI(ctx context.Context, organizationID string) 
 }
 
 const listOrganizationsForUser = `-- name: ListOrganizationsForUser :many
-SELECT o.id, o.name, o.slug, o.timezone, o.archived_at
+SELECT o.id, o.name, o.slug, o.timezone, o.archived_at, o.version
 FROM organizations o
 JOIN organization_memberships m ON m.organization_id = o.id
 WHERE m.user_id = ?1 AND m.removed_at IS NULL
@@ -182,6 +185,7 @@ type ListOrganizationsForUserRow struct {
 	Slug       string
 	Timezone   string
 	ArchivedAt sql.NullString
+	Version    int64
 }
 
 func (q *Queries) ListOrganizationsForUser(ctx context.Context, userID string) ([]ListOrganizationsForUserRow, error) {
@@ -199,6 +203,7 @@ func (q *Queries) ListOrganizationsForUser(ctx context.Context, userID string) (
 			&i.Slug,
 			&i.Timezone,
 			&i.ArchivedAt,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}
@@ -260,7 +265,7 @@ func (q *Queries) ListOrganizationsWithCounts(ctx context.Context) ([]ListOrgani
 }
 
 const setOrganizationArchivedAt = `-- name: SetOrganizationArchivedAt :exec
-UPDATE organizations SET archived_at = ?1, updated_at = ?2 WHERE id = ?3
+UPDATE organizations SET archived_at = ?1, version = version + 1, updated_at = ?2 WHERE id = ?3
 `
 
 type SetOrganizationArchivedAtParams struct {
