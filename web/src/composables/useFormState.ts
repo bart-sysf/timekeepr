@@ -29,6 +29,14 @@ export function useFormState() {
     alertCode.value = failure.code
   }
 
+  /** For buttons without a field of their own: every failure becomes the alert. */
+  function failAction(failure: Failure) {
+    fields.value = {}
+    alertCode.value = failure.code
+    // A stale active-project count is a stale record: offer Reload.
+    alertKind.value = failure.kind === 'fields' ? 'error' : failure.code === 'customer_has_active_projects' ? 'conflict' : failure.kind
+  }
+
   /** The dictionary message for a field's server error, or '' when it has none. */
   function fieldError(field: string): string {
     const code = fields.value[field]
@@ -43,11 +51,12 @@ export function useFormState() {
         return t('errors.orgArchived')
       case 'notfound':
       case 'error':
+        if (alertCode.value === 'name_taken') return t('errors.taken')
         return alertCode.value === 'customer_archived' ? t('errors.customerArchived') : t('errors.generic')
       default:
         return ''
     }
   })
 
-  return { busy, fields, alertKind, alertMessage, reset, fail, fieldError }
+  return { busy, fields, alertKind, alertMessage, reset, fail, failAction, fieldError }
 }

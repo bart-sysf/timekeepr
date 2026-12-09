@@ -105,7 +105,7 @@ async function toggleArchived(archive: boolean) {
   const act = archive ? archiveRecord<Project> : restoreRecord<Project>
   const result = await act(org.value.id, 'projects', project.value.id, project.value.version)
   form.busy.value = false
-  if (!result.ok) return form.fail(result)
+  if (!result.ok) return form.failAction(result)
   await load()
 }
 

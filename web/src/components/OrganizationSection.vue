@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
 import { saveTimezone } from '@/lib/catalog'
-import type { Organization } from '@/lib/session'
+import { refreshOrganizations, type Organization } from '@/lib/session'
 import FormAlert from './FormAlert.vue'
 import FormField from './FormField.vue'
 
@@ -32,7 +32,8 @@ async function save() {
   else form.fail(result)
 }
 
-function reload() {
+async function reload() {
+  await refreshOrganizations()
   form.reset()
   timezone.value = props.org.timezone
 }

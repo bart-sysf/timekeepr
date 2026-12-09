@@ -73,7 +73,7 @@ async function archive() {
   if (result.ok) {
     confirming.value = false
     await load()
-  } else action.fail(result)
+  } else action.failAction(result)
 }
 
 function onArchive() {
@@ -88,7 +88,7 @@ async function restore() {
   const result = await restoreRecord<Customer>(org.value.id, 'customers', customer.value.id, customer.value.version)
   action.busy.value = false
   if (result.ok) customer.value = result.data
-  else action.fail(result)
+  else action.failAction(result)
 }
 
 function projectSaved(project: Project) {

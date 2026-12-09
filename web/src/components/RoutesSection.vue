@@ -49,7 +49,7 @@ async function toggle(route: Route) {
   const run = route.archived ? restoreRecord<Route> : archiveRecord<Route>
   const result = await run(props.org.id, 'routes', route.id, route.version)
   if (result.ok) await load()
-  else action.fail(result)
+  else action.failAction(result)
 }
 </script>
 

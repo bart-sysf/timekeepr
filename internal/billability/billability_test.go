@@ -5,24 +5,23 @@ import "testing"
 func ptr(b bool) *bool { return &b }
 
 func TestResolveTimeAllCombinations(t *testing.T) {
-	states := []struct {
-		name string
-		v    *bool
-	}{{"none", nil}, {"true", ptr(true)}, {"false", ptr(false)}}
-	for _, project := range []bool{true, false} {
-		for _, wt := range states {
-			for _, entry := range states {
-				want := project
-				if wt.v != nil {
-					want = *wt.v
-				}
-				if entry.v != nil {
-					want = *entry.v
-				}
-				if got := ResolveTime(project, wt.v, entry.v); got != want {
-					t.Errorf("project=%v workType=%s entry=%s: got %v, want %v", project, wt.name, entry.name, got, want)
-				}
-			}
+	T, F := ptr(true), ptr(false)
+	// project default, work-type override, entry override, resolved: all 18 combinations written out.
+	table := []struct {
+		project   bool
+		wt, entry *bool
+		want      bool
+	}{
+		{true, nil, nil, true}, {true, nil, T, true}, {true, nil, F, false},
+		{true, T, nil, true}, {true, T, T, true}, {true, T, F, false},
+		{true, F, nil, false}, {true, F, T, true}, {true, F, F, false},
+		{false, nil, nil, false}, {false, nil, T, true}, {false, nil, F, false},
+		{false, T, nil, true}, {false, T, T, true}, {false, T, F, false},
+		{false, F, nil, false}, {false, F, T, true}, {false, F, F, false},
+	}
+	for i, r := range table {
+		if got := ResolveTime(r.project, r.wt, r.entry); got != r.want {
+			t.Errorf("row %d: got %v, want %v", i+1, got, r.want)
 		}
 	}
 }

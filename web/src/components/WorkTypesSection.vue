@@ -41,7 +41,7 @@ async function toggle(workType: WorkType) {
   const run = workType.archived ? restoreRecord<WorkType> : archiveRecord<WorkType>
   const result = await run(props.org.id, 'work-types', workType.id, workType.version)
   if (result.ok) await load()
-  else action.fail(result)
+  else action.failAction(result)
 }
 </script>
 
