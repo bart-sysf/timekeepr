@@ -4,7 +4,64 @@
 
 package dbq
 
+import (
+	"database/sql"
+)
+
+type AuditEvent struct {
+	ID             string
+	OccurredAt     string
+	OrganizationID sql.NullString
+	ActorKind      string
+	ActorUserID    sql.NullString
+	Source         string
+	Action         string
+	ResourceType   string
+	ResourceID     sql.NullString
+	Changes        sql.NullString
+}
+
 type Instance struct {
 	ID        int64
 	CreatedAt string
+}
+
+type Organization struct {
+	ID         string
+	Name       string
+	Slug       string
+	Timezone   string
+	ArchivedAt sql.NullString
+	CreatedAt  string
+	UpdatedAt  string
+}
+
+type OrganizationMembership struct {
+	OrganizationID string
+	UserID         string
+	CreatedAt      string
+	RemovedAt      sql.NullString
+}
+
+type Session struct {
+	ID          string
+	TokenDigest string
+	UserID      string
+	CreatedAt   string
+	LastSeenAt  string
+	ExpiresAt   string
+	RevokedAt   sql.NullString
+}
+
+type User struct {
+	ID           string
+	Username     string
+	DisplayName  string
+	PasswordHash sql.NullString
+	IsOwner      int64
+	DisabledAt   sql.NullString
+	Language     sql.NullString
+	Theme        sql.NullString
+	CreatedAt    string
+	UpdatedAt    string
 }

@@ -51,6 +51,18 @@ func (e *SchemaTooNewError) Error() string {
 }
 func (e *SchemaTooNewError) Is(target error) bool { return target == ErrSchemaTooNew }
 
+// SchemaMismatchError means a CLI command met a running server's database
+// whose schema version differs from this binary's newest migration.
+type SchemaMismatchError struct {
+	Database int64
+	Binary   int64
+}
+
+func (e *SchemaMismatchError) Error() string {
+	return fmt.Sprintf("database schema version %d does not match this binary (%d); run the same TimeKeepr version as the server",
+		e.Database, e.Binary)
+}
+
 //go:embed migrations/*.sql
 var migrations embed.FS
 
@@ -83,6 +95,53 @@ func Open(ctx context.Context, dataDir string) (*DB, error) {
 		return nil, err
 	}
 	return &DB{sql: db, lock: held}, nil
+}
+
+// OpenCLI opens the database for a CLI command. When the instance lock is
+// free it behaves like Open and holds the lock until Close. When a server
+// holds the lock, it opens the existing database without the lock, and only if
+// the schema version equals this binary's newest migration.
+func OpenCLI(ctx context.Context, dataDir string) (*DB, error) {
+	dir, err := filepath.Abs(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("database: create data directory: %w", err)
+	}
+	path := filepath.Join(dir, "timekeepr.db")
+	held, err := lock.Acquire(filepath.Join(dir, "timekeepr.lock"))
+	if err == nil {
+		db, err := openLocked(ctx, path)
+		if err != nil {
+			_ = held.Release()
+			return nil, err
+		}
+		return &DB{sql: db, lock: held}, nil
+	}
+	if !errors.Is(err, lock.ErrLocked) {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("no database in %s", dataDir)
+	}
+	db, err := sql.Open("sqlite", DSN(path))
+	if err != nil {
+		return nil, fmt.Errorf("database: %w", err)
+	}
+	db.SetMaxOpenConns(4)
+	provider, newest, err := newProvider(db)
+	if err == nil {
+		var current int64
+		if current, err = provider.GetDBVersion(ctx); err == nil && current != newest {
+			err = &SchemaMismatchError{Database: current, Binary: newest}
+		}
+	}
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return &DB{sql: db}, nil
 }
 
 func openLocked(ctx context.Context, path string) (*sql.DB, error) {
@@ -122,18 +181,26 @@ func DSN(path string) string {
 	return u.String()
 }
 
-func migrate(ctx context.Context, db *sql.DB) error {
+func newProvider(db *sql.DB) (*goose.Provider, int64, error) {
 	sub, err := fs.Sub(migrations, "migrations")
 	if err != nil {
-		return fmt.Errorf("database: %w", err)
+		return nil, 0, fmt.Errorf("database: %w", err)
 	}
 	provider, err := goose.NewProvider(goose.DialectSQLite3, db, sub)
 	if err != nil {
-		return fmt.Errorf("database: migrations: %w", err)
+		return nil, 0, fmt.Errorf("database: migrations: %w", err)
 	}
 	var newest int64
 	for _, source := range provider.ListSources() {
 		newest = max(newest, source.Version)
+	}
+	return provider, newest, nil
+}
+
+func migrate(ctx context.Context, db *sql.DB) error {
+	provider, newest, err := newProvider(db)
+	if err != nil {
+		return err
 	}
 	current, err := provider.GetDBVersion(ctx)
 	if err != nil {
@@ -154,6 +221,23 @@ func (d *DB) SQL() *sql.DB { return d.sql }
 // Queries returns the generated query set.
 func (d *DB) Queries() *dbq.Queries { return dbq.New(d.sql) }
 
+// Tx runs fn in one transaction: it commits when fn returns nil and rolls back
+// otherwise.
+func (d *DB) Tx(ctx context.Context, fn func(q *dbq.Queries) error) error {
+	tx, err := d.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("database: begin: %w", err)
+	}
+	if err := fn(dbq.New(tx)); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("database: commit: %w", err)
+	}
+	return nil
+}
+
 // Ping checks that the database answers.
 func (d *DB) Ping(ctx context.Context) error { return d.sql.PingContext(ctx) }
 
@@ -163,8 +247,10 @@ func (d *DB) Close() error {
 		return nil
 	}
 	err := d.sql.Close()
-	if lerr := d.lock.Release(); err == nil {
-		err = lerr
+	if d.lock != nil {
+		if lerr := d.lock.Release(); err == nil {
+			err = lerr
+		}
 	}
 	d.sql = nil
 	return err
