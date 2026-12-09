@@ -1,1 +1,236 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import './tokens.css';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Utilities such as bg-surface and text-accent read the semantic tokens. */
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-accent: var(--color-accent);
+  --color-accent-contrast: var(--color-accent-contrast);
+  --color-focus: var(--color-focus);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --color-info: var(--color-info);
+  --color-chart-1: var(--color-chart-1);
+  --color-chart-2: var(--color-chart-2);
+  --color-chart-3: var(--color-chart-3);
+  --color-chart-4: var(--color-chart-4);
+  --color-chart-5: var(--color-chart-5);
+  --color-chart-6: var(--color-chart-6);
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 100%;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+  }
+  a {
+    color: var(--color-accent);
+    text-underline-offset: 0.2em;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 10;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.375rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Header: a ruled band like the head of a return form. */
+.shell-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface-raised);
+  border-top: 4px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-border);
+}
+.brand {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-accent);
+}
+.primary-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-end: auto;
+}
+.primary-nav a {
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.primary-nav a:hover {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+}
+.primary-nav a[aria-current='page'] {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+/* Theme and language: native radios, styled as a segmented control. */
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.segmented legend {
+  float: left;
+  padding: 0;
+  margin-inline-end: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+.segmented-options {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.segmented input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.segmented label {
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented label + input + label,
+.segmented input + label + input + label {
+  border-inline-start: 1px solid var(--color-border);
+}
+.segmented label:hover {
+  background: var(--color-bg);
+}
+.segmented input:checked + label {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+}
+.segmented input:focus-visible + label {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.segmented input:checked:focus-visible + label {
+  outline-color: var(--color-accent-contrast);
+}
+
+.shell-main {
+  padding: 1.5rem 1rem 2rem;
+  max-inline-size: 72rem;
+  inline-size: 100%;
+}
+.shell-main:focus {
+  outline: none;
+}
+.shell-main section {
+  max-inline-size: 40rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+.muted {
+  color: var(--color-text-muted);
+}
+
+.shell-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  min-block-size: 2.75rem;
+}
+
+@media (min-width: 40rem) {
+  .shell-header,
+  .shell-main,
+  .shell-footer {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

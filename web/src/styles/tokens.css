@@ -1,0 +1,46 @@
+/* Semantic design tokens. Light is the default; the theme switch sets
+   data-theme on <html>. Hex values only, so the contrast test can read them. */
+:root,
+:root[data-theme='light'] {
+  --color-bg: #eef1f6;
+  --color-surface: #f8f9fc;
+  --color-surface-raised: #ffffff;
+  --color-border: #7a86a2;
+  --color-text: #14213d;
+  --color-text-muted: #46526b;
+  --color-accent: #1d3f8f;
+  --color-accent-contrast: #ffffff;
+  --color-focus: #1b45c9;
+  --color-success: #17623a;
+  --color-warning: #805300;
+  --color-danger: #b3261e;
+  --color-info: #1d5ba3;
+  --color-chart-1: #1d3f8f;
+  --color-chart-2: #b84a0e;
+  --color-chart-3: #0f766e;
+  --color-chart-4: #7a3fd0;
+  --color-chart-5: #9a6700;
+  --color-chart-6: #55617a;
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #0d1424;
+  --color-surface: #131c31;
+  --color-surface-raised: #1a2540;
+  --color-border: #6d7c9e;
+  --color-text: #e6ebf5;
+  --color-text-muted: #a5b0c7;
+  --color-accent: #93b3ff;
+  --color-accent-contrast: #0b1530;
+  --color-focus: #a8c1ff;
+  --color-success: #5fd08a;
+  --color-warning: #f0b954;
+  --color-danger: #ff8f86;
+  --color-info: #80b7f6;
+  --color-chart-1: #93b3ff;
+  --color-chart-2: #f08a52;
+  --color-chart-3: #4fd1c0;
+  --color-chart-4: #b996f5;
+  --color-chart-5: #e3b341;
+  --color-chart-6: #9aa6bf;
+}
