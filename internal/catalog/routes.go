@@ -158,7 +158,7 @@ func (s *Service) CreateRoute(ctx context.Context, orgID string, a Actor, in Rou
 			Destination: dest, DistanceMeters: *in.DistanceMeters, DefaultProjectID: proj, At: stamp(now), Actor: a.UserID, Source: a.Source}); err != nil {
 			return mapWrite(err)
 		}
-		return s.record(ctx, q, now, orgID, a, audit.RouteCreated, "route", id, created(routeFields(name, origin, dest, *in.DistanceMeters, proj)))
+		return s.record(ctx, q, now, orgID, a, audit.RouteCreated, "route", id, Created(routeFields(name, origin, dest, *in.DistanceMeters, proj)))
 	})
 	if err != nil {
 		return Route{}, err
@@ -174,7 +174,7 @@ func (s *Service) UpdateRoute(ctx context.Context, orgID, id string, a Actor, ve
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid {
@@ -215,7 +215,7 @@ func (s *Service) UpdateRoute(ctx context.Context, orgID, id string, a Actor, ve
 				proj = nullStr(&p.DefaultProjectID.Value)
 			}
 		}
-		changes := diff(routeFields(cur.Name, cur.Origin, cur.Destination, cur.DistanceMeters, cur.DefaultProjectID), routeFields(name, origin, dest, meters, proj))
+		changes := Diff(routeFields(cur.Name, cur.Origin, cur.Destination, cur.DistanceMeters, cur.DefaultProjectID), routeFields(name, origin, dest, meters, proj))
 		if changes == nil {
 			return nil
 		}
@@ -248,7 +248,7 @@ func (s *Service) setRouteArchived(ctx context.Context, orgID, id string, a Acto
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid == archive {

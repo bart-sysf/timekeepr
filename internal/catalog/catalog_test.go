@@ -613,3 +613,47 @@ func TestOrganizationTimezone(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectWithEntriesKeepsItsCustomer(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	first, other := e.customer(e.orgA, "First"), e.customer(e.orgA, "Other")
+	wt := e.workType(e.orgA, "Dev")
+	timed, driven := e.project(e.orgA, "Timed", &first.ID), e.project(e.orgA, "Driven", nil)
+	for _, stmt := range []string{
+		"INSERT INTO organization_memberships (organization_id, user_id, created_at) VALUES ('" + e.orgA + "', 'u1', 'x')",
+		"INSERT INTO time_entries (id, organization_id, user_id, project_id, work_type_id, work_date, duration_minutes, description, search_key, is_billable, created_at, created_by, created_source, updated_at, updated_by, updated_source) " +
+			"VALUES ('t1', '" + e.orgA + "', 'u1', '" + timed.ID + "', '" + wt.ID + "', '2027-01-15', 1, 'd', 'd', 1, 'x', 'u1', 'ui', 'x', 'u1', 'ui')",
+		"INSERT INTO mileage_entries (id, organization_id, user_id, project_id, work_date, distance_meters, origin, destination, return_trip, purpose, search_key, is_billable, deleted_at, deleted_by, created_at, created_by, created_source, updated_at, updated_by, updated_source) " +
+			"VALUES ('m1', '" + e.orgA + "', 'u1', '" + driven.ID + "', '2027-01-15', 1, 'a', 'b', 0, 'p', 'p', 1, 'x', 'u1', 'x', 'u1', 'ui', 'x', 'u1', 'ui')",
+	} {
+		if _, err := e.db.SQL().Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	_, err := e.svc.ArchiveCustomer(ctx, e.orgA, other.ID, e.actor, other.Version, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		id   string
+		sent Opt[string]
+	}{
+		"time entry, archived new customer": {timed.ID, Opt[string]{Set: true, Value: other.ID}},
+		"time entry, to internal":           {timed.ID, Opt[string]{Set: true, Null: true}},
+		"deleted mileage entry":             {driven.ID, Opt[string]{Set: true, Value: first.ID}},
+	} {
+		if _, err := e.svc.UpdateProject(ctx, e.orgA, tc.id, e.actor, 1, ProjectPatch{CustomerID: tc.sent}); !errors.Is(err, ErrProjectHasEntries) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := e.svc.UpdateProject(ctx, e.orgA, timed.ID, e.actor, 9, ProjectPatch{CustomerID: Opt[string]{Set: true, Null: true}}); !errors.Is(err, ErrVersionConflict) {
+		t.Errorf("version first: %v", err)
+	}
+	// The same customer, a new name and new defaults stay allowed.
+	name, off := "Renamed", false
+	got, err := e.svc.UpdateProject(ctx, e.orgA, timed.ID, e.actor, 1, ProjectPatch{Name: &name, TimeBillableDefault: &off, CustomerID: Opt[string]{Set: true, Value: first.ID}})
+	if err != nil || got.Name != name || got.TimeBillableDefault {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

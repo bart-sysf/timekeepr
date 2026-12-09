@@ -162,12 +162,22 @@ func (s *Service) CreateProject(ctx context.Context, orgID string, a Actor, in P
 			At: stamp(now), Actor: a.UserID, Source: a.Source}); err != nil {
 			return mapWrite(err)
 		}
-		return s.record(ctx, q, now, orgID, a, audit.ProjectCreated, "project", id, created(projectFields(name, notes, cust, timeDef, mileDef)))
+		return s.record(ctx, q, now, orgID, a, audit.ProjectCreated, "project", id, Created(projectFields(name, notes, cust, timeDef, mileDef)))
 	})
 	if err != nil {
 		return Project{}, err
 	}
 	return s.GetProject(ctx, orgID, id)
+}
+
+func changesCustomer(cur sql.NullString, sent Opt[string]) bool {
+	switch {
+	case !sent.Set:
+		return false
+	case sent.Null:
+		return cur.Valid
+	}
+	return !cur.Valid || cur.String != sent.Value
 }
 
 // UpdateProject changes an active project.
@@ -178,11 +188,22 @@ func (s *Service) UpdateProject(ctx context.Context, orgID, id string, a Actor, 
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid {
 			return ErrProjectArchived
+		}
+		// A project with entries keeps its customer, so past work is never moved
+		// to another customer. Deleted entries count too: they can be restored.
+		if changesCustomer(cur.CustomerID, p.CustomerID) {
+			n, err := q.CountProjectEntries(ctx, dbq.CountProjectEntriesParams{OrganizationID: orgID, ProjectID: id})
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				return ErrProjectHasEntries
+			}
 		}
 		name, notes, cust := cur.Name, cur.Notes, cur.CustomerID
 		timeDef, mileDef := cur.TimeBillableDefault == 1, cur.MileageBillableDefault == 1
@@ -212,7 +233,7 @@ func (s *Service) UpdateProject(ctx context.Context, orgID, id string, a Actor, 
 		if p.MileageBillableDefault != nil {
 			mileDef = *p.MileageBillableDefault
 		}
-		changes := diff(projectFields(cur.Name, cur.Notes, cur.CustomerID, cur.TimeBillableDefault == 1, cur.MileageBillableDefault == 1),
+		changes := Diff(projectFields(cur.Name, cur.Notes, cur.CustomerID, cur.TimeBillableDefault == 1, cur.MileageBillableDefault == 1),
 			projectFields(name, notes, cust, timeDef, mileDef))
 		if changes == nil {
 			return nil
@@ -247,7 +268,7 @@ func (s *Service) setProjectArchived(ctx context.Context, orgID, id string, a Ac
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid == archive {
