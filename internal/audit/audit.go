@@ -65,6 +65,15 @@ const (
 	RouteArchived            = "route.archived"
 	RouteRestored            = "route.restored"
 	OrganizationUpdated      = "organization.updated"
+
+	TimeEntryCreated     = "time_entry.created"
+	TimeEntryUpdated     = "time_entry.updated"
+	TimeEntryDeleted     = "time_entry.deleted"
+	TimeEntryRestored    = "time_entry.restored"
+	MileageEntryCreated  = "mileage_entry.created"
+	MileageEntryUpdated  = "mileage_entry.updated"
+	MileageEntryDeleted  = "mileage_entry.deleted"
+	MileageEntryRestored = "mileage_entry.restored"
 )
 
 // Event is one audit row. Never put secrets in Changes.

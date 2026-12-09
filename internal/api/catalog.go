@@ -33,6 +33,8 @@ func (h *handlers) catalogError(w http.ResponseWriter, r *http.Request, err erro
 		WriteError(w, http.StatusConflict, "work_type_archived", "This work type is archived.", nil)
 	case errors.Is(err, catalog.ErrRouteArchived):
 		WriteError(w, http.StatusConflict, "route_archived", "This route is archived.", nil)
+	case errors.Is(err, catalog.ErrProjectHasEntries):
+		WriteError(w, http.StatusConflict, "project_has_entries", "This project has entries. Create a new project instead.", nil)
 	case errors.As(err, &fe):
 		WriteError(w, http.StatusUnprocessableEntity, "validation_failed", msgValidation, []FieldError{{Field: fe.Field, Code: fe.Code}})
 	default:

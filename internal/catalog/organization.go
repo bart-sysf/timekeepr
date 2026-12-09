@@ -33,7 +33,7 @@ func (s *Service) UpdateOrganizationTimezone(ctx context.Context, orgID string, 
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		out = organization.Org{ID: cur.ID, Name: cur.Name, Slug: cur.Slug, Timezone: cur.Timezone, Archived: cur.ArchivedAt.Valid, Version: cur.Version}
@@ -51,7 +51,7 @@ func (s *Service) UpdateOrganizationTimezone(ctx context.Context, orgID string, 
 		}
 		out.Timezone, out.Version = *timezone, cur.Version+1
 		return s.record(ctx, q, now, orgID, a, audit.OrganizationUpdated, "organization", orgID,
-			diff(map[string]any{"timezone": cur.Timezone}, map[string]any{"timezone": *timezone}))
+			Diff(map[string]any{"timezone": cur.Timezone}, map[string]any{"timezone": *timezone}))
 	})
 	return out, err
 }

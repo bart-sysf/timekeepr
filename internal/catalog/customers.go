@@ -96,7 +96,7 @@ func (s *Service) CreateCustomer(ctx context.Context, orgID string, a Actor, in 
 			Notes: notes, At: stamp(now), Actor: a.UserID, Source: a.Source}); err != nil {
 			return mapWrite(err)
 		}
-		return s.record(ctx, q, now, orgID, a, audit.CustomerCreated, "customer", id, created(customerFields(name, notes)))
+		return s.record(ctx, q, now, orgID, a, audit.CustomerCreated, "customer", id, Created(customerFields(name, notes)))
 	})
 	if err != nil {
 		return Customer{}, err
@@ -112,7 +112,7 @@ func (s *Service) UpdateCustomer(ctx context.Context, orgID, id string, a Actor,
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid {
@@ -129,7 +129,7 @@ func (s *Service) UpdateCustomer(ctx context.Context, orgID, id string, a Actor,
 				return err
 			}
 		}
-		changes := diff(customerFields(cur.Name, cur.Notes), customerFields(name, notes))
+		changes := Diff(customerFields(cur.Name, cur.Notes), customerFields(name, notes))
 		if changes == nil {
 			return nil
 		}
@@ -154,7 +154,7 @@ func (s *Service) ArchiveCustomer(ctx context.Context, orgID, id string, a Actor
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid {
@@ -200,7 +200,7 @@ func (s *Service) RestoreCustomer(ctx context.Context, orgID, id string, a Actor
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if !cur.ArchivedAt.Valid {

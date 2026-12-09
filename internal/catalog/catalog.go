@@ -30,6 +30,7 @@ var (
 	ErrProjectArchived           = errors.New("catalog: project archived")
 	ErrWorkTypeArchived          = errors.New("catalog: work type archived")
 	ErrRouteArchived             = errors.New("catalog: route archived")
+	ErrProjectHasEntries         = errors.New("catalog: project has entries")
 )
 
 // FieldError names one invalid request field.
@@ -136,7 +137,8 @@ func cleanText(field, s string, max int) (string, error) {
 	return s, nil
 }
 
-func checkVersion(stored, sent int64) error {
+// CheckVersion returns ErrVersionConflict when the sent version is stale.
+func CheckVersion(stored, sent int64) error {
 	if stored != sent {
 		return ErrVersionConflict
 	}
@@ -202,13 +204,13 @@ func (s *Service) record(ctx context.Context, q *dbq.Queries, now time.Time, org
 	})
 }
 
-// created builds the changes of a create event.
-func created(after map[string]any) map[string]any {
+// Created builds the changes of a create event.
+func Created(after map[string]any) map[string]any {
 	return map[string]any{"before": map[string]any{}, "after": after}
 }
 
-// diff keeps only the fields that differ and returns nil when none do.
-func diff(before, after map[string]any) map[string]any {
+// Diff keeps only the fields that differ and returns nil when none do.
+func Diff(before, after map[string]any) map[string]any {
 	b, a := map[string]any{}, map[string]any{}
 	for k, av := range after {
 		if before[k] != av {

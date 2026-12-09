@@ -50,6 +50,8 @@ The order puts a working, testable slice first: a running shell, then login, the
 
 ### M3 — Registration
 
+Delivered in three parts: M3a registration API, M3b Entries screen, M3c backups and organization deletion.
+
 - Time entries by duration and by start/end with DST handling; mileage entries with exact kilometer conversion; atomic combined registration; return-trip toggle and route selection.
 - Entry lifecycle: billability persistence and reset, versions with optimistic concurrency, soft delete, entry history, the processed-lock foundation, idempotent creates.
 - Entries screen: quick entry, list with text search, filters, sorting and pagination, edit, duplicate, delete; mobile-friendly form and list. Reviewed with Impeccable.

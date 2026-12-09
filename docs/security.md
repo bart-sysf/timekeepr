@@ -46,6 +46,14 @@ Limits are kept in memory in fixed 15-minute windows: 20 login attempts per clie
 
 The client address is the TCP peer. Behind a reverse proxy every login would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
 
+## Registration data
+
+Every member of an organization may read and write its time and mileage entries, including entries of other members. Each request checks the live membership, and the database ties an entry to a project, work type and member of the same organization. Processed entries cannot be changed.
+
+An `Idempotency-Key` is scoped to the organization, the user and the operation, and kept for 30 days with a digest of the request and the response. Membership and the organization's archived state are checked before a stored response is replayed.
+
+The CSV export is limited to 50,000 entries. Text cells that a spreadsheet could read as a formula start with an apostrophe.
+
 ## Audit
 
-Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts and every command-line change. Database triggers reject updates and deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.
+Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts, every command-line change, and every change to catalog records and entries. Database triggers reject updates and deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.

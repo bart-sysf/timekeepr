@@ -79,7 +79,7 @@ func (s *Service) SetRule(ctx context.Context, orgID, projectID, workTypeID stri
 		if !billable.Set {
 			return fieldErr("billable", "required")
 		}
-		if err := checkVersion(p.Version, version); err != nil {
+		if err := CheckVersion(p.Version, version); err != nil {
 			return err
 		}
 		if !billable.Null {

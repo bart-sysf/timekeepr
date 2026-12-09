@@ -94,7 +94,7 @@ func (s *Service) CreateWorkType(ctx context.Context, orgID string, a Actor, in 
 			Description: desc, At: stamp(now), Actor: a.UserID, Source: a.Source}); err != nil {
 			return mapWrite(err)
 		}
-		return s.record(ctx, q, now, orgID, a, audit.WorkTypeCreated, "work_type", id, created(workTypeFields(name, desc)))
+		return s.record(ctx, q, now, orgID, a, audit.WorkTypeCreated, "work_type", id, Created(workTypeFields(name, desc)))
 	})
 	if err != nil {
 		return WorkType{}, err
@@ -110,7 +110,7 @@ func (s *Service) UpdateWorkType(ctx context.Context, orgID, id string, a Actor,
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid {
@@ -127,7 +127,7 @@ func (s *Service) UpdateWorkType(ctx context.Context, orgID, id string, a Actor,
 				return err
 			}
 		}
-		changes := diff(workTypeFields(cur.Name, cur.Description), workTypeFields(name, desc))
+		changes := Diff(workTypeFields(cur.Name, cur.Description), workTypeFields(name, desc))
 		if changes == nil {
 			return nil
 		}
@@ -160,7 +160,7 @@ func (s *Service) setWorkTypeArchived(ctx context.Context, orgID, id string, a A
 		if err != nil {
 			return err
 		}
-		if err := checkVersion(cur.Version, version); err != nil {
+		if err := CheckVersion(cur.Version, version); err != nil {
 			return err
 		}
 		if cur.ArchivedAt.Valid == archive {
