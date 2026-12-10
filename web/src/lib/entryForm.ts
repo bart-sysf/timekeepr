@@ -3,7 +3,7 @@
 import type { Project, Route } from '@/lib/catalog'
 import { kilometersText, parseKilometers } from '@/lib/distance'
 import { formatDuration, parseDuration } from '@/lib/duration'
-import type { Entry, EntryKind } from '@/lib/entries'
+import { isEntryDate, type Entry, type EntryKind } from '@/lib/entries'
 
 export type EntryMode = EntryKind | 'both'
 export type Choice = '' | 'true' | 'false'
@@ -216,16 +216,46 @@ export type SlotErrors = Partial<Record<Slot, string>>
 
 const DISTANCE_KEYS = { invalid: 'errors.distanceInvalid', precision: 'errors.distancePrecision', range: 'errors.distanceRange' } as const
 
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+const CONTROL = /\p{Cc}/u
+
+/** The server's text rule: trimmed, 1..max code points, no control characters. */
+function textError(value: string, max: number, multiline: boolean): string | undefined {
+  const text = value.trim()
+  if (!text) return 'errors.required'
+  if ([...text].length > max || CONTROL.test(multiline ? text.replaceAll('\n', '') : text)) return 'errors.invalid'
+  return undefined
+}
+
 /** What the browser can refuse before asking the server: dictionary keys per control. */
-export function localErrors(mode: EntryMode, form: EntryForm): SlotErrors {
+export function localErrors(mode: EntryMode, form: EntryForm, { showPerson }: { showPerson: boolean }): SlotErrors {
   const errors: SlotErrors = {}
-  if (mode !== 'mileage' && form.timing === 'duration') {
-    const parsed = parseDuration(form.duration)
-    if (!parsed.ok) errors.duration = form.duration.trim() === '' ? 'errors.required' : `duration.${parsed.reason}`
+  const check = (slot: Slot, key: string | undefined) => {
+    if (key) errors[slot] = key
+  }
+  const required = (value: string) => (value ? undefined : 'errors.required')
+  const clock = (value: string) => required(value) ?? (CLOCK.test(value) ? undefined : 'errors.invalid')
+
+  check('date', required(form.date) ?? (isEntryDate(form.date) ? undefined : 'errors.invalid'))
+  if (showPerson) check('user', required(form.userId))
+  check('project', required(form.projectId))
+  if (mode !== 'mileage') {
+    check('workType', required(form.workTypeId))
+    if (form.timing === 'startEnd') {
+      check('start', clock(form.start))
+      check('end', clock(form.end))
+    } else {
+      const parsed = parseDuration(form.duration)
+      if (!parsed.ok) errors.duration = form.duration.trim() === '' ? 'errors.required' : `duration.${parsed.reason}`
+    }
+    check('description', textError(form.description, 2000, true))
   }
   if (mode !== 'time') {
     const parsed = parseKilometers(form.distance)
     if (!parsed.ok) errors.distance = form.distance.trim() === '' ? 'errors.required' : DISTANCE_KEYS[parsed.reason]
+    check('origin', textError(form.origin, 200, false))
+    check('destination', textError(form.destination, 200, false))
+    check('purpose', textError(form.purpose, 500, true))
   }
   return errors
 }

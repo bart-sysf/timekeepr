@@ -39,7 +39,7 @@ async function submit() {
   const entry = current.value
   if (!entry || state.busy.value) return
   state.reset()
-  local.value = localErrors(entry.kind, form.value)
+  local.value = localErrors(entry.kind, form.value, { showPerson: showsPerson(props.options.members) })
   if (Object.keys(local.value).length > 0) return
   const patch = patchBody(entry.kind, before, form.value)
   if (Object.keys(patch).length === 0) {

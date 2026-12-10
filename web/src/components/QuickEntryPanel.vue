@@ -76,7 +76,7 @@ function expand() {
 async function submit() {
   if (state.busy.value) return
   state.reset()
-  local.value = localErrors(mode.value, form.value)
+  local.value = localErrors(mode.value, form.value, { showPerson: showsPerson(props.options.members) })
   if (Object.keys(local.value).length > 0) {
     void focusFirst('[aria-invalid="true"]')
     return
