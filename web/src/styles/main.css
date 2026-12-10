@@ -1122,6 +1122,9 @@ table.entries-table .nowrap {
   color: inherit;
   cursor: pointer;
 }
+.toast-dismiss:hover {
+  background: var(--color-shell-hover);
+}
 .toast-dismiss svg {
   inline-size: 1rem;
   block-size: 1rem;
