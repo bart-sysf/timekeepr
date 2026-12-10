@@ -73,7 +73,7 @@ components:
 
 TimeKeepr is a tool people operate, so it follows the look the maintainer prefers for business software: a dark slate top bar over a pale slate page, white bordered panels, sky-blue actions, flat surfaces and tight 2–4px corners. Dark mode takes GitHub's dark grays (canvas, subtle, overlay) so it has real depth between layers. Numbers are set in tabular figures so columns line up. Calm, compact and exact, never decorative. This direction was set by the maintainer, not rolled.
 
-Signature move: the dark shell bar carries brand, navigation and one Settings menu (theme and language), as a disclosure menu; everything below it is plain ruled panels.
+Signature move: the dark shell bar carries brand, navigation and one Account menu (theme, language, log out), as a disclosure menu; everything below it is plain ruled panels.
 
 The scene: a sole proprietor at a desk or on a phone right after a meeting, in office light or at night, who wants to enter hours in seconds. Both themes are first class and follow the system by default.
 
@@ -96,7 +96,7 @@ One system sans stack, no downloaded fonts. Body 15px, labels 13px, page title 2
 
 ## Layout
 
-A dark top bar (brand, primary navigation, one Settings menu) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the bar keeps one row and the Settings panel stays inside the viewport; nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
+A dark top bar (brand, organization, primary navigation, one Account menu) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the header has two rows: brand, organization and the Account menu (icon only), then the daily destinations and a More menu for Customers, Projects and Settings; menus stay inside the viewport and nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
 
 ## Elevation & Depth
 
@@ -108,9 +108,9 @@ Tight, consistent radii: 2px for controls, 4px for panels and menus. Segmented c
 
 ## Components
 
-- **Settings menu**: a `details` disclosure in the shell bar. Its panel holds the theme and language groups, closes on Escape (focus returns to the button), on a click outside and when focus leaves it.
+- **Account menu**: a `details` disclosure in the shell bar. Its panel holds the theme and language groups and Log out (signed out it is labelled Settings), closes on Escape (focus returns to the button), on a click outside and when focus leaves it.
 - **Segmented radio group** (theme, language): native radio inputs in a `fieldset` with a `legend`, drawn as a joined segmented control. Selected = sky fill with contrast text and weight 600; focus = a 2px focus-colored ring inside the segment.
-- **Navigation link**: light text on the shell; hover and the current page use a lighter shell step.
+- **Navigation link**: light text on the shell; hover and the current page use a lighter shell step; below 640px, Customers, Projects and Settings sit in a More disclosure.
 - **Panel**: raised surface, 1px subtle border, 4px radius, used for each block of content.
 - **Skip link**: first focusable element; hidden off-screen until focused, then an accent button.
 - **Focus**: every control shows a 2px `focus` outline with 2px offset, in both themes.
