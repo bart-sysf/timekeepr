@@ -1,3 +1,19 @@
+# [1.6.0](https://github.com/bart-sysf/timekeepr/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* keep pending week saves visible and on the week shown ([64cd7ec](https://github.com/bart-sysf/timekeepr/commit/64cd7ec14caeca2b70e4212a3d54fe82d1e4c80d))
+
+
+### Features
+
+* add the week screen with a keyboard grid and a day view ([8c09e87](https://github.com/bart-sysf/timekeepr/commit/8c09e87207c74b7d57cc3c9781513747634d3781))
+* add the week screen's rows, cell actions and remembered rows ([dd867cc](https://github.com/bart-sysf/timekeepr/commit/dd867ccbcf848dc0b7adba8582a17f87cce7f105))
+* document the week view and keep its prompt on screen ([13e98c4](https://github.com/bart-sysf/timekeepr/commit/13e98c40466c35f30d62a982c7417169072ef3e8))
+* group one member's week into rows, cells and totals ([062076f](https://github.com/bart-sysf/timekeepr/commit/062076fea3d90c8939eac5504fed19f3df94412a))
+* serve a member's week at GET /organizations/{orgId}/week ([4c4de66](https://github.com/bart-sysf/timekeepr/commit/4c4de66c76e9bc614a0a47a403ac53bdec4fd9aa))
+
 # [1.5.0](https://github.com/bart-sysf/timekeepr/compare/v1.4.0...v1.5.0) (2026-12-10)
 
 
