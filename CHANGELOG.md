@@ -1,3 +1,17 @@
+# [1.10.0](https://github.com/bart-sysf/timekeepr/compare/v1.9.0...v1.10.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* keep billing failures and actions visible ([c00a04e](https://github.com/bart-sysf/timekeepr/commit/c00a04e5e3816b28ab51763e5ae9c1cd4d5d4613))
+
+
+### Features
+
+* add the billing filters and selection model ([f4f217d](https://github.com/bart-sysf/timekeepr/commit/f4f217d97e32181bb5f36366b76ca482a5a7fa80))
+* add the Billing page ([8cfe65b](https://github.com/bart-sysf/timekeepr/commit/8cfe65b01976a7aa61068aeb19c695d9075ca5ca))
+* put Billing and Settings in the nav, with a More menu on phones ([296e611](https://github.com/bart-sysf/timekeepr/commit/296e611dbf05f1b3ca68ee7ab89e2389387a241d))
+
 # [1.9.0](https://github.com/bart-sysf/timekeepr/compare/v1.8.0...v1.9.0) (2026-12-10)
 
 
