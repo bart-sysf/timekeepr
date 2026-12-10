@@ -1,3 +1,18 @@
+# [1.4.0](https://github.com/bart-sysf/timekeepr/compare/v1.3.0...v1.4.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* center dialogs, fit four nav links on phones and polish the Entries layout ([04295e7](https://github.com/bart-sysf/timekeepr/commit/04295e7b24e107c0a885f04989e6e2c81ac72d02))
+* never hide a person error or keep a stale list error ([fa0bbd5](https://github.com/bart-sysf/timekeepr/commit/fa0bbd52cf46098e311c4712b9661c4aa254d373))
+
+
+### Features
+
+* add the Entries screen with quick entry, filters, editing and history ([8acf6ae](https://github.com/bart-sysf/timekeepr/commit/8acf6aea0bc3088fb747ff6a0efa32124e350d2f))
+* add the entry API calls, last-entry memory, toasts and strings ([09489aa](https://github.com/bart-sysf/timekeepr/commit/09489aa3d40cae2ddc53bf382d83f8d0ba5030de))
+* read decimal hours and preview start and end times ([a198f62](https://github.com/bart-sysf/timekeepr/commit/a198f62a347a4fc1476f94968d330fa853f63931))
+
 # [1.3.0](https://github.com/bart-sysf/timekeepr/compare/v1.2.0...v1.3.0) (2026-12-09)
 
 
