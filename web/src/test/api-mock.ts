@@ -42,6 +42,19 @@ export interface Backend {
   loginThrows?: boolean
 }
 
+const noTime = { total_minutes: 0, billable_minutes: 0, non_billable_minutes: 0, processed_minutes: 0, unprocessed_minutes: 0 }
+const noMileage = { total_meters: 0, billable_meters: 0, non_billable_meters: 0, processed_meters: 0, unprocessed_meters: 0 }
+
+/** What the Overview reads, in an organization with nothing registered. */
+function overviewRead(path: string): object | undefined {
+  const route = /^\/organizations\/[^/]+\/(.+)$/.exec(path)?.[1]
+  if (route === 'reports/summary') return { time: noTime, mileage: noMileage, by_project: [] }
+  if (route === 'reports/outstanding') return { time_minutes: 0, mileage_meters: 0, oldest_work_date: null, by_project: [] }
+  if (route === 'annual-hours-targets') return { year: 2026, items: [] }
+  if (route === 'entries') return { items: [], next_offset: null, totals: { count: 0, time_minutes: 0, mileage_meters: 0 } }
+  return undefined
+}
+
 /** Makes the mocked client answer like the server for the given state. */
 export function backend(state: Backend): Backend {
   get.mockReset()
@@ -56,6 +69,8 @@ export function backend(state: Backend): Backend {
       return state.me ? ok(state.me) : fail(401)
     }
     if (path === '/organizations') return state.orgsStatus ? fail(state.orgsStatus) : ok({ items: state.orgs })
+    const empty = overviewRead(path)
+    if (empty) return ok(empty)
     throw new Error(`unexpected GET ${path}`)
   })
   post.mockImplementation(async (path: string) => {

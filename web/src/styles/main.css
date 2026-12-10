@@ -134,7 +134,7 @@
   background: var(--color-shell-active);
 }
 
-/* Phones: Customers, Projects and Settings sit behind More. */
+/* Phones: Reports, Customers, Projects and Settings sit behind More. */
 .nav-more {
   display: none;
   position: relative;

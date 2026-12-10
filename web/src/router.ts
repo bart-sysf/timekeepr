@@ -12,6 +12,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 import OrgOverviewView from '@/views/OrgOverviewView.vue'
 import ProjectDetailView from '@/views/ProjectDetailView.vue'
 import ProjectsView from '@/views/ProjectsView.vue'
+import ReportsView from '@/views/ReportsView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import WeekView from '@/views/WeekView.vue'
 
@@ -22,6 +23,7 @@ export const routes = [
   { path: '/o/:orgSlug/week', component: WeekView, meta: { titleKey: 'week.title' } },
   { path: '/o/:orgSlug/entries', component: EntriesView, meta: { titleKey: 'entries.title' } },
   { path: '/o/:orgSlug/billing', component: BillingView, meta: { titleKey: 'billing.title' } },
+  { path: '/o/:orgSlug/reports', component: ReportsView, meta: { titleKey: 'reports.title', section: 'reports' } },
   { path: '/o/:orgSlug/customers', component: CustomersView, meta: { titleKey: 'customers.title', section: 'customers' } },
   { path: '/o/:orgSlug/customers/:id', component: CustomerDetailView, meta: { titleKey: 'customers.detailTitle', section: 'customers' } },
   { path: '/o/:orgSlug/projects', component: ProjectsView, meta: { titleKey: 'projects.title', section: 'projects' } },

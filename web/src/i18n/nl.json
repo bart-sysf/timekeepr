@@ -14,7 +14,8 @@
     "projects": "Projecten",
     "billing": "Facturatie",
     "more": "Meer",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "reports": "Rapportages"
   },
   "settings": {
     "label": "Instellingen",
@@ -33,7 +34,22 @@
   },
   "overview": {
     "title": "Overzicht",
-    "empty": "Registreer tijd en kilometers onder Registraties. Totalen en rapportages volgen in een latere versie."
+    "empty": "Registreer tijd en kilometers onder Registraties. Totalen en rapportages volgen in een latere versie.",
+    "yourWork": "Jouw werk",
+    "target": "Jouw doel voor {year}",
+    "targetOf": "{actual} van {target}",
+    "toGo": "nog {hours}",
+    "reached": "Doel gehaald",
+    "noTarget": "Geen doel voor {year}.",
+    "setTarget": "Stel er een in bij Rapportages",
+    "outstanding": "Nog te factureren",
+    "outstandingNote": "Declarabel, niet verwerkt, voor de hele organisatie.",
+    "oldest": "Oudste van {date}.",
+    "openBilling": "Naar Facturatie",
+    "nothingOutstanding": "Niets dat op facturatie wacht.",
+    "recent": "Jouw laatste registraties",
+    "allEntries": "Alle registraties",
+    "nothingYet": "Nog niets geregistreerd. Voeg werk toe in de Week of bij Registraties."
   },
   "notFound": {
     "title": "Pagina niet gevonden",
@@ -454,6 +470,103 @@
       "not_billable": "{n} niet declarabel",
       "deleted": "{n} verwijderd",
       "not_found": "{n} niet meer beschikbaar"
+    }
+  },
+  "reports": {
+    "title": "Rapportages",
+    "views": "Rapportage",
+    "view": {
+      "totals": "Totalen",
+      "trips": "Rittenregistratie",
+      "targets": "Urendoelen"
+    },
+    "period": "Periode",
+    "periods": {
+      "this_month": "Deze maand",
+      "last_month": "Vorige maand",
+      "this_year": "Dit jaar",
+      "last_year": "Vorig jaar",
+      "custom": "Aangepast"
+    },
+    "periodIncomplete": "Kies beide datums.",
+    "periodTooLong": "Een periode is hoogstens 366 dagen.",
+    "groupBy": "Groeperen op",
+    "group": {
+      "month": "Maand",
+      "customer": "Klant",
+      "project": "Project",
+      "work_type": "Werksoort",
+      "user": "Persoon"
+    },
+    "column": {
+      "project": "Klant › project"
+    },
+    "byGroup": {
+      "month": "Per maand",
+      "customer": "Per klant",
+      "project": "Per project",
+      "work_type": "Per werksoort",
+      "user": "Per persoon"
+    },
+    "periodTotals": "Totalen van de periode",
+    "hours": "Uren",
+    "km": "Km",
+    "total": "Totaal",
+    "billable": "Declarabel",
+    "nonBillable": "Niet declarabel",
+    "processed": "Verwerkt",
+    "unprocessed": "Niet verwerkt",
+    "utilization": "Declarabiliteit",
+    "utilizationNote": "Declarabele uren als deel van alle uren.",
+    "billableKm": "Declarabele km",
+    "unprocessedKm": "Niet verwerkte km",
+    "formerMember": "Voormalig lid",
+    "formerOption": "{name} (voormalig lid)",
+    "timeOnly": "Werksoorten gelden alleen voor tijd; kilometers tellen niet mee.",
+    "empty": "Niets geregistreerd in deze periode.",
+    "export": "CSV exporteren",
+    "trips": {
+      "everyone": "Iedereen",
+      "note": "Elke geregistreerde zakelijke rit, declarabel of niet.",
+      "count": "{n} rit | {n} ritten",
+      "caption": "Rittenregistratie · {trips} · {km} km",
+      "monthSum": "{trips} · {km} km",
+      "none": "Geen ritten",
+      "date": "Datum",
+      "driver": "Bestuurder",
+      "route": "Route",
+      "purpose": "Doel",
+      "status": "Status",
+      "periodTotal": "Totaal periode"
+    },
+    "targets": {
+      "year": "Jaar",
+      "previous": "Vorig jaar",
+      "next": "Volgend jaar",
+      "note": "Optionele urendoelen per persoon en jaar. Gerealiseerd telt alle geregistreerde uren, declarabel of niet. Geen wettelijke drempel.",
+      "caption": "Urendoelen {year}",
+      "person": "Persoon",
+      "target": "Doel",
+      "actual": "Gerealiseerd",
+      "remaining": "Resterend",
+      "progress": "Voortgang",
+      "actions": "Acties",
+      "none": "Geen doel",
+      "set": "Doel instellen",
+      "setFor": "Doel instellen voor {name}",
+      "edit": "Wijzigen",
+      "editFor": "Doel wijzigen voor {name}",
+      "remove": "Verwijderen",
+      "removeFor": "Doel verwijderen voor {name}",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "input": "Doel in uren voor {name}",
+      "hoursSuffix": "u",
+      "invalid": "Vul hele uren in, van 1 tot 8.784.",
+      "reached": "Gehaald",
+      "saved": "Doel opgeslagen",
+      "removed": "Doel verwijderd",
+      "undo": "Ongedaan maken"
     }
   }
 }

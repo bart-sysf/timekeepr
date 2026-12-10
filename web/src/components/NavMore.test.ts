@@ -59,11 +59,11 @@ describe('NavMore', () => {
     await expand(menu)
     await menu.findAll('a')[0]!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/o/example/customers')
+    expect(router.currentRoute.value.path).toBe('/o/example/reports')
     expect(menu.element.open).toBe(false)
   })
 
-  it.each(['/o/example/customers', '/o/example/customers/c1', '/o/example/settings'])('is active on %s', async (path) => {
+  it.each(['/o/example/reports', '/o/example/customers', '/o/example/customers/c1', '/o/example/settings'])('is active on %s', async (path) => {
     const { menu } = await open(path)
     expect(menu.classes()).toContain('is-active')
   })

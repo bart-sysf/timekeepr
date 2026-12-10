@@ -50,14 +50,16 @@ describe('AppShell', () => {
       ['Week', '/o/example/week'],
       ['Entries', '/o/example/entries'],
       ['Billing', '/o/example/billing'],
+      ['Reports', '/o/example/reports'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
       ['Settings', '/o/example/settings'],
     ])
-    expect(links.filter((a) => a.classes('nav-catalog')).map((a) => a.text())).toEqual(['Customers', 'Projects', 'Settings'])
+    expect(links.filter((a) => a.classes('nav-catalog')).map((a) => a.text())).toEqual(['Reports', 'Customers', 'Projects', 'Settings'])
     const more = wrapper.find('details[data-testid="nav-more"]')
     expect(more.find('summary').text()).toBe('More')
     expect(more.findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Reports', '/o/example/reports'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
       ['Settings', '/o/example/settings'],
@@ -185,9 +187,9 @@ describe('organization header', () => {
 })
 
 describe('routes', () => {
-  it('shows the overview placeholder at /o/<slug> and sets the title', async () => {
+  it('shows the overview at /o/<slug> and sets the title', async () => {
     const { wrapper } = await mountApp('/o/example')
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries. Totals and reports come in a later release.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
     expect(document.title).toBe('Overview · TimeKeepr')
     expect(localStorage.getItem('timekeepr.lastOrganization')).toBe('example')
   })
