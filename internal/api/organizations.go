@@ -26,7 +26,13 @@ func (h *handlers) getOrganization(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) listMembers(w http.ResponseWriter, r *http.Request) {
-	items, err := h.Orgs.Members(r.Context(), organization.FromContext(r.Context()).ID)
+	q := r.URL.Query()
+	includeRemoved := q.Get("include_removed")
+	if q.Has("include_removed") && includeRemoved != "true" && includeRemoved != "false" {
+		badQuery(w)
+		return
+	}
+	items, err := h.Orgs.Members(r.Context(), organization.FromContext(r.Context()).ID, includeRemoved == "true")
 	if err != nil {
 		h.internalError(w, r, err)
 		return

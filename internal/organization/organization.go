@@ -32,12 +32,13 @@ type Org struct {
 	Version  int64  `json:"version"`
 }
 
-// Member is an active member of an organization.
+// Member is a member of an organization, active or removed.
 type Member struct {
 	ID          string `json:"id"`
 	Username    string `json:"username"`
 	DisplayName string `json:"display_name"`
 	Disabled    bool   `json:"disabled"`
+	Removed     bool   `json:"removed"`
 }
 
 // Service reads organizations for the web API.
@@ -69,13 +70,24 @@ func (s *Service) GetForMember(ctx context.Context, orgID, userID string) (Org, 
 	return Org{ID: r.ID, Name: r.Name, Slug: r.Slug, Timezone: r.Timezone, Archived: r.ArchivedAt.Valid, Version: r.Version}, nil
 }
 
-// Members returns the active members sorted by display name, then username.
-func (s *Service) Members(ctx context.Context, orgID string) ([]Member, error) {
+// Members returns the members sorted by display name, then username: the
+// active ones, and with includeRemoved the former ones too.
+func (s *Service) Members(ctx context.Context, orgID string, includeRemoved bool) ([]Member, error) {
+	out := []Member{}
+	if includeRemoved {
+		rows, err := s.DB.Queries().ListMembersWithRemovedForAPI(ctx, orgID)
+		if err != nil {
+			return nil, fmt.Errorf("organization: members: %w", err)
+		}
+		for _, r := range rows {
+			out = append(out, Member{ID: r.ID, Username: r.Username, DisplayName: r.DisplayName, Disabled: r.DisabledAt.Valid, Removed: r.RemovedAt.Valid})
+		}
+		return out, nil
+	}
 	rows, err := s.DB.Queries().ListMembersForAPI(ctx, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("organization: members: %w", err)
 	}
-	out := make([]Member, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Member{ID: r.ID, Username: r.Username, DisplayName: r.DisplayName, Disabled: r.DisabledAt.Valid})
 	}

@@ -119,6 +119,14 @@ func newRouter(deps Deps) (chi.Router, *handlers) {
 			h.route(r, http.MethodPost, "/organizations/{orgId}/registrations", ruleEntriesWrite, h.createRegistration)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/summary", ruleEntriesRead, h.getSummary)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/outstanding", ruleEntriesRead, h.getOutstanding)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/breakdown", ruleEntriesRead, h.getBreakdown)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/trip-log", ruleEntriesRead, h.getTripLog)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/exports/breakdown.csv", ruleEntriesRead, h.exportBreakdown)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/exports/trip-log.csv", ruleEntriesRead, h.exportTripLog)
+
+			h.route(r, http.MethodGet, "/organizations/{orgId}/annual-hours-targets", ruleEntriesRead, h.listTargets)
+			h.route(r, http.MethodPut, "/organizations/{orgId}/annual-hours-targets/{userId}/{year}", ruleSession, h.putTarget)
+			h.route(r, http.MethodDelete, "/organizations/{orgId}/annual-hours-targets/{userId}/{year}", ruleSession, h.deleteTarget)
 
 			h.route(r, http.MethodPost, "/organizations/{orgId}/time-entries", ruleEntriesWrite, h.createTimeEntry)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/time-entries/{id}", ruleEntriesRead, h.getTimeEntry)

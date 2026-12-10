@@ -568,6 +568,10 @@ func TestRouteTable(t *testing.T) {
 	want = append(want, "GET /organizations/{orgId}/week", "GET /organizations/{orgId}/entries", "GET /organizations/{orgId}/entries/{kind}/{id}/history",
 		"GET /organizations/{orgId}/exports/entries.csv", "POST /organizations/{orgId}/registrations",
 		"GET /organizations/{orgId}/reports/summary", "GET /organizations/{orgId}/reports/outstanding",
+		"GET /organizations/{orgId}/reports/breakdown", "GET /organizations/{orgId}/reports/trip-log",
+		"GET /organizations/{orgId}/exports/breakdown.csv", "GET /organizations/{orgId}/exports/trip-log.csv",
+		"GET /organizations/{orgId}/annual-hours-targets", "PUT /organizations/{orgId}/annual-hours-targets/{userId}/{year}",
+		"DELETE /organizations/{orgId}/annual-hours-targets/{userId}/{year}",
 		"GET /organizations/{orgId}/billing", "GET /organizations/{orgId}/billing/selection",
 		"POST /organizations/{orgId}/billing/process", "POST /organizations/{orgId}/billing/reopen",
 		"GET /organizations/{orgId}/api-tokens", "POST /organizations/{orgId}/api-tokens", "POST /organizations/{orgId}/api-tokens/{id}/revoke")

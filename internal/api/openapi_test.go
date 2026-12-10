@@ -78,7 +78,12 @@ func TestEveryRouteHasATokenRule(t *testing.T) {
 		"GET" + org + "/entries/{kind}/{id}/history": ruleEntriesRead,
 		"POST" + org + "/registrations":              ruleEntriesWrite,
 		"GET" + org + "/reports/summary":             ruleEntriesRead, "GET" + org + "/reports/outstanding": ruleEntriesRead,
-		"GET" + org + "/billing": ruleEntriesRead, "GET" + org + "/billing/selection": ruleSession,
+		"GET" + org + "/reports/breakdown": ruleEntriesRead, "GET" + org + "/reports/trip-log": ruleEntriesRead,
+		"GET" + org + "/exports/breakdown.csv": ruleEntriesRead, "GET" + org + "/exports/trip-log.csv": ruleEntriesRead,
+		"GET" + org + "/annual-hours-targets":                    ruleEntriesRead,
+		"PUT" + org + "/annual-hours-targets/{userId}/{year}":    ruleSession,
+		"DELETE" + org + "/annual-hours-targets/{userId}/{year}": ruleSession,
+		"GET" + org + "/billing":                                 ruleEntriesRead, "GET" + org + "/billing/selection": ruleSession,
 		"POST" + org + "/billing/process": ruleSession, "POST" + org + "/billing/reopen": ruleSession,
 	}
 	for _, kind := range []string{"/customers", "/projects", "/work-types", "/routes"} {
