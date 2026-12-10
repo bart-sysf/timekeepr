@@ -171,6 +171,51 @@ func (q *Queries) ListMembersForCLI(ctx context.Context, organizationID string) 
 	return items, nil
 }
 
+const listMembersWithRemovedForAPI = `-- name: ListMembersWithRemovedForAPI :many
+SELECT u.id, u.username, u.display_name, u.disabled_at, m.removed_at
+FROM users u
+JOIN organization_memberships m ON m.user_id = u.id
+WHERE m.organization_id = ?1
+ORDER BY u.display_name, u.username
+`
+
+type ListMembersWithRemovedForAPIRow struct {
+	ID          string
+	Username    string
+	DisplayName string
+	DisabledAt  sql.NullString
+	RemovedAt   sql.NullString
+}
+
+func (q *Queries) ListMembersWithRemovedForAPI(ctx context.Context, organizationID string) ([]ListMembersWithRemovedForAPIRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMembersWithRemovedForAPI, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMembersWithRemovedForAPIRow
+	for rows.Next() {
+		var i ListMembersWithRemovedForAPIRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.DisplayName,
+			&i.DisabledAt,
+			&i.RemovedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrganizationsForUser = `-- name: ListOrganizationsForUser :many
 SELECT o.id, o.name, o.slug, o.timezone, o.archived_at, o.version
 FROM organizations o

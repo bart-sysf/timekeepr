@@ -83,6 +83,9 @@ const (
 	APITokenCreated = "api_token.created"
 	APITokenRevoked = "api_token.revoked"
 
+	AnnualHoursTargetSet     = "annual_hours_target.set"
+	AnnualHoursTargetRemoved = "annual_hours_target.removed"
+
 	InstanceBackupCreated = "instance.backup_created"
 	InstanceRestored      = "instance.restored"
 	OrganizationDeleted   = "organization.deleted"

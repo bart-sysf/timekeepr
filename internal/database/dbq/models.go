@@ -8,6 +8,17 @@ import (
 	"database/sql"
 )
 
+type AnnualHoursTarget struct {
+	OrganizationID string
+	UserID         string
+	Year           int64
+	TargetMinutes  int64
+	CreatedAt      string
+	CreatedBy      string
+	UpdatedAt      string
+	UpdatedBy      string
+}
+
 type ApiToken struct {
 	ID             string
 	OrganizationID string
