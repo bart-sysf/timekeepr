@@ -147,7 +147,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the active members of an organization */
+        /**
+         * List the members of an organization
+         * @description The active members, or with include_removed=true also those whose membership is removed. Another value of include_removed returns 400.
+         */
         get: operations["listMembers"];
         put?: never;
         post?: never;
@@ -925,6 +928,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{orgId}/reports/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grouped totals of a period
+         * @description The non-deleted entries of the period, with the filters of the entry list, grouped by month, customer, project, work type or member. group_by, date_from and date_to are required and the period covers at most 366 days. A work type filter or group_by=work_type leaves mileage out, so kind=mileage then returns 400. q, limit, offset and sort return 400, a longer period 422. An agent token reads its owner's entries only.
+         */
+        get: operations["getBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/reports/trip-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Business trips of a period
+         * @description Every non-deleted mileage entry of the period, oldest first, with monthly and period totals. date_from and date_to are required and cover at most 366 days. q, limit, offset, sort, kind, customer_id, project_id, work_type_id and state return 400; a longer period or more than 50,000 trips 422. An agent token reads its owner's trips only.
+         */
+        get: operations["getTripLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/exports/breakdown.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export grouped totals as CSV
+         * @description The groups and totals of reports/breakdown, with the same parameters. UTF-8 with a byte order mark, comma-separated with CRLF. Header: row_type,group_by,key,name,archived,customer,time_minutes,billable_minutes,non_billable_minutes,processed_minutes,unprocessed_minutes,distance_meters,distance_km,billable_meters,non_billable_meters,processed_meters,unprocessed_meters,utilization_percent. One group row per group, then one total row. Text cells that a spreadsheet could read as a formula start with an apostrophe.
+         */
+        get: operations["exportBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/exports/trip-log.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the trip log as CSV
+         * @description The trips of reports/trip-log, with the same parameters. UTF-8 with a byte order mark, comma-separated with CRLF. Header: row_type,month,work_date,user,origin,destination,return_trip,purpose,distance_meters,distance_km,project,customer,billable,state,entry_id. Each month has its trip rows and one month_total row, also without trips; the file ends with one period_total row. Text cells that a spreadsheet could read as a formula start with an apostrophe.
+         */
+        get: operations["exportTripLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/annual-hours-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Annual hours targets of a year
+         * @description The targets set for the year, with the time registered against each one, by display name. An agent token reads its owner's target only. A missing or malformed parameter returns 400.
+         */
+        get: operations["listAnnualHoursTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/annual-hours-targets/{userId}/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a member's annual hours target
+         * @description Creates or replaces the target of any member, former members included. Sessions only. The same value again changes nothing. An archived organization returns 409 organization_archived.
+         */
+        put: operations["setAnnualHoursTarget"];
+        post?: never;
+        /**
+         * Remove an annual hours target
+         * @description Sessions only. An archived organization returns 409 organization_archived.
+         */
+        delete: operations["removeAnnualHoursTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1024,6 +1151,8 @@ export interface components {
             username: string;
             display_name: string;
             disabled: boolean;
+            /** @description The membership is removed (a former member). */
+            removed: boolean;
         };
         MemberList: {
             items: components["schemas"]["Member"][];
@@ -1681,6 +1810,100 @@ export interface components {
             /** @description Projects with entries, by customer name (internal projects last), then project name. */
             by_project: components["schemas"]["SummaryProject"][];
         };
+        BreakdownTotals: {
+            time: components["schemas"]["SummaryTotalsTime"];
+            mileage: components["schemas"]["SummaryTotalsMileage"];
+            /** @description Billable minutes as a share of all minutes in basis points, rounded half up; null without time. */
+            utilization_bp: number | null;
+        };
+        BreakdownGroup: {
+            /** @description The month (YYYY-MM) or the ID of the customer, project, work type or member; none for internal projects grouped by customer. */
+            key: string;
+            /** @description The current name; the month itself, and empty for the group none. */
+            name: string;
+            /** @description The customer, project or work type is archived, or the member is removed. */
+            archived: boolean;
+            /** @description The project's customer when grouped by project, otherwise null. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            time: components["schemas"]["SummaryTotalsTime"];
+            mileage: components["schemas"]["SummaryTotalsMileage"];
+            /** @description Billable minutes as a share of all minutes in basis points, rounded half up; null without time. */
+            utilization_bp: number | null;
+        };
+        Breakdown: {
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+            /**
+             * Format: uuid
+             * @description The member the result covers, or null for every member.
+             */
+            user_id: string | null;
+            /** @enum {string} */
+            group_by: "month" | "customer" | "project" | "work_type" | "user";
+            /** @description Mileage is left out because of a work type filter or grouping. */
+            mileage_excluded: boolean;
+            totals: components["schemas"]["BreakdownTotals"];
+            /** @description Every month of the period in order, or the groups with entries by name (projects by customer first; internal ones last). */
+            groups: components["schemas"]["BreakdownGroup"][];
+        };
+        TripLogMonth: {
+            /** @example 2027-01 */
+            month: string;
+            trip_count: number;
+            total_meters: number;
+        };
+        Trip: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            work_date: string;
+            user: components["schemas"]["UserRef"];
+            origin: string;
+            destination: string;
+            return_trip: boolean;
+            purpose: string;
+            distance_meters: number;
+            project: components["schemas"]["ProjectRef"];
+            customer: components["schemas"]["CustomerRef"] | null;
+            billable: boolean;
+            /** @enum {string} */
+            state: "non_billable" | "unprocessed" | "processed";
+        };
+        TripLog: {
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+            /**
+             * Format: uuid
+             * @description The member the result covers, or null for every member.
+             */
+            user_id: string | null;
+            trip_count: number;
+            total_meters: number;
+            months: components["schemas"]["TripLogMonth"][];
+            trips: components["schemas"]["Trip"][];
+        };
+        AnnualHoursTarget: {
+            user: components["schemas"]["UserRef"];
+            former_member: boolean;
+            year: number;
+            target_minutes: number;
+            /** @description The member's non-deleted time in the calendar year. */
+            actual_minutes: number;
+            remaining_minutes: number;
+            /** @description Actual minutes as a share of the target in basis points, rounded half up; may exceed 10000. */
+            progress_bp: number;
+        };
+        AnnualHoursTargets: {
+            year: number;
+            items: components["schemas"]["AnnualHoursTarget"][];
+        };
+        AnnualHoursTargetInput: {
+            target_minutes: number;
+        };
         OutstandingProject: {
             project: components["schemas"]["ProjectRef"];
             /** @description The customer, or null for an internal project. */
@@ -1817,6 +2040,16 @@ export interface components {
         Id: string;
         /** @description The work type ID (a lowercase UUID) within the organization. */
         WorkTypeId: string;
+        /** @description The user ID (a lowercase UUID) of a current or former member. */
+        UserId: string;
+        /** @description The calendar year of the target. */
+        TargetYear: number;
+        /** @description What each group of the breakdown covers. */
+        GroupBy: "month" | "customer" | "project" | "work_type" | "user";
+        /** @description The calendar year. */
+        Year: number;
+        /** @description Whether to list former members too. */
+        IncludeRemoved: boolean;
         /** @description Which records to list. The default is active. */
         Status: "active" | "archived" | "all";
         /** @description The page size, 1 to 500. */
@@ -2113,7 +2346,10 @@ export interface operations {
     };
     listMembers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Whether to list former members too. */
+                include_removed?: components["parameters"]["IncludeRemoved"];
+            };
             header?: never;
             path: {
                 /** @description The organization ID (a lowercase UUID). */
@@ -2132,6 +2368,7 @@ export interface operations {
                     "application/json": components["schemas"]["MemberList"];
                 };
             };
+            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -4010,6 +4247,292 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getBreakdown: {
+        parameters: {
+            query: {
+                /** @description What each group of the breakdown covers. */
+                group_by: components["parameters"]["GroupBy"];
+                /** @description The first work date of the period. */
+                date_from: components["parameters"]["PeriodFrom"];
+                /** @description The last work date of the period, at most 365 days after date_from. */
+                date_to: components["parameters"]["PeriodTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Only entries in this state. billable is processed and unprocessed together. */
+                state?: components["parameters"]["StateFilter"];
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The groups and totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Breakdown"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTripLog: {
+        parameters: {
+            query: {
+                /** @description The first work date of the period. */
+                date_from: components["parameters"]["PeriodFrom"];
+                /** @description The last work date of the period, at most 365 days after date_from. */
+                date_to: components["parameters"]["PeriodTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trips. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripLog"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportBreakdown: {
+        parameters: {
+            query: {
+                /** @description What each group of the breakdown covers. */
+                group_by: components["parameters"]["GroupBy"];
+                /** @description The first work date of the period. */
+                date_from: components["parameters"]["PeriodFrom"];
+                /** @description The last work date of the period, at most 365 days after date_from. */
+                date_to: components["parameters"]["PeriodTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Only entries in this state. billable is processed and unprocessed together. */
+                state?: components["parameters"]["StateFilter"];
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file. */
+            200: {
+                headers: {
+                    /** @description attachment; filename="timekeepr-breakdown-<group_by>-<slug>-<YYYYMMDD from>-<YYYYMMDD to>.csv" */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example row_type,group_by,key,name,archived,customer,time_minutes,billable_minutes,non_billable_minutes,processed_minutes,unprocessed_minutes,distance_meters,distance_km,billable_meters,non_billable_meters,processed_meters,unprocessed_meters,utilization_percent
+                     *     group,customer,0193c1d0-1111-7aaa-8bbb-000000000001,Example Customer,false,,330,330,0,240,90,64000,64,64000,0,64000,0,100.00
+                     *     total,customer,,,,,330,330,0,240,90,64000,64,64000,0,64000,0,100.00
+                     */
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportTripLog: {
+        parameters: {
+            query: {
+                /** @description The first work date of the period. */
+                date_from: components["parameters"]["PeriodFrom"];
+                /** @description The last work date of the period, at most 365 days after date_from. */
+                date_to: components["parameters"]["PeriodTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file. */
+            200: {
+                headers: {
+                    /** @description attachment; filename="timekeepr-trip-log-<slug>-<YYYYMMDD from>-<YYYYMMDD to>.csv" */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example row_type,month,work_date,user,origin,destination,return_trip,purpose,distance_meters,distance_km,project,customer,billable,state,entry_id
+                     *     trip,2027-01,2027-01-15,Alice Example,Office,Station,false,Visit,12500,12.5,Website maintenance,Example Customer,true,unprocessed,0193c1d0-4444-7aaa-8bbb-000000000004
+                     *     month_total,2027-01,,,,,,,12500,12.5,,,,,
+                     *     period_total,,,,,,,,12500,12.5,,,,,
+                     */
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAnnualHoursTargets: {
+        parameters: {
+            query: {
+                /** @description The calendar year. */
+                year: components["parameters"]["Year"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The targets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualHoursTargets"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setAnnualHoursTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The user ID (a lowercase UUID) of a current or former member. */
+                userId: components["parameters"]["UserId"];
+                /** @description The calendar year of the target. */
+                year: components["parameters"]["TargetYear"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnualHoursTargetInput"];
+            };
+        };
+        responses: {
+            /** @description The target. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualHoursTarget"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    removeAnnualHoursTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+                /** @description The user ID (a lowercase UUID) of a current or former member. */
+                userId: components["parameters"]["UserId"];
+                /** @description The calendar year of the target. */
+                year: components["parameters"]["TargetYear"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The target is removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

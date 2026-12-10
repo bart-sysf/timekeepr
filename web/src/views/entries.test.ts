@@ -72,8 +72,8 @@ const route: Route = {
   updated_at: stamp,
 }
 const members = [
-  { id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false },
-  { id: BOB, username: 'bob', display_name: 'Bob Example', disabled: true },
+  { id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false, removed: false },
+  { id: BOB, username: 'bob', display_name: 'Bob Example', disabled: true, removed: false },
 ]
 
 const entryBase = {
@@ -614,7 +614,7 @@ describe('errors and states', () => {
   })
 
   it('shows Person in the form, the table and the filters with two active members', async () => {
-    const carol = { id: uuid(401), username: 'carol', display_name: 'Carol Example', disabled: false }
+    const carol = { id: uuid(401), username: 'carol', display_name: 'Carol Example', disabled: false, removed: false }
     const { wrapper } = await open({ people: [...members, carol], entries: () => page([timeEntry()]) })
     const select = field<HTMLSelectElement>(panel(wrapper), 'entry-person')
     expect(select.element.value).toBe(alice.id)
