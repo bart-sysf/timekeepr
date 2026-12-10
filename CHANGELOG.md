@@ -1,3 +1,20 @@
+# [1.5.0](https://github.com/bart-sysf/timekeepr/compare/v1.4.0...v1.5.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* stop a restore while another command has the database open ([2a83895](https://github.com/bart-sysf/timekeepr/commit/2a83895c133ab1a9b0d1ef2e11518768412ef657))
+
+
+### Features
+
+* add a backups volume and smoke-test backup create ([fb34bac](https://github.com/bart-sysf/timekeepr/commit/fb34bac42358b0d5666f12f52dd65749519d7c52))
+* add backup create, backup restore and org delete commands ([ec7a4fb](https://github.com/bart-sysf/timekeepr/commit/ec7a4fbb8331482f429f32b7c913c05960cf93d3))
+* add migration, raw transaction and audit action support for backups ([1b78b9b](https://github.com/bart-sysf/timekeepr/commit/1b78b9bbd1d44816170cb6e15598c22af0ac1f79))
+* add verified online backups and restore ([5b584bb](https://github.com/bart-sysf/timekeepr/commit/5b584bb330ace923fd0a360306c5d4701f401b4c))
+* delete an archived organization after a verified backup ([7d46034](https://github.com/bart-sysf/timekeepr/commit/7d4603497dab6ef0773d35a6f214692694ba81d0))
+* document backup, restore and organization deletion ([0183605](https://github.com/bart-sysf/timekeepr/commit/0183605475b7ccabdd9647facd1ebfb03a8fd35c))
+
 # [1.4.0](https://github.com/bart-sysf/timekeepr/compare/v1.3.0...v1.4.0) (2026-12-10)
 
 
