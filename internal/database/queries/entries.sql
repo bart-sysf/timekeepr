@@ -15,7 +15,7 @@ SELECT e.id, e.user_id, u.display_name AS user_name, e.project_id, p.name AS pro
        p.customer_id, c.name AS customer_name, c.archived_at AS customer_archived_at,
        e.work_type_id, w.name AS work_type_name, w.archived_at AS work_type_archived_at,
        e.work_date, e.duration_minutes, e.start_time, e.end_time, e.end_next_day, e.timezone, e.description,
-       e.billable_override, e.is_billable, e.processed_at, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
+       e.billable_override, e.is_billable, e.processed_at, e.processed_by, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
 FROM time_entries e
 JOIN users u ON u.id = e.user_id
 JOIN projects p ON p.organization_id = e.organization_id AND p.id = e.project_id
@@ -37,6 +37,11 @@ UPDATE time_entries SET deleted_at = sqlc.arg(deleted_at), deleted_by = sqlc.arg
        updated_at = sqlc.arg(at), updated_by = sqlc.arg(actor), updated_source = sqlc.arg(source)
 WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
 
+-- name: SetTimeEntryProcessed :exec
+UPDATE time_entries SET processed_at = sqlc.narg(processed_at), processed_by = sqlc.narg(processed_by), version = version + 1,
+       updated_at = sqlc.arg(at), updated_by = sqlc.arg(actor), updated_source = sqlc.arg(source)
+WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
+
 -- name: InsertMileageEntry :exec
 INSERT INTO mileage_entries (id, organization_id, user_id, project_id, work_date, distance_meters, origin, destination,
                              return_trip, purpose, search_key, billable_override, is_billable,
@@ -50,7 +55,7 @@ VALUES (sqlc.arg(id), sqlc.arg(organization_id), sqlc.arg(user_id), sqlc.arg(pro
 SELECT e.id, e.user_id, u.display_name AS user_name, e.project_id, p.name AS project_name, p.archived_at AS project_archived_at,
        p.customer_id, c.name AS customer_name, c.archived_at AS customer_archived_at,
        e.work_date, e.distance_meters, e.origin, e.destination, e.return_trip, e.purpose,
-       e.billable_override, e.is_billable, e.processed_at, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
+       e.billable_override, e.is_billable, e.processed_at, e.processed_by, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
 FROM mileage_entries e
 JOIN users u ON u.id = e.user_id
 JOIN projects p ON p.organization_id = e.organization_id AND p.id = e.project_id
@@ -67,6 +72,11 @@ WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
 
 -- name: SetMileageEntryDeleted :exec
 UPDATE mileage_entries SET deleted_at = sqlc.arg(deleted_at), deleted_by = sqlc.arg(deleted_by), version = version + 1,
+       updated_at = sqlc.arg(at), updated_by = sqlc.arg(actor), updated_source = sqlc.arg(source)
+WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
+
+-- name: SetMileageEntryProcessed :exec
+UPDATE mileage_entries SET processed_at = sqlc.narg(processed_at), processed_by = sqlc.narg(processed_by), version = version + 1,
        updated_at = sqlc.arg(at), updated_by = sqlc.arg(actor), updated_source = sqlc.arg(source)
 WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
 

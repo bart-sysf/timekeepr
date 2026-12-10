@@ -55,6 +55,11 @@ func EntryError(err error) (status int, code, message string, fields []FieldErro
 
 // entriesError answers an entry service error.
 func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err error) {
+	var stale *entries.StaleError
+	if errors.As(err, &stale) {
+		writeStale(w, stale)
+		return
+	}
 	status, code, message, fields, ok := EntryError(err)
 	if !ok {
 		h.internalError(w, r, err)
@@ -95,11 +100,10 @@ func ValidIdempotencyKey(key string) bool {
 	return true
 }
 
-// decodeCreate decodes a create body and, when the request carries an
-// idempotency key, describes it with a digest of the raw body. It answers the
-// request and returns false on failure.
-func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation string, dst any) (*entries.Idempotency, bool) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+// readBody reads at most limit bytes and leaves the body to be decoded again.
+// It answers the request and returns false on failure.
+func readBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
@@ -110,22 +114,22 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 		return nil, false
 	}
 	r.Body = io.NopCloser(bytes.NewReader(raw))
-	if !decodeJSON(w, r, dst) {
-		return nil, false
-	}
-	caller := principal(r)
+	return raw, true
+}
+
+// idempotencyOf describes a request that carries an idempotency key with a
+// digest of its raw body, and returns nil without one. It answers the request
+// and returns false for a malformed key.
+func idempotencyOf(w http.ResponseWriter, r *http.Request, orgID, operation string, raw []byte) (*entries.Idempotency, bool) {
 	keys := r.Header.Values(idempotencyHeader)
 	if len(keys) == 0 {
-		if caller.IsToken() {
-			WriteError(w, http.StatusBadRequest, "idempotency_key_required", "Idempotency-Key is required for token requests.", nil)
-			return nil, false
-		}
 		return nil, true
 	}
 	if len(keys) != 1 || !ValidIdempotencyKey(keys[0]) {
 		WriteError(w, http.StatusBadRequest, "invalid_request", "Invalid Idempotency-Key header.", nil)
 		return nil, false
 	}
+	caller := principal(r)
 	digest := sha256.Sum256(raw)
 	scope := "user:" + caller.UserID
 	if caller.IsToken() {
@@ -136,6 +140,21 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 		Digest: hex.EncodeToString(digest[:]),
 		Render: renderJSON,
 	}, true
+}
+
+// decodeCreate decodes a create body and its idempotency key, which a token
+// request must carry. It answers the request and returns false on failure.
+func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation string, dst any) (*entries.Idempotency, bool) {
+	raw, ok := readBody(w, r, maxBodyBytes)
+	if !ok || !decodeJSON(w, r, dst) {
+		return nil, false
+	}
+	idem, ok := idempotencyOf(w, r, orgID, operation, raw)
+	if ok && idem == nil && principal(r).IsToken() {
+		WriteError(w, http.StatusBadRequest, "idempotency_key_required", "Idempotency-Key is required for token requests.", nil)
+		return nil, false
+	}
+	return idem, ok
 }
 
 // writeCreated answers a create: the stored bytes of an idempotent one, so
@@ -387,7 +406,7 @@ func entryFilter(w http.ResponseWriter, r *http.Request) (entries.Filter, bool) 
 	read("customer_id", &f.Customer, func(v string) bool { return v == "none" || ids.Valid(v) })
 	read("project_id", &f.ProjectID, ids.Valid)
 	read("work_type_id", &f.WorkTypeID, ids.Valid)
-	read("state", &f.State, oneOf(entries.StateNonBillable, entries.StateUnprocessed, entries.StateProcessed))
+	read("state", &f.State, oneOf(entries.StateNonBillable, entries.StateUnprocessed, entries.StateProcessed, entries.StateBillable))
 	read("q", &f.Query, func(v string) bool { return utf8.RuneCountInString(strings.TrimSpace(v)) <= maxSearchRunes })
 	if !ok || (f.DateFrom != "" && f.DateTo != "" && f.DateFrom > f.DateTo) {
 		badQuery(w)

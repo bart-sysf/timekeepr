@@ -5,6 +5,7 @@
 package entries
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -42,6 +43,8 @@ const (
 	StateNonBillable = "non_billable"
 	StateUnprocessed = "unprocessed"
 	StateProcessed   = "processed"
+	// StateBillable only filters: processed and unprocessed together.
+	StateBillable = "billable"
 )
 
 // Org is the organization an operation runs in. Timezone is the default zone
@@ -86,15 +89,16 @@ type UserRef struct {
 // Item is a TimeEntry or a MileageEntry.
 type Item interface{ entry() }
 
-// Idempotency makes a create repeatable. Render turns the created value into
-// the response body that is stored and replayed.
+// Idempotency makes a write repeatable. Render turns the result into the
+// response body that is stored and replayed with Status, 201 when zero.
 type Idempotency struct {
 	Scope  idempotency.Scope
 	Digest string
+	Status int
 	Render func(any) ([]byte, error)
 }
 
-// Stored is the response of an idempotent create.
+// Stored is the response of an idempotent write.
 type Stored struct {
 	idempotency.Result
 	Replayed bool
@@ -128,7 +132,7 @@ func create[T any](ctx context.Context, s *Service, idem *Idempotency, now time.
 		if err != nil {
 			return err
 		}
-		stored = &Stored{Result: idempotency.Result{Status: 201, Body: body}}
+		stored = &Stored{Result: idempotency.Result{Status: cmp.Or(idem.Status, 201), Body: body}}
 		return idempotency.Store(ctx, q, idem.Scope, idem.Digest, stored.Status, body, now)
 	})
 	if err != nil {

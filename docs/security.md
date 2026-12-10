@@ -36,7 +36,7 @@ Requests that change data (POST, PUT, PATCH, DELETE under `/api/v1`) pass three 
 2. When an `Origin` header is present and an external origin is configured, it must equal that origin exactly.
 3. A request with a body must be `application/json`.
 
-Bodies are limited to 64 KiB and unknown JSON fields are rejected. There is no synchronizer token: fetch metadata, `SameSite=Lax` and JSON-only writes cover the browser cases. No CORS headers are sent. Requests with an API token pass the same checks; a client that sends no `Origin` or fetch metadata is not a browser and passes the first two.
+Bodies are limited to 64 KiB, except `billing/process` and `billing/reopen`, which accept 128 KiB so that a batch of 1,000 entries fits. Unknown JSON fields are rejected. There is no synchronizer token: fetch metadata, `SameSite=Lax` and JSON-only writes cover the browser cases. No CORS headers are sent. Requests with an API token pass the same checks; a client that sends no `Origin` or fetch metadata is not a browser and passes the first two.
 
 ## API tokens
 
@@ -52,10 +52,10 @@ The owner can revoke a token at any time. `user disable` and `user set-password`
 |---|---|---|
 | Read the organization, customers, projects, work types, work type rules and routes | yes | yes |
 | List members | no | yes |
-| Read entries, their history, the week, the export, the summary and outstanding work | its owner's | everyone's |
+| Read entries, their history, the week, the export, the summary, outstanding work and billing totals | its owner's | everyone's |
 | Create and correct entries | its owner's | its owner's |
 
-No token can delete or restore entries, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
+No token can delete, restore, process or reopen entries, read a billing selection, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
 
 Entries and audit events written with a token have the source `api` through REST and `mcp` through MCP, and the audit events carry the token's ID. Requests with a token are not rate limited yet; that arrives with the hardening milestone. Use HTTPS, and treat a token like a password.
 
@@ -79,7 +79,7 @@ The client address is the TCP peer. Behind a reverse proxy every login would app
 
 ## Registration data
 
-Every member of an organization may read and write its time and mileage entries, including entries of other members. Each request checks the live membership, and the database ties an entry to a project, work type and member of the same organization. Processed entries cannot be changed.
+Every member of an organization may read and write its time and mileage entries, including entries of other members. Each request checks the live membership, and the database ties an entry to a project, work type and member of the same organization. Processed entries cannot be changed until a member reopens them. Processing and reopening need a session and an `Idempotency-Key`, change at most 1,000 entries, all or none, and are audited per entry.
 
 An `Idempotency-Key` is scoped to the organization, the user (or the API token) and the operation, and kept for 30 days with a digest of the request and the response. Membership and the organization's archived state are checked before a stored response is replayed.
 

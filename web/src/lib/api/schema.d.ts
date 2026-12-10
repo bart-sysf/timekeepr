@@ -569,6 +569,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{orgId}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Total billable work per customer and project
+         * @description The matching entries per project, ordered by customer name (projects without a customer last), then project name. totals equals the totals of the entry list for the same filter. state is unprocessed when not sent. A work_type_id filter excludes mileage, and mileage_excluded says so. An agent token sees its owner's work only. The entries themselves come from the entry list.
+         */
+        get: operations["getBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/billing/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Name every matching entry
+         * @description The IDs and versions of all matching entries, ordered by work_date, creation time and ID, for process and reopen. Above 1,000 matches, too_large is true and items is empty. Sessions only.
+         */
+        get: operations["getBillingSelection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/billing/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark entries processed
+         * @description Processes every item or none. Processed entries cannot be changed or deleted until reopened. Sessions only. An identical retry with the same Idempotency-Key returns the stored response, even when the entries were reopened since.
+         */
+        post: operations["processEntries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/billing/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen processed entries
+         * @description Reopens every item or none. Sessions only. The Idempotency-Key works as for processing.
+         */
+        post: operations["reopenEntries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{orgId}/week": {
         parameters: {
             query?: never;
@@ -1161,7 +1241,7 @@ export interface components {
         Error: {
             error: {
                 /**
-                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived, request_too_large, unsupported_media_type, validation_failed, rate_limited, name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived, project_has_entries, entry_processed, idempotency_key_reused, export_too_large or internal.
+                 * @description A stable machine-readable error code: invalid_request, unauthenticated, invalid_credentials, cross_origin, not_found, organization_archived, request_too_large, unsupported_media_type, validation_failed, rate_limited, name_taken, version_conflict, customer_has_active_projects, customer_archived, project_archived, work_type_archived, route_archived, project_has_entries, entry_processed, idempotency_key_required, idempotency_key_reused, export_too_large, forbidden or internal.
                  * @example not_found
                  */
                 code: string;
@@ -1169,6 +1249,75 @@ export interface components {
                 message: string;
                 /** @description Per-field problems, present only when there are some. */
                 fields?: components["schemas"]["FieldError"][];
+            };
+        };
+        BillingTotals: {
+            count: number;
+            time_count: number;
+            time_minutes: number;
+            mileage_count: number;
+            mileage_meters: number;
+        };
+        BillingGroup: {
+            customer: components["schemas"]["CustomerRef"] | null;
+            project: components["schemas"]["ProjectRef"];
+            time_count: number;
+            time_minutes: number;
+            mileage_count: number;
+            mileage_meters: number;
+        };
+        Billing: {
+            /** @enum {string} */
+            state: "unprocessed" | "processed" | "billable";
+            /** @description True when a work type filter leaves mileage out. */
+            mileage_excluded: boolean;
+            totals: components["schemas"]["BillingTotals"];
+            groups: components["schemas"]["BillingGroup"][];
+        };
+        /** @description One version of an entry. */
+        BillingItem: {
+            /** @enum {string} */
+            kind: "time" | "mileage";
+            /** Format: uuid */
+            id: string;
+            version: number;
+        };
+        BillingSelection: {
+            count: number;
+            /** @constant */
+            limit: 1000;
+            too_large: boolean;
+            items: components["schemas"]["BillingItem"][];
+        };
+        /** @description The entries, each at most once. */
+        BillingItems: {
+            items: components["schemas"]["BillingItem"][];
+        };
+        BillingResult: {
+            count: number;
+            time_minutes: number;
+            mileage_meters: number;
+            /**
+             * Format: date-time
+             * @description Absent after a reopen.
+             */
+            processed_at?: string;
+            items: components["schemas"]["BillingItem"][];
+        };
+        SelectionStaleError: {
+            error: {
+                /** @constant */
+                code: "selection_stale";
+                message: string;
+                /** @description Every item that cannot be changed, in request order. */
+                items: {
+                    /** @enum {string} */
+                    kind: "time" | "mileage";
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    reason: "not_found" | "deleted" | "version_conflict" | "not_billable" | "already_processed" | "not_processed";
+                }[];
             };
         };
         UserRef: {
@@ -1401,11 +1550,11 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             /** @enum {string} */
-            action: "created" | "updated" | "deleted" | "restored";
+            action: "created" | "updated" | "deleted" | "restored" | "processed" | "reopened";
             actor: components["schemas"]["HistoryActor"];
             /** @enum {string} */
             source: "ui" | "api" | "mcp" | "cli";
-            /** @description before and after values of the changed fields; null for delete and restore. */
+            /** @description before and after values of the changed fields; {processed_at} for processed; the prior {processed_at, processed_by} for reopened; null for delete and restore. */
             changes: {
                 [key: string]: unknown;
             } | null;
@@ -1678,6 +1827,8 @@ export interface components {
         CustomerFilter: string;
         /** @description A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. Requests authenticated with an API token must send it; their keys are separate for each token. */
         IdempotencyKey: string;
+        /** @description 1 to 255 visible ASCII characters that make a retry safe. */
+        RequiredIdempotencyKey: string;
         /** @description The version read before the change. */
         Version: number;
         /** @description The kind of entry. */
@@ -1700,8 +1851,10 @@ export interface components {
         ProjectFilter: string;
         /** @description Only time entries of this work type. */
         WorkTypeFilter: string;
-        /** @description Only entries in this state. */
-        StateFilter: "non_billable" | "unprocessed" | "processed";
+        /** @description Only entries in this state. billable is processed and unprocessed together. */
+        StateFilter: "non_billable" | "unprocessed" | "processed" | "billable";
+        /** @description Which billable entries. billable is processed and unprocessed together. */
+        BillingStateFilter: "unprocessed" | "processed" | "billable";
         /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
         Search: string;
         /** @description The order of the work dates. */
@@ -2995,6 +3148,230 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getBilling: {
+        parameters: {
+            query?: {
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+                /** @description The first work date to include. */
+                date_from?: components["parameters"]["DateFrom"];
+                /** @description The last work date to include. */
+                date_to?: components["parameters"]["DateTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Which billable entries. billable is processed and unprocessed together. */
+                state?: components["parameters"]["BillingStateFilter"];
+                /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
+                q?: components["parameters"]["Search"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals and groups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Billing"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getBillingSelection: {
+        parameters: {
+            query?: {
+                /** @description Only time or only mileage entries. */
+                kind?: components["parameters"]["EntryKindFilter"];
+                /** @description The first work date to include. */
+                date_from?: components["parameters"]["DateFrom"];
+                /** @description The last work date to include. */
+                date_to?: components["parameters"]["DateTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+                /** @description Only projects, or entries of projects, of this customer; none for internal projects. */
+                customer_id?: components["parameters"]["CustomerFilter"];
+                /** @description Only entries of this project. */
+                project_id?: components["parameters"]["ProjectFilter"];
+                /** @description Only time entries of this work type. */
+                work_type_id?: components["parameters"]["WorkTypeFilter"];
+                /** @description Which billable entries. billable is processed and unprocessed together. */
+                state?: components["parameters"]["BillingStateFilter"];
+                /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
+                q?: components["parameters"]["Search"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The selection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSelection"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    processEntries: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 1 to 255 visible ASCII characters that make a retry safe. */
+                "Idempotency-Key": components["parameters"]["RequiredIdempotencyKey"];
+            };
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingItems"];
+            };
+        };
+        responses: {
+            /** @description The processed entries with their new versions, in request order. */
+            200: {
+                headers: {
+                    /** @description Present and true when this is the stored response of an earlier request with the same key. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResult"];
+                };
+            };
+            /** @description The body is not valid JSON or has unknown fields, or the header is malformed (code invalid_request), or there is no Idempotency-Key header (code idempotency_key_required). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Nothing was changed: some items changed or cannot be processed or reopened (code selection_stale, with the items), the key was used with a different body (code idempotency_key_reused) or the organization is archived (code organization_archived). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionStaleError"] | components["schemas"]["Error"];
+                };
+            };
+            /** @description The body exceeds 128 KiB (code request_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    reopenEntries: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 1 to 255 visible ASCII characters that make a retry safe. */
+                "Idempotency-Key": components["parameters"]["RequiredIdempotencyKey"];
+            };
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingItems"];
+            };
+        };
+        responses: {
+            /** @description The reopened entries with their new versions, in request order; without processed_at. */
+            200: {
+                headers: {
+                    /** @description Present and true when this is the stored response of an earlier request with the same key. */
+                    "Idempotency-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResult"];
+                };
+            };
+            /** @description The body is not valid JSON or has unknown fields, or the header is malformed (code invalid_request), or there is no Idempotency-Key header (code idempotency_key_required). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Nothing was changed: some items changed or cannot be processed or reopened (code selection_stale, with the items), the key was used with a different body (code idempotency_key_reused) or the organization is archived (code organization_archived). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionStaleError"] | components["schemas"]["Error"];
+                };
+            };
+            /** @description The body exceeds 128 KiB (code request_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
     getWeek: {
         parameters: {
             query?: {
@@ -3045,7 +3422,7 @@ export interface operations {
                 project_id?: components["parameters"]["ProjectFilter"];
                 /** @description Only time entries of this work type. */
                 work_type_id?: components["parameters"]["WorkTypeFilter"];
-                /** @description Only entries in this state. */
+                /** @description Only entries in this state. billable is processed and unprocessed together. */
                 state?: components["parameters"]["StateFilter"];
                 /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
                 q?: components["parameters"]["Search"];
@@ -3129,7 +3506,7 @@ export interface operations {
                 project_id?: components["parameters"]["ProjectFilter"];
                 /** @description Only time entries of this work type. */
                 work_type_id?: components["parameters"]["WorkTypeFilter"];
-                /** @description Only entries in this state. */
+                /** @description Only entries in this state. billable is processed and unprocessed together. */
                 state?: components["parameters"]["StateFilter"];
                 /** @description Case-insensitive text in descriptions, purposes, origins, destinations, and current project and customer names. */
                 q?: components["parameters"]["Search"];

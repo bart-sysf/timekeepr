@@ -272,6 +272,8 @@
     "actionUpdated": "Changed",
     "actionDeleted": "Deleted",
     "actionRestored": "Restored",
+    "actionProcessed": "Processed",
+    "actionReopened": "Reopened",
     "operator": "Operator",
     "unavailableRef": "(unavailable)"
   },

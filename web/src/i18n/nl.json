@@ -272,6 +272,8 @@
     "actionUpdated": "Gewijzigd",
     "actionDeleted": "Verwijderd",
     "actionRestored": "Hersteld",
+    "actionProcessed": "Verwerkt",
+    "actionReopened": "Heropend",
     "operator": "Beheerder",
     "unavailableRef": "(niet beschikbaar)"
   },
