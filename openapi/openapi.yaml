@@ -1764,6 +1764,62 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         default:
           $ref: "#/components/responses/Error"
+  /organizations/{orgId}/reports/summary:
+    get:
+      operationId: getSummary
+      summary: Totals of a period
+      description: >-
+        Time and mileage of the non-deleted entries in the period, as in the entry list, split into billable, non-billable, processed and unprocessed, with the amounts per project. date_from and date_to are required and cover at most 366 days. An agent token reads its owner's entries only. A missing or malformed parameter, or date_from after date_to, returns 400; a longer period 422.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/PeriodFrom"
+        - $ref: "#/components/parameters/PeriodTo"
+        - $ref: "#/components/parameters/UserFilter"
+      responses:
+        "200":
+          description: The totals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/reports/outstanding:
+    get:
+      operationId: getOutstanding
+      summary: Billable work not yet processed
+      description: >-
+        The billable, unprocessed, non-deleted entries of all dates, with the amounts per project. An agent token reads its owner's entries only. A malformed parameter returns 400.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/UserFilter"
+      responses:
+        "200":
+          description: The outstanding work.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outstanding"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     sessionCookie:
@@ -1881,6 +1937,24 @@ components:
       in: query
       description: >-
         The last work date to include.
+      schema:
+        type: string
+        format: date
+    PeriodFrom:
+      name: date_from
+      in: query
+      required: true
+      description: >-
+        The first work date of the period.
+      schema:
+        type: string
+        format: date
+    PeriodTo:
+      name: date_to
+      in: query
+      required: true
+      description: >-
+        The last work date of the period, at most 365 days after date_from.
       schema:
         type: string
         format: date
@@ -3193,6 +3267,123 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/WeekPreviousMileageRow"
+    SummaryTotalsTime:
+      type: object
+      additionalProperties: false
+      description: processed and unprocessed cover billable time only.
+      required: [total_minutes, billable_minutes, non_billable_minutes, processed_minutes, unprocessed_minutes]
+      properties:
+        total_minutes:
+          type: integer
+        billable_minutes:
+          type: integer
+        non_billable_minutes:
+          type: integer
+        processed_minutes:
+          type: integer
+        unprocessed_minutes:
+          type: integer
+    SummaryTotalsMileage:
+      type: object
+      additionalProperties: false
+      description: processed and unprocessed cover billable distance only.
+      required: [total_meters, billable_meters, non_billable_meters, processed_meters, unprocessed_meters]
+      properties:
+        total_meters:
+          type: integer
+        billable_meters:
+          type: integer
+        non_billable_meters:
+          type: integer
+        processed_meters:
+          type: integer
+        unprocessed_meters:
+          type: integer
+    SummaryProject:
+      type: object
+      additionalProperties: false
+      required: [project, customer, time_minutes, billable_minutes, mileage_meters, billable_meters]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+          description: The customer, or null for an internal project.
+        time_minutes:
+          type: integer
+        billable_minutes:
+          type: integer
+        mileage_meters:
+          type: integer
+        billable_meters:
+          type: integer
+    Summary:
+      type: object
+      additionalProperties: false
+      required: [date_from, date_to, user_id, time, mileage, by_project]
+      properties:
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        user_id:
+          type: [string, "null"]
+          format: uuid
+          description: The member the result covers, or null for every member.
+        time:
+          $ref: "#/components/schemas/SummaryTotalsTime"
+        mileage:
+          $ref: "#/components/schemas/SummaryTotalsMileage"
+        by_project:
+          type: array
+          items:
+            $ref: "#/components/schemas/SummaryProject"
+          description: Projects with entries, by customer name (internal projects last), then project name.
+    OutstandingProject:
+      type: object
+      additionalProperties: false
+      required: [project, customer, time_minutes, mileage_meters, oldest_work_date]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+          description: The customer, or null for an internal project.
+        time_minutes:
+          type: integer
+        mileage_meters:
+          type: integer
+        oldest_work_date:
+          type: string
+          format: date
+    Outstanding:
+      type: object
+      additionalProperties: false
+      required: [user_id, time_minutes, mileage_meters, oldest_work_date, by_project]
+      properties:
+        user_id:
+          type: [string, "null"]
+          format: uuid
+          description: The member the result covers, or null for every member.
+        time_minutes:
+          type: integer
+        mileage_meters:
+          type: integer
+        oldest_work_date:
+          type: [string, "null"]
+          format: date
+          description: The oldest outstanding work date, or null when there is none.
+        by_project:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutstandingProject"
+          description: Projects with entries, by customer name (internal projects last), then project name.
   responses:
     Unauthenticated:
       description: Authentication is required (code unauthenticated).
