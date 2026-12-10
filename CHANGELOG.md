@@ -1,3 +1,12 @@
+# [1.9.0](https://github.com/bart-sysf/timekeepr/compare/v1.8.0...v1.9.0) (2026-12-10)
+
+
+### Features
+
+* add billing totals, selection, process and reopen services ([81253ae](https://github.com/bart-sysf/timekeepr/commit/81253aea8f0ba8a569e2c7706f6ebfec2fc73083))
+* add the billing API ([185bde9](https://github.com/bart-sysf/timekeepr/commit/185bde913a5cf4a9f66ab735a750ccb759f17bf8))
+* label processed and reopened history items ([f10be1a](https://github.com/bart-sysf/timekeepr/commit/f10be1aa7d0b2cb6794d5508d75837807b4a495f))
+
 # [1.8.0](https://github.com/bart-sysf/timekeepr/compare/v1.7.0...v1.8.0) (2026-12-10)
 
 
