@@ -283,8 +283,7 @@ function onReturnTrip() {
                 data-testid="entry-next-day"
                 @change="form.nextDayTouched = true"
               >
-              {{ t('entries.nextDay') }}
-              <span class="optional">{{ t('form.optional') }}</span>
+              <span>{{ t('entries.nextDay') }} <span class="optional">{{ t('form.optional') }}</span></span>
             </label>
             <p
               v-if="errors.nextDay"
@@ -343,10 +342,6 @@ function onReturnTrip() {
             />
           </template>
         </FormField>
-        <slot
-          v-if="!hasMileage"
-          name="actions"
-        />
       </div>
     </template>
 
@@ -387,8 +382,7 @@ function onReturnTrip() {
               data-testid="entry-return-trip"
               @change="onReturnTrip"
             >
-            {{ t('entries.returnTrip') }}
-            <span class="optional">{{ t('form.optional') }}</span>
+            <span>{{ t('entries.returnTrip') }} <span class="optional">{{ t('form.optional') }}</span></span>
           </label>
           <p
             v-if="errors.returnTrip"
@@ -505,7 +499,6 @@ function onReturnTrip() {
             </select>
           </template>
         </FormField>
-        <slot name="actions" />
       </div>
     </template>
   </div>

@@ -191,19 +191,18 @@ defineExpose({ prefill })
         :errors="errors"
         :options="options"
         :rules="rules"
-      >
-        <template #actions>
-          <button
-            type="submit"
-            class="button entry-save"
-            data-testid="entry-save"
-            :disabled="state.busy.value"
-          >
-            {{ t('actions.save') }}
-          </button>
-        </template>
-      </EntryFields>
+      />
       <FormAlert :message="alert" />
+      <div class="entry-actions">
+        <button
+          type="submit"
+          class="button entry-save"
+          data-testid="entry-save"
+          :disabled="state.busy.value"
+        >
+          {{ t('actions.save') }}
+        </button>
+      </div>
     </form>
   </section>
 </template>

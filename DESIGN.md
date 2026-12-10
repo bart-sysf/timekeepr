@@ -111,6 +111,8 @@ Tight, consistent radii: 2px for controls, 4px for panels and menus. Segmented c
 - **Account menu**: a `details` disclosure in the shell bar. Its panel holds the theme and language groups and Log out (signed out it is labelled Settings), closes on Escape (focus returns to the button), on a click outside and when focus leaves it.
 - **Segmented radio group** (theme, language): native radio inputs in a `fieldset` with a `legend`, drawn as a joined segmented control. Selected = sky fill with contrast text and weight 600; focus = a 2px focus-colored ring inside the segment.
 - **Navigation link**: light text on the shell; hover and the current page use a lighter shell step; below 640px, Customers, Projects and Settings sit in a More disclosure.
+- **Toast**: up to three in the status region, newest last; each pauses while hovered or focused and has a dismiss button. Undo actions stay until dismissed or timed out.
+- **Required fields**: forms mark optional fields with '(optional)'; a note above the fields says the rest are required.
 - **Panel**: raised surface, 1px subtle border, 4px radius, used for each block of content.
 - **Skip link**: first focusable element; hidden off-screen until focused, then an accent button.
 - **Focus**: every control shows a 2px `focus` outline with 2px offset, in both themes.
