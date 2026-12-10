@@ -258,6 +258,23 @@ func TestBillingGroupOrder(t *testing.T) {
 	if !strings.Contains(asJSON(t, out), `"customer":null`) {
 		t.Fatal("an internal project has a null customer")
 	}
+
+	// Customers with one name are ordered by ID, before the project names.
+	var twins []string
+	for _, name := range []string{"Zulu", "Alpha"} {
+		cust, err := e.cat.CreateCustomer(e.ctx, e.org.ID, e.actor, catalog.CustomerInput{Name: "Twin " + name})
+		e.must(err)
+		p, err := e.cat.CreateProject(e.ctx, e.org.ID, e.actor, catalog.ProjectInput{Name: name, CustomerID: &cust.ID})
+		e.must(err)
+		e.exec("UPDATE customers SET name = 'Twin' WHERE id = ?", cust.ID)
+		e.newTime(`"project_id":` + q(p.ID))
+		twins = append(twins, name)
+	}
+	out, err = e.svc.Billing(e.ctx, e.org.ID, Access{}, Filter{})
+	e.must(err)
+	if got := []string{out.Groups[2].Project.Name, out.Groups[3].Project.Name}; !reflect.DeepEqual(got, twins) {
+		t.Fatalf("%v, want %v", got, twins)
+	}
 }
 
 func TestBillingStale(t *testing.T) {
