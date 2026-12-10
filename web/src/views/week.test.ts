@@ -268,13 +268,13 @@ async function type(row: string, day: number, text: string, commit = 'Enter') {
 }
 
 describe('header and navigation', () => {
-  it('has five links in both languages', async () => {
+  it('has seven links in both languages', async () => {
     const { wrapper } = await open()
-    const links = () => wrapper.findAll('nav a').map((a) => a.text())
-    expect(links()).toEqual(['Overview', 'Week', 'Entries', 'Customers', 'Projects'])
+    const links = () => wrapper.findAll('.primary-nav > a').map((a) => a.text())
+    expect(links()).toEqual(['Overview', 'Week', 'Entries', 'Billing', 'Customers', 'Projects', 'Settings'])
     setLocale('nl')
     await flushPromises()
-    expect(links()).toEqual(['Overzicht', 'Week', 'Registraties', 'Klanten', 'Projecten'])
+    expect(links()).toEqual(['Overzicht', 'Week', 'Registraties', 'Facturatie', 'Klanten', 'Projecten', 'Instellingen'])
     expect(document.title).toBe('Week · TimeKeepr')
   })
 
