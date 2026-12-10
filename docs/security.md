@@ -56,4 +56,10 @@ The CSV export is limited to 50,000 entries. Text cells that a spreadsheet could
 
 ## Audit
 
-Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts, every command-line change, and every change to catalog records and entries. Database triggers reject updates and deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.
+Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts, every command-line change, and every change to catalog records and entries. Database triggers reject updates and deletes; only `org delete` removes events, those of the organization it deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.
+
+## Backups
+
+A backup holds the whole database: work records of every organization, password hashes and session digests. `backup create` creates the file with mode `0600` before writing to it, but does not encrypt it; protect copies as you protect the data directory. The same applies to the database that `backup restore` keeps aside.
+
+Restoring revokes every session, so a session revoked after the backup does not return. Other access changes made after the backup (passwords, disabled users, removed memberships) are undone and must be repeated. See [backup.md](backup.md).

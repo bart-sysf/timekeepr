@@ -47,6 +47,7 @@ timekeepr org list
 timekeepr org archive|restore|delete example
 timekeepr org add-user|remove-user example alice
 timekeepr backup create --output /backups/timekeepr.sqlite
+timekeepr backup restore --input /backups/timekeepr.sqlite
 ```
 
 - `admin init` creates the single owner without a default password and refuses to create a second owner or overwrite one. Document an operator-only owner recovery procedure. The last usable owner account cannot be removed.
@@ -54,6 +55,7 @@ timekeepr backup create --output /backups/timekeepr.sqlite
 - A created, enabled account is usable immediately. A user without memberships can log in but sees no business records.
 - Disabling an account, removing a membership or resetting a password revokes the affected sessions and tokens. Every access check also evaluates live account and membership state.
 - Records with history are archived or disabled by default. A user can be deleted only when no retained business or audit record references them. Organization deletion is an explicit, destructive, operator-only operation that requires confirmation and a verified backup and purges the organization's data as documented. Routine archive or membership removal never cascades. An archived organization accepts no writes; members can still review and export its records.
+- `org delete` works only on an archived organization; it writes and verifies a fresh backup first, then purges the organization's business data, memberships and audit events, and keeps one operator audit event recording the deletion.
 - CLI writes use the server's validation, transactions and audit, and can run alongside the server safely.
 
 ### 2.3 Authentication
@@ -155,7 +157,7 @@ Selected records can be marked processed, and processed records can be reopened.
 
 Master data is archived, not deleted. Unprocessed entries can be soft-deleted after confirmation; deleted entries are excluded from reports, search and billing. Audit history is kept and a controlled restore operation exists (UI optional in v1). Deleted entries can be restored through the API; the web app offers Undo right after deleting. Processed records are never deleted through normal CRUD. Records have stable IDs, UTC created/updated timestamps, actor and source, and a version that increases on every change. Entry edits and processing use optimistic concurrency (HTTP ETag/If-Match or an explicit expected version; stale versions return a conflict). Catalog records use the same version check as entries, and archived catalog records can't be edited until restored.
 
-Audit events record the organization (where applicable), the actor user or trusted operator, the token where applicable, the action, the resource ID, the time and relevant before/after fields. Record creation, edits, deletion, processing and reopening, billing-rule changes and security and administration changes. Never store passwords, tokens or session secrets in audit history. Audit data is append-only through the application; it isn't tamper-proof against the host administrator. Provide an entry history view; browsing the global audit log may stay a CLI capability.
+Audit events record the organization (where applicable), the actor user or trusted operator, the token where applicable, the action, the resource ID, the time and relevant before/after fields. Record creation, edits, deletion, processing and reopening, billing-rule changes and security and administration changes. Never store passwords, tokens or session secrets in audit history. Audit data is append-only through the application; it isn't tamper-proof against the host administrator. Deleting an organization is the only operation that removes audit events. Provide an entry history view; browsing the global audit log may stay a CLI capability.
 
 ## 4. User experience and localization
 
@@ -398,7 +400,7 @@ Agents may register entries directly; there is no draft or approval step. The in
 - Configuration comes from documented environment variables: listen address, data directory, external origin, trusted proxies, session limits, log level. Organization timezones and user preferences live in the database. Configuration is validated at startup; forwarded headers are trusted only from configured proxies. Same-origin only; no wildcard CORS.
 - TLS is terminated in front of the application. Secure cookies work behind that terminator; plain HTTP is allowed only through an explicit development setting or an `http` loopback external origin. Set a CSP compatible with the built SPA, frame protection, `nosniff`, a referrer policy, and HSTS at the HTTPS layer. Bound request sizes, timeouts, pagination and query cost while allowing MCP streaming.
 - Structured logs without work descriptions, database contents, tokens, cookies or passwords. Health endpoints expose minimal state. Graceful shutdown and safe migration on startup.
-- `backup create` uses SQLite's online backup (or `VACUUM INTO`); never copy only the main file of a live WAL database. Backups get restrictive file permissions and include schema version metadata. Restore is an operator procedure with the application stopped: integrity check, schema compatibility, then start. Restore revokes all sessions and tokens by default so revoked credentials don't come back. Off-site storage and scheduling are the operator's responsibility. Backups are sensitive: they contain work records and password hashes.
+- `backup create` uses SQLite's online backup (or `VACUUM INTO`); never copy only the main file of a live WAL database. Backups get restrictive file permissions and include schema version metadata. Restore is an operator procedure with the application stopped: integrity check, schema compatibility, then start. Restore revokes all sessions and tokens by default so revoked credentials don't come back. Off-site storage and scheduling are the operator's responsibility. Backups are sensitive: they contain work records and password hashes. `backup restore` refuses to run while a server holds the data directory and keeps the replaced database next to the restored one.
 - Backup and restore are demonstrated with synthetic data before any real data is entered.
 - Keep the README, deployment and configuration guide, backup and upgrade guide, API and MCP guide, `CONTRIBUTING.md`, `SECURITY.md` and changelog current as milestones land. Images contain no secrets or installation-specific configuration. Dependencies are pinned and reviewed automatically.
 

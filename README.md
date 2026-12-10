@@ -2,7 +2,7 @@
 
 A small, self-hosted application for registering business time and mileage, preparing billing summaries and reporting business activity. It replaces a spreadsheet; it is not an accounting or workforce management system.
 
-TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). Members manage customers, projects, work types and routes, and register, search, edit and export time and mileage. There is no week view, billing, reporting or built-in backup yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
+TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). Members manage customers, projects, work types and routes, and register, search, edit and export time and mileage. The operator can back up and restore the instance and delete an archived organization. There is no week view, billing or reporting yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -21,7 +21,7 @@ docker compose exec timekeepr /timekeepr org create --name "Example Company" --s
 docker compose exec timekeepr /timekeepr org add-user example alice
 ```
 
-Open <http://127.0.0.1:8080> and log in. The port is bound to the loopback interface only; put a reverse proxy with TLS in front of it to reach TimeKeepr from other machines. The database lives in the `timekeepr-data` volume, mounted at `/data`.
+Open <http://127.0.0.1:8080> and log in. The port is bound to the loopback interface only; put a reverse proxy with TLS in front of it to reach TimeKeepr from other machines. The database lives in the `timekeepr-data` volume, mounted at `/data`; backups go to the `timekeepr-backups` volume at `/backups`.
 
 The container reports health through `timekeepr healthcheck`. Probe it yourself with `GET /healthz` (the process serves HTTP) and `GET /readyz` (the database answers). To run a published release instead of building from source, set the `image` in `compose.yaml` to `ghcr.io/bart-sysf/timekeepr:<version>` and remove the `build` line. Images are published for linux/amd64 only.
 
@@ -41,7 +41,7 @@ The container reports health through `timekeepr healthcheck`. Probe it yourself 
 | `TIMEKEEPR_SESSION_MAX_AGE` | `720h` | Absolute session lifetime, a Go duration from `1h` to `8760h`. |
 | `TIMEKEEPR_SESSION_IDLE_TIMEOUT` | `168h` | A session unused for this long ends. A Go duration from `5m` up to the maximum age. |
 
-The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up the data directory (or the volume) while the server is stopped.
+The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up with `timekeepr backup create`, which works while the server runs; see [backup, restore and organization deletion](docs/backup.md).
 
 ## Development
 
