@@ -7,10 +7,16 @@ import (
 	"net/http"
 )
 
-// decodeJSON reads one JSON object of at most 64 KiB into dst, rejecting
-// unknown fields. It writes the error response and returns false on failure.
+// decodeJSON is decodeJSONLimit with the usual limit of 64 KiB.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	return decodeJSONLimit(w, r, dst, maxBodyBytes)
+}
+
+// decodeJSONLimit reads one JSON object of at most limit bytes into dst,
+// rejecting unknown fields. It writes the error response and returns false on
+// failure.
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	err := dec.Decode(dst)
 	if err == nil {

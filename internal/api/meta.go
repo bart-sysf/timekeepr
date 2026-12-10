@@ -107,6 +107,11 @@ func newRouter(deps Deps) (chi.Router, *handlers) {
 			h.route(r, http.MethodPost, "/organizations/{orgId}/api-tokens", ruleSession, h.createToken)
 			h.route(r, http.MethodPost, "/organizations/{orgId}/api-tokens/{id}/revoke", ruleSession, h.revokeToken)
 
+			h.route(r, http.MethodGet, "/organizations/{orgId}/billing", ruleEntriesRead, h.getBilling)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/billing/selection", ruleSession, h.getSelection)
+			h.route(r, http.MethodPost, "/organizations/{orgId}/billing/process", ruleSession, h.processEntries)
+			h.route(r, http.MethodPost, "/organizations/{orgId}/billing/reopen", ruleSession, h.reopenEntries)
+
 			h.route(r, http.MethodGet, "/organizations/{orgId}/week", ruleEntriesRead, h.getWeek)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/entries", ruleEntriesRead, h.listEntries)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/entries/{kind}/{id}/history", ruleEntriesRead, h.entryHistory)
