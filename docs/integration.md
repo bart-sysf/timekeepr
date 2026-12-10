@@ -54,7 +54,7 @@ Quantities are integers: `duration_minutes` and `distance_meters`. Dates are `YY
 | `list_customers` | Active customers | none | `customers`: `id`, `name` |
 | `list_projects` | Active projects | `customer_id?` (`none` for internal projects) | `projects`: `id`, `name`, `customer`, `time_billable_default`, `mileage_billable_default` |
 | `list_work_types` | Active work types | `project_id?` | `work_types`: `id`, `name`, `description`, and with a project `effective_billable` |
-| `list_routes` | Active frequent routes | none | `routes`: `id`, `name`, `origin`, `destination`, `distance_meters` (one way), `default_project` |
+| `list_routes` | Active frequent routes | none | `routes`: `id`, `name`, `origin`, `destination`, `distance_meters` (one way), `default_project` (null when there is none or it is archived) |
 | `register_time` | Create a time entry | `project_id`, `work_type_id`, `work_date`, `description`, `idempotency_key`; either `duration_minutes?` or `start_time?` and `end_time?` (`end_next_day?`, `timezone?`); `billable?` | `entry`, `replayed` |
 | `register_mileage` | Create a mileage entry | `work_date`, `purpose`, `idempotency_key`; `route_id?`, `project_id?`, `distance_meters?`, `origin?`, `destination?`, `return_trip?`, `billable?` | `entry`, `replayed` |
 | `register_work` | Create time and mileage together, or neither | `time`, `mileage` (the fields above without a key), `idempotency_key` | `time_entry`, `mileage_entry`, `replayed` |
