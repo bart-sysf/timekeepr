@@ -79,6 +79,11 @@ SELECT m.removed_at, u.disabled_at FROM organization_memberships m
 JOIN users u ON u.id = m.user_id
 WHERE m.organization_id = sqlc.arg(organization_id) AND m.user_id = sqlc.arg(user_id);
 
+-- name: GetWeekMember :one
+SELECT u.id, u.display_name, u.disabled_at FROM organization_memberships m
+JOIN users u ON u.id = m.user_id
+WHERE m.organization_id = sqlc.arg(organization_id) AND m.user_id = sqlc.arg(user_id) AND m.removed_at IS NULL;
+
 -- name: ListResourceAuditEvents :many
 SELECT a.occurred_at, a.action, a.actor_kind, a.actor_user_id, u.display_name AS actor_name, a.source, a.changes
 FROM audit_events a

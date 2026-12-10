@@ -95,6 +95,7 @@ func Router(deps Deps) http.Handler {
 			r.Post("/organizations/{orgId}/routes/{id}/archive", h.archiveRoute)
 			r.Post("/organizations/{orgId}/routes/{id}/restore", h.restoreRoute)
 
+			r.Get("/organizations/{orgId}/week", h.getWeek)
 			r.Get("/organizations/{orgId}/entries", h.listEntries)
 			r.Get("/organizations/{orgId}/entries/{kind}/{id}/history", h.entryHistory)
 			r.Get("/organizations/{orgId}/exports/entries.csv", h.exportEntries)

@@ -35,7 +35,8 @@ export function emptyFilters(): EntryFilters {
 
 const FILTER_KEYS = ['q', 'kind', 'date_from', 'date_to', 'user_id', 'customer_id', 'project_id', 'work_type_id', 'state'] as const
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+/** A lowercase canonical UUID, as the API writes IDs. */
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** A calendar date the API accepts: real, from 2000-01-01 to 2099-12-31. */
 export function isEntryDate(value: string): boolean {
@@ -144,6 +145,11 @@ export function idempotencyKeys() {
       key = ''
     },
   }
+}
+
+export function stateLabel(entry: Pick<Entry, 'processed_at' | 'is_billable'>, t: (key: string) => string): string {
+  if (entry.processed_at !== null) return t('entries.processed')
+  return entry.is_billable ? t('catalog.billable') : t('catalog.notBillable')
 }
 
 export function journeyText(entry: Pick<MileageEntry, 'origin' | 'destination' | 'return_trip'>): string {

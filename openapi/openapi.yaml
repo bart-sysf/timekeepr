@@ -1111,6 +1111,31 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         default:
           $ref: "#/components/responses/Error"
+  /organizations/{orgId}/week:
+    get:
+      operationId: getWeek
+      summary: One member's week
+      description: >-
+        Time rows per project and work type and mileage rows per project and journey, with the entries of each day from Monday to Sunday, the totals and the rows of the previous week that can be carried over. Deleted entries are excluded, as in the entry list. start defaults to the current week in the organization's timezone and must be a Monday from 2000-01-03 to 2099-12-21; user_id defaults to the current user. A malformed parameter returns 400, and a user_id without a current membership 404.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WeekStart"
+        - $ref: "#/components/parameters/UserFilter"
+      responses:
+        "200":
+          description: The week.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Week"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
   /organizations/{orgId}/entries:
     get:
       operationId: listEntries
@@ -1749,6 +1774,14 @@ components:
       in: query
       description: >-
         The last work date to include.
+      schema:
+        type: string
+        format: date
+    WeekStart:
+      name: start
+      in: query
+      description: >-
+        The Monday of the week.
       schema:
         type: string
         format: date
@@ -2789,6 +2822,204 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HistoryItem"
+    WeekUser:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, disabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        disabled:
+          type: boolean
+    WeekTimeRow:
+      type: object
+      additionalProperties: false
+      required: [project, customer, work_type, cells, total_minutes, descriptions]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+        work_type:
+          $ref: "#/components/schemas/WorkTypeRef"
+        cells:
+          type: array
+          description: Monday to Sunday; each day lists its entries by creation time.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/TimeEntry"
+        total_minutes:
+          type: integer
+          format: int64
+        descriptions:
+          type: array
+          description: Distinct texts of this row from this and the previous week, newest first.
+          maxItems: 10
+          items:
+            type: string
+    WeekMileageRow:
+      type: object
+      additionalProperties: false
+      required: [project, customer, origin, destination, return_trip, cells, total_meters, descriptions]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+        origin:
+          type: string
+        destination:
+          type: string
+        return_trip:
+          type: boolean
+        cells:
+          type: array
+          description: Monday to Sunday; each day lists its entries by creation time.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/MileageEntry"
+        total_meters:
+          type: integer
+          format: int64
+        descriptions:
+          type: array
+          description: Distinct texts of this row from this and the previous week, newest first.
+          maxItems: 10
+          items:
+            type: string
+    WeekPreviousTimeRow:
+      type: object
+      additionalProperties: false
+      required: [project, customer, work_type, descriptions]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+        work_type:
+          $ref: "#/components/schemas/WorkTypeRef"
+        descriptions:
+          type: array
+          description: Distinct texts of this row from this and the previous week, newest first.
+          maxItems: 10
+          items:
+            type: string
+    WeekPreviousMileageRow:
+      type: object
+      additionalProperties: false
+      required: [project, customer, origin, destination, return_trip, descriptions]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectRef"
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerRef"
+            - type: "null"
+        origin:
+          type: string
+        destination:
+          type: string
+        return_trip:
+          type: boolean
+        descriptions:
+          type: array
+          description: Distinct texts of this row from this and the previous week, newest first.
+          maxItems: 10
+          items:
+            type: string
+    WeekDayTotal:
+      type: object
+      additionalProperties: false
+      required: [date, time_minutes, mileage_meters]
+      properties:
+        date:
+          type: string
+          format: date
+        time_minutes:
+          type: integer
+          format: int64
+        mileage_meters:
+          type: integer
+          format: int64
+    WeekTotals:
+      type: object
+      additionalProperties: false
+      required: [time_minutes, mileage_meters, days]
+      properties:
+        time_minutes:
+          type: integer
+          format: int64
+        mileage_meters:
+          type: integer
+          format: int64
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: "#/components/schemas/WeekDayTotal"
+    Week:
+      type: object
+      additionalProperties: false
+      required: [start, end, today, days, user, time_rows, mileage_rows, totals, previous_rows]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        today:
+          type: string
+          format: date
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            type: string
+            format: date
+        user:
+          $ref: "#/components/schemas/WeekUser"
+        time_rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekTimeRow"
+        mileage_rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekMileageRow"
+        totals:
+          $ref: "#/components/schemas/WeekTotals"
+        previous_rows:
+          type: object
+          additionalProperties: false
+          description: Rows of the previous week that this week lacks and that are not archived.
+          required: [time, mileage]
+          properties:
+            time:
+              type: array
+              items:
+                $ref: "#/components/schemas/WeekPreviousTimeRow"
+            mileage:
+              type: array
+              items:
+                $ref: "#/components/schemas/WeekPreviousMileageRow"
   responses:
     Unauthenticated:
       description: Authentication is required, or an Authorization header was sent (code unauthenticated).

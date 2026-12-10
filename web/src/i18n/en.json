@@ -8,6 +8,7 @@
   "nav": {
     "label": "Main",
     "overview": "Overview",
+    "week": "Week",
     "entries": "Entries",
     "customers": "Customers",
     "projects": "Projects"
@@ -301,5 +302,54 @@
   "duration": {
     "invalid": "Enter hours such as 2,5 or 2:30.",
     "range": "Enter between 0:01 and 24:00 hours."
+  },
+  "week": {
+    "title": "Week",
+    "weekNumber": "Week {n}",
+    "previous": "Previous week",
+    "next": "Next week",
+    "this": "This week",
+    "hoursThisWeek": "Hours this week",
+    "kmThisWeek": "Km this week",
+    "time": "Time",
+    "mileage": "Mileage",
+    "today": "Today",
+    "total": "Total",
+    "row": "Row",
+    "hoursPerDay": "Hours per day",
+    "kmPerDay": "Km per day",
+    "noTimeRows": "No time rows yet",
+    "noMileageRows": "No mileage rows yet",
+    "addTimeRow": "Add time row",
+    "addMileageRow": "Add mileage row",
+    "addRow": "Add row",
+    "carryOver": "Carry over {n} row from last week | Carry over {n} rows from last week",
+    "fromLastWeek": "From last week",
+    "removeRow": "Remove row",
+    "rowExists": "This row is already in the week.",
+    "entries": "{n} entries",
+    "timed": "Start and end time",
+    "processed": "Processed",
+    "empty": "empty",
+    "gridLabel": "Week {n}, {name}",
+    "keys": {
+      "move": "move",
+      "enter": "enter a value",
+      "clear": "clear"
+    },
+    "legend": {
+      "timed": "start–end",
+      "processed": "processed"
+    },
+    "promptSummary": "{quantity} on {day} · {row}",
+    "promptKeys": "Enter save · Esc cancel",
+    "descriptionPlaceholder": "What did you do?",
+    "addEntry": "Add entry",
+    "disabledUser": "{name} is disabled. Their week is read-only.",
+    "days": "Days of week {n}",
+    "cellLabel": "{value}, {day}, {row}",
+    "hoursValue": "{value} hours",
+    "kmValue": "{value} km",
+    "sumLine": "{hours} h · {km} km"
   }
 }

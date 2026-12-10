@@ -44,6 +44,7 @@ onMounted(async () => {
           :to="`/o/${currentOrg.slug}`"
           data-overview
         >{{ t('nav.overview') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}/week`">{{ t('nav.week') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/entries`">{{ t('nav.entries') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/customers`">{{ t('nav.customers') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/projects`">{{ t('nav.projects') }}</RouterLink>

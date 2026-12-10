@@ -8,6 +8,7 @@
   "nav": {
     "label": "Hoofdmenu",
     "overview": "Overzicht",
+    "week": "Week",
     "entries": "Registraties",
     "customers": "Klanten",
     "projects": "Projecten"
@@ -301,5 +302,54 @@
   "duration": {
     "invalid": "Vul uren in, zoals 2,5 of 2:30.",
     "range": "Vul tussen 0:01 en 24:00 uur in."
+  },
+  "week": {
+    "title": "Week",
+    "weekNumber": "Week {n}",
+    "previous": "Vorige week",
+    "next": "Volgende week",
+    "this": "Deze week",
+    "hoursThisWeek": "Uren deze week",
+    "kmThisWeek": "Kilometers deze week",
+    "time": "Tijd",
+    "mileage": "Kilometers",
+    "today": "Vandaag",
+    "total": "Totaal",
+    "row": "Rij",
+    "hoursPerDay": "Uren per dag",
+    "kmPerDay": "Km per dag",
+    "noTimeRows": "Nog geen tijdrijen",
+    "noMileageRows": "Nog geen kilometerrijen",
+    "addTimeRow": "Tijdrij toevoegen",
+    "addMileageRow": "Kilometerrij toevoegen",
+    "addRow": "Rij toevoegen",
+    "carryOver": "{n} rij overnemen van vorige week | {n} rijen overnemen van vorige week",
+    "fromLastWeek": "Van vorige week",
+    "removeRow": "Rij verwijderen",
+    "rowExists": "Deze rij staat al in de week.",
+    "entries": "{n} registraties",
+    "timed": "Begin- en eindtijd",
+    "processed": "Verwerkt",
+    "empty": "leeg",
+    "gridLabel": "Week {n}, {name}",
+    "keys": {
+      "move": "verplaatsen",
+      "enter": "invullen",
+      "clear": "wissen"
+    },
+    "legend": {
+      "timed": "begin–einde",
+      "processed": "verwerkt"
+    },
+    "promptSummary": "{quantity} op {day} · {row}",
+    "promptKeys": "Enter opslaan · Esc annuleren",
+    "descriptionPlaceholder": "Wat heb je gedaan?",
+    "addEntry": "Registratie toevoegen",
+    "disabledUser": "{name} is uitgeschakeld. Deze week is alleen-lezen.",
+    "days": "Dagen van week {n}",
+    "cellLabel": "{value}, {day}, {row}",
+    "hoursValue": "{value} uur",
+    "kmValue": "{value} km",
+    "sumLine": "{hours} u · {km} km"
   }
 }
