@@ -221,12 +221,12 @@ func TestCreateTime(t *testing.T) {
 	if zoned.DurationMinutes != 480 || zoned.Timing.Timezone != "UTC" || !zoned.Timing.EndNextDay {
 		t.Fatalf("%+v", zoned)
 	}
-	again, err := e.svc.GetTime(e.ctx, e.org.ID, got.ID)
+	again, err := e.svc.GetTime(e.ctx, e.org.ID, got.ID, Access{})
 	e.must(err)
 	if again.Description != got.Description {
 		t.Fatal(again)
 	}
-	if _, err := e.svc.GetTime(e.ctx, e.other.ID, got.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := e.svc.GetTime(e.ctx, e.other.ID, got.ID, Access{}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("cross organization: %v", err)
 	}
 }
@@ -426,7 +426,7 @@ func TestBillability(t *testing.T) {
 	_, err = e.cat.UpdateProject(e.ctx, e.org.ID, e.web.ID, e.actor, p.Version, catalog.ProjectPatch{TimeBillableDefault: &off, MileageBillableDefault: &off})
 	e.must(err)
 	for _, entry := range []TimeEntry{meeting, plain} {
-		got, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID)
+		got, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID, Access{})
 		e.must(err)
 		if got.IsBillable != entry.IsBillable {
 			t.Fatal("stored billability changed")
@@ -626,7 +626,7 @@ func TestVersionsDeleteRestoreAndProcessedLock(t *testing.T) {
 	if !del.Deleted || del.Version != 3 {
 		t.Fatalf("%+v", del)
 	}
-	if _, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID, Access{}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("%v", err)
 	}
 	if _, err := e.patchTime(entry.ID, 3, `{}`); !errors.Is(err, ErrNotFound) {
@@ -667,7 +667,7 @@ func TestVersionsDeleteRestoreAndProcessedLock(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	locked, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID)
+	locked, err := e.svc.GetTime(e.ctx, e.org.ID, entry.ID, Access{})
 	e.must(err)
 	if locked.State != "processed" || locked.ProcessedAt == nil || locked.Version != 4 {
 		t.Fatalf("%+v", locked)
@@ -685,7 +685,7 @@ func TestHistory(t *testing.T) {
 	e.must(err)
 	e.exec(`INSERT INTO audit_events (id, occurred_at, organization_id, actor_kind, source, action, resource_type, resource_id)
 	        VALUES (?, '2099-01-01T00:00:00.000Z', ?, 'operator', 'cli', 'time_entry.restored', 'time_entry', ?)`, ids.New(), e.org.ID, entry.ID)
-	items, err := e.svc.History(e.ctx, e.org.ID, KindTime, entry.ID)
+	items, err := e.svc.History(e.ctx, e.org.ID, KindTime, entry.ID, Access{})
 	e.must(err)
 	raw, err := json.Marshal(items)
 	e.must(err)
@@ -709,7 +709,7 @@ func TestHistory(t *testing.T) {
 		}
 	}
 	m := e.newMileage("")
-	mh, err := e.svc.History(e.ctx, e.org.ID, KindMileage, m.ID)
+	mh, err := e.svc.History(e.ctx, e.org.ID, KindMileage, m.ID, Access{})
 	e.must(err)
 	for _, key := range []string{"user_id", "project_id", "work_date", "distance_meters", "origin", "destination", "return_trip", "purpose", "billable_override", "is_billable"} {
 		if !strings.Contains(string(mh[0].Changes), `"`+key+`":`) {
@@ -717,7 +717,7 @@ func TestHistory(t *testing.T) {
 		}
 	}
 	for _, tc := range [][2]string{{e.other.ID, entry.ID}, {e.org.ID, m.ID}, {e.org.ID, ids.New()}} {
-		if _, err := e.svc.History(e.ctx, tc[0], KindTime, tc[1]); !errors.Is(err, ErrNotFound) {
+		if _, err := e.svc.History(e.ctx, tc[0], KindTime, tc[1], Access{}); !errors.Is(err, ErrNotFound) {
 			t.Errorf("%v: %v", tc, err)
 		}
 	}
@@ -739,7 +739,7 @@ func TestListSearchAndTotals(t *testing.T) {
 		if p.Limit == 0 {
 			p.Limit = 50
 		}
-		page, err := e.svc.List(e.ctx, e.org.ID, p)
+		page, err := e.svc.List(e.ctx, e.org.ID, Access{}, p)
 		e.must(err)
 		names := map[string]string{a.ID: "a", b.ID: "b", c.ID: "c", d.ID: "d", deleted.ID: "x"}
 		var got string
@@ -819,7 +819,7 @@ func TestListSearchAndTotals(t *testing.T) {
 		t.Fatal(got)
 	}
 	// Another organization sees nothing.
-	other, err := e.svc.List(e.ctx, e.other.ID, ListParams{Limit: 50})
+	other, err := e.svc.List(e.ctx, e.other.ID, Access{}, ListParams{Limit: 50})
 	e.must(err)
 	if len(other.Items) != 0 || other.Totals.Count != 0 {
 		t.Fatalf("%+v", other)
@@ -836,7 +836,7 @@ func TestCSV(t *testing.T) {
 	_, err := e.svc.DeleteTime(e.ctx, e.org.ID, deleted.ID, e.actor, 1)
 	e.must(err)
 	var buf bytes.Buffer
-	e.must(e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Filter{}))
+	e.must(e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Access{}, Filter{}))
 	raw := buf.String()
 	if !strings.HasPrefix(raw, "\ufeffkind,entry_id,work_date,user,customer,project,work_type,duration_minutes,distance_meters,distance_km,origin,destination,return_trip,description,billable,billable_override,state,processed_at,created_at,updated_at,source\r\n") {
 		t.Fatalf("%q", raw)
@@ -875,11 +875,11 @@ func TestCSVTooLarge(t *testing.T) {
 	        SELECT 'row-' || i, ?, ?, ?, ?, '2027-01-15', 1, 'd', 'd', 1, ?, ?, 'ui', ?, ?, 'ui' FROM n`,
 		MaxExportRows+1, e.org.ID, e.alice, e.web.ID, e.dev.ID, stampNow, e.alice, stampNow, e.alice)
 	var buf bytes.Buffer
-	if err := e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Filter{}); !errors.Is(err, ErrExportTooLarge) || buf.Len() != 0 {
+	if err := e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Access{}, Filter{}); !errors.Is(err, ErrExportTooLarge) || buf.Len() != 0 {
 		t.Fatalf("%v, %d bytes", err, buf.Len())
 	}
 	e.exec("DELETE FROM time_entries WHERE id = 'row-1'")
-	e.must(e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Filter{}))
+	e.must(e.svc.WriteCSV(e.ctx, &buf, e.org.ID, Access{}, Filter{}))
 	if got := strings.Count(buf.String(), "\r\n"); got != MaxExportRows+1 {
 		t.Fatalf("%d lines", got)
 	}

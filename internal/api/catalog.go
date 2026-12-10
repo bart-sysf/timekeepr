@@ -7,10 +7,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/bart-sysf/timekeepr/internal/audit"
 	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/ids"
 	"github.com/bart-sysf/timekeepr/internal/organization"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 // catalogError maps a catalog service error to its response.
@@ -49,7 +49,8 @@ func (h *handlers) writable(w http.ResponseWriter, r *http.Request) (organizatio
 	if !organization.RequireWritable(w, org) {
 		return org, catalog.Actor{}, false
 	}
-	return org, catalog.Actor{UserID: principal(r).UserID, Source: audit.SourceUI}, true
+	p := principal(r)
+	return org, catalog.Actor{UserID: p.UserID, Source: p.Source(), TokenID: p.TokenID, ReadAll: p.Preset == tokens.PresetReports}, true
 }
 
 // needVersion answers 422 version/required when the body carried no version.

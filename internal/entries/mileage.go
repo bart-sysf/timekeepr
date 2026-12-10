@@ -113,9 +113,9 @@ func readMileage(ctx context.Context, q *dbq.Queries, orgID, id string) (Mileage
 }
 
 // GetMileage returns a mileage entry that is not deleted.
-func (s *Service) GetMileage(ctx context.Context, orgID, id string) (MileageEntry, error) {
+func (s *Service) GetMileage(ctx context.Context, orgID, id string, acc Access) (MileageEntry, error) {
 	out, err := readMileage(ctx, s.DB.Queries(), orgID, id)
-	if err == nil && out.Deleted {
+	if err == nil && (out.Deleted || !acc.allows(out.User.ID)) {
 		return MileageEntry{}, ErrNotFound
 	}
 	return out, err
@@ -242,6 +242,9 @@ func insertMileage(ctx context.Context, q *dbq.Queries, now time.Time, orgID str
 // CreateMileage registers mileage. With idem, a repeated request returns the
 // stored response and the entry is zero.
 func (s *Service) CreateMileage(ctx context.Context, orgID string, a catalog.Actor, f MileageCreate, idem *Idempotency) (MileageEntry, *Stored, error) {
+	if err := ownUser(a, f.UserID); err != nil {
+		return MileageEntry{}, nil, err // before a stored response can be replayed
+	}
 	now := s.now()
 	return create(ctx, s, idem, now, func(q *dbq.Queries) (MileageEntry, error) {
 		m, err := newMileage(ctx, q, orgID, a, f)
@@ -264,6 +267,12 @@ func (s *Service) UpdateMileage(ctx context.Context, orgID, id string, a catalog
 		}
 		if cur.DeletedAt.Valid {
 			return ErrNotFound
+		}
+		if err := ownEntry(a, cur.UserID); err != nil {
+			return err
+		}
+		if err := ownUser(a, f.UserID); err != nil {
+			return err
 		}
 		if err := checkWrite(cur.Version, version, cur.ProcessedAt); err != nil {
 			return err
@@ -343,6 +352,9 @@ func (s *Service) RestoreMileage(ctx context.Context, orgID, id string, a catalo
 }
 
 func (s *Service) setMileageDeleted(ctx context.Context, orgID, id string, a catalog.Actor, version int64, deleted bool) (MileageEntry, error) {
+	if a.TokenID != "" {
+		return MileageEntry{}, ErrForbidden
+	}
 	now := s.now()
 	var out MileageEntry
 	err := s.DB.Tx(ctx, func(q *dbq.Queries) error {

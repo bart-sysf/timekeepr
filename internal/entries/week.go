@@ -143,7 +143,11 @@ func validWeekStart(start string) bool {
 
 // Week returns userID's week starting at start ("" = this week in org.Timezone).
 // Rows and totals cover the entries the entry list shows for those dates.
-func (s *Service) Week(ctx context.Context, org Org, userID, start string) (Week, error) {
+func (s *Service) Week(ctx context.Context, org Org, acc Access, userID, start string) (Week, error) {
+	userID, err := acc.user(userID)
+	if err != nil {
+		return Week{}, err
+	}
 	today := s.Today(org.Timezone)
 	if start == "" {
 		start, _ = WeekStart(today)

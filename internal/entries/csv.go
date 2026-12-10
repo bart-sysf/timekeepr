@@ -56,7 +56,11 @@ func csvRecord(r dbq.ListEntriesRow) []string {
 // order mark. Nothing is written when it returns an error from reading, such as
 // ErrExportTooLarge. The rows are read before the first write, so a slow client
 // holds no database connection.
-func (s *Service) WriteCSV(ctx context.Context, w io.Writer, orgID string, f Filter) error {
+func (s *Service) WriteCSV(ctx context.Context, w io.Writer, orgID string, acc Access, f Filter) error {
+	var err error
+	if f.UserID, err = acc.user(f.UserID); err != nil {
+		return err
+	}
 	totals, err := s.totals(ctx, orgID, f)
 	if err != nil {
 		return err

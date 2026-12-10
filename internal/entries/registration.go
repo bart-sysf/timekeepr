@@ -17,6 +17,17 @@ type Registration struct {
 // Register validates both parts and creates both entries in one transaction.
 // Field errors carry the part, such as mileage.purpose.
 func (s *Service) Register(ctx context.Context, org Org, a catalog.Actor, tf *TimeFields, mf *MileageCreate, idem *Idempotency) (Registration, *Stored, error) {
+	// Before a stored response can be replayed.
+	if tf != nil {
+		if err := ownUser(a, tf.UserID); err != nil {
+			return Registration{}, nil, err
+		}
+	}
+	if mf != nil {
+		if err := ownUser(a, mf.UserID); err != nil {
+			return Registration{}, nil, err
+		}
+	}
 	now := s.now()
 	return create(ctx, s, idem, now, func(q *dbq.Queries) (Registration, error) {
 		var out Registration

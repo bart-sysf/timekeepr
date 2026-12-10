@@ -28,17 +28,25 @@ type HistoryItem struct {
 
 // History returns the changes of an entry, oldest first. It works for deleted
 // entries.
-func (s *Service) History(ctx context.Context, orgID, kind, id string) ([]HistoryItem, error) {
+func (s *Service) History(ctx context.Context, orgID, kind, id string, acc Access) ([]HistoryItem, error) {
 	q := s.DB.Queries()
 	resource := resourceTime
 	var err error
+	var owner string
 	switch kind {
 	case KindTime:
-		_, err = getTime(ctx, q, orgID, id)
+		var row dbq.GetTimeEntryRow
+		row, err = getTime(ctx, q, orgID, id)
+		owner = row.UserID
 	case KindMileage:
 		resource = resourceMileage
-		_, err = getMileage(ctx, q, orgID, id)
+		var row dbq.GetMileageEntryRow
+		row, err = getMileage(ctx, q, orgID, id)
+		owner = row.UserID
 	default:
+		err = ErrNotFound
+	}
+	if err == nil && !acc.allows(owner) {
 		err = ErrNotFound
 	}
 	if err != nil {
