@@ -95,6 +95,7 @@ const billing = ref<Billing | null>(null)
 const billingFailed = ref(false)
 const list = ref<EntryList | null>(null)
 const listFailed = ref(false)
+const listLoading = ref(false)
 const failed = computed(() => optionsFailed.value || billingFailed.value || listFailed.value)
 
 async function loadOptions() {
@@ -134,10 +135,13 @@ async function loadList() {
   const orgId = org.value?.id
   const request = ++latestList
   listFailed.value = false
+  listLoading.value = false
   if (!orgId || badRange.value) return
+  listLoading.value = true
   const { offset } = filters.value
   const result = await listEntries(orgId, { ...billingApiQuery(filters.value), sort: 'date_asc', limit: PAGE_SIZE, offset })
   if (request !== latestList) return
+  listLoading.value = false
   if (!result.ok) {
     list.value = null
     listFailed.value = true
@@ -219,11 +223,13 @@ async function clearFromBar() {
 const confirming = ref(false)
 const busy = ref(false)
 const stale = ref<[StaleReason, number][] | null>(null)
+const confirmFailed = ref(false)
 const keys = idempotencyKeys()
 const action = computed(() => (filters.value.state === 'processed' ? 'reopen' : 'process'))
 
 function ask() {
   stale.value = null
+  confirmFailed.value = false
   confirming.value = true
 }
 
@@ -233,6 +239,7 @@ async function confirm() {
   const kind = action.value
   const items = selectedItems(selection.value)
   busy.value = true
+  confirmFailed.value = false
   const send = kind === 'process' ? processItems : reopenItems
   const result = await send(orgId, items, keys.keyFor({ items }))
   busy.value = false
@@ -254,6 +261,7 @@ async function confirm() {
     clearSelection()
     await focusHeading()
   } else {
+    confirmFailed.value = true
     showToast({ message: t('errors.generic') })
   }
 }
@@ -473,6 +481,12 @@ const rangeText = computed(() => {
           >
             {{ t('billing.selectPage') }}
           </button>
+          <p
+            v-if="listLoading"
+            class="muted billing-loading"
+          >
+            {{ t('catalog.loading') }}
+          </p>
           <BillingTable
             :entries="list.items"
             :selection="selection"
@@ -527,6 +541,7 @@ const rangeText = computed(() => {
       :meters="totals.meters"
       :busy="busy"
       :stale="stale"
+      :alert="confirmFailed ? t('errors.generic') : ''"
       @close="confirming = false"
       @confirm="confirm"
       @reload="reloadStale"

@@ -1791,7 +1791,8 @@ table.entries-table .actions-cell {
 }
 
 .billing-banner,
-.billing-too-large {
+.billing-too-large,
+.billing-loading {
   margin: 0.75rem 0.75rem 0;
 }
 .billing-banner {
@@ -1841,6 +1842,10 @@ table.billing-table tr.selected {
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
   border-radius: 0.25rem;
+}
+/* A message may not cover the actions. */
+body:has(.billing-bar) .toast-region {
+  inset-block-end: calc(var(--billing-bar-height, 8rem) + 0.5rem);
 }
 .billing-bar-count {
   font-weight: 650;

@@ -5,6 +5,7 @@ import { useModalDialog } from '@/composables/useModalDialog'
 import type { StaleReason } from '@/lib/billing'
 import { formatKilometers } from '@/lib/distance'
 import { formatDuration } from '@/lib/duration'
+import FormAlert from './FormAlert.vue'
 
 const props = defineProps<{
   open: boolean
@@ -15,6 +16,8 @@ const props = defineProps<{
   busy: boolean
   /** Set after the server refused the selection as stale. */
   stale: [StaleReason, number][] | null
+  /** Why the last confirm failed. A toast alone is inert behind a modal dialog. */
+  alert: string
 }>()
 const emit = defineEmits<{ close: []; confirm: []; reload: [] }>()
 const { t, n, locale } = useI18n()
@@ -100,6 +103,7 @@ watch(
       <p class="muted">
         {{ t(action === 'process' ? 'billing.confirmProcessBody' : 'billing.confirmReopenBody') }}
       </p>
+      <FormAlert :message="alert" />
       <div class="dialog-actions">
         <button
           type="button"

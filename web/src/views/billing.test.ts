@@ -111,7 +111,7 @@ async function open(path = '/o/example/billing', over: Partial<Server> = {}) {
     [`${orgBase}/work-types`]: list([development]),
   }
   const base = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
-  const answer = (value: unknown) => (value && typeof value === 'object' && 'response' in value ? value : ok(value))
+  const answer = (value: unknown) => (value instanceof Promise || (value && typeof value === 'object' && 'response' in value) ? value : ok(value))
   get.mockImplementation(async (p: string, init?: { params?: { query?: Query } }) => {
     const query = init?.params?.query ?? {}
     if (p === `${orgBase}/billing`) return answer(server.billing(query))
@@ -328,6 +328,15 @@ describe('billing page', () => {
     expect(checks(wrapper).some((box) => box.element.checked)).toBe(false)
   })
 
+  it('says that the next page is loading, and keeps the current one', async () => {
+    const entries = (query: Query) => (query.offset === 50 ? new Promise(() => {}) : page(rows, 54, 50))
+    const { wrapper } = await open('/o/example/billing', { entries: (query) => entries(query) })
+    expect(wrapper.get('main').text()).not.toContain('Loading')
+    await click(wrapper, 'next')
+    expect(wrapper.get('main').text()).toContain('Loading')
+    expect(checks(wrapper)).toHaveLength(8)
+  })
+
   it('refuses the 1001st row', async () => {
     const many = Array.from({ length: 1001 }, (_, n) => entry(n + 1, 2, webshop, acme, { minutes: 1 }))
     const { wrapper } = await open('/o/example/billing', { entries: () => page(many) })
@@ -375,6 +384,11 @@ describe('billing page', () => {
     await click(wrapper, 'billing-confirm')
     expect(toast(wrapper)).toBe('Something went wrong. Try again.')
     expect(dialog(wrapper).element.open).toBe(true)
+    // The toast is inert behind a modal dialog, so the dialog says it too.
+    expect(dialog(wrapper).get('[role="alert"]').text()).toBe('Something went wrong. Try again.')
+    await click(wrapper, 'billing-cancel')
+    await click(wrapper, 'billing-process')
+    expect(dialog(wrapper).find('[role="alert"]').exists()).toBe(false)
     await click(wrapper, 'billing-confirm')
     const keys = posts('process').map((init) => init.headers['Idempotency-Key'])
     expect(keys[0]).toBe(keys[1])
