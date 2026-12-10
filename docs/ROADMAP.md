@@ -15,7 +15,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M4 | Week view | Spreadsheet-speed week grid on desktop and a day view on mobile | Done |
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Done |
 | M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Done |
-| M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | In progress (M7a done) |
+| M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Done |
 | M8 | Hardening and release | Definition of done met; ready for the first public release | Planned |
 
 ### M0 — Foundations
