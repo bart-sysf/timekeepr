@@ -210,9 +210,9 @@ Reports use inclusive work-date ranges and filter by user, customer, project, wo
 | Annual hours target | Optional target per member and calendar year: actual business minutes, target, progress and remaining hours |
 | Mileage trip log | Every business trip for a user and period (normally a calendar year): date, origin, destination, purpose, distance, project and customer, billable and processing state, with per-month and period totals |
 
-Totals are computed on the server from integers. Total business equals billable plus non-billable; billable equals processed plus unprocessed. The annual target is disabled until set; no jurisdiction's threshold is hardcoded and nothing implies compliance. The mileage trip log is a complete record of registered business mileage, regardless of billing; it contains no rates or deduction amounts. Reports are quantitative, not financial or tax advice.
+Totals are computed on the server from integers. Total business equals billable plus non-billable; billable equals processed plus unprocessed. The annual target is disabled until set; no jurisdiction's threshold is hardcoded and nothing implies compliance. The mileage trip log is a complete record of registered business mileage, regardless of billing; it contains no rates or deduction amounts. Reports are quantitative, not financial or tax advice. Utilization is billable minutes × 10000 ÷ total minutes in basis points, rounded half up in integer arithmetic. The trip log covers one member or, without a member filter, all members.
 
-CSV exports include detailed records and the applicable grouped summaries. UTF-8, stable machine-readable headers, ISO dates, minutes and meters (or clearly labeled exact decimal kilometers) and documented comma-delimited escaping. Rows include the entry kind and processing state; mileage has no work type. User-controlled text is protected against spreadsheet formula injection. Exports match the filtered view across all pages. Test them in common spreadsheet applications. Locale formatting belongs in the UI, not the export format.
+CSV exports include detailed records and the applicable grouped summaries. UTF-8, stable machine-readable headers, ISO dates, minutes and meters (or clearly labeled exact decimal kilometers) and documented comma-delimited escaping. Detail rows of the entry export include the entry kind and processing state, and mileage has no work type; the grouped and trip-log exports mark detail and total rows with `row_type`. The grouped export has `group` and `total` rows, the trip-log export `trip`, `month_total` and `period_total` rows. User-controlled text is protected against spreadsheet formula injection. Exports match the filtered view across all pages. Test them in common spreadsheet applications. Locale formatting belongs in the UI, not the export format.
 
 ## 6. Technical architecture
 
@@ -331,9 +331,9 @@ Base `/api/v1`; `{org}` means `/organizations/{orgId}`.
 | `{org}/entries/{kind}/{id}/history` | Entry audit history |
 | `{org}/week` | One user's week: rows, cells with entries, totals and last week's rows |
 | `{org}/billing`, `{org}/billing/selection`, `{org}/billing/process`, `{org}/billing/reopen` | Outstanding and processed work; process and reopen by explicit IDs and versions |
-| `{org}/reports/...` | Summary, grouped reports and mileage trip log. Summary and outstanding work are also available over REST (`{org}/reports/summary`, `{org}/reports/outstanding`). |
+| `{org}/reports/...` | Summary, grouped reports and mileage trip log. Summary, outstanding work, grouped totals and the trip log are available over REST (`{org}/reports/summary`, `{org}/reports/outstanding`, `{org}/reports/breakdown`, `{org}/reports/trip-log`). |
 | `{org}/annual-hours-targets` | Get, set and remove targets per member and year |
-| `{org}/exports/...` | Filtered CSV |
+| `{org}/exports/...` | Filtered CSV (`{org}/exports/entries.csv`, `{org}/exports/breakdown.csv`, `{org}/exports/trip-log.csv`) |
 | `{org}/api-tokens` | Session-only: list, create and revoke own tokens |
 | `/healthz`, `/readyz` | Minimal liveness and readiness, outside the API base |
 
