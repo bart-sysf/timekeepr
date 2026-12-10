@@ -125,14 +125,15 @@ interface Setup {
   path?: string
   entries?: (query: Record<string, unknown>) => unknown
   orgs?: (typeof example)[]
+  people?: typeof members
   extra?: Record<string, unknown>
 }
 
-async function open({ path = '/o/example/entries', entries = () => page([]), orgs = [example], extra = {} }: Setup = {}) {
+async function open({ path = '/o/example/entries', entries = () => page([]), orgs = [example], people = members, extra = {} }: Setup = {}) {
   backend({ me: alice, orgs })
   const list = <T,>(items: T[]) => ({ items, next_offset: null })
   const routes: Record<string, unknown> = {
-    [`${orgBase}/members`]: { items: members },
+    [`${orgBase}/members`]: { items: people },
     [`${orgBase}/customers`]: list(customers),
     [`${orgBase}/projects`]: list(projects),
     [`${orgBase}/work-types`]: list(workTypes),
@@ -357,7 +358,7 @@ describe('entry list', () => {
 
   it('keeps filters, sort and page in the URL and sends them to the API', async () => {
     const { wrapper, router } = await open({ path: '/o/example/entries?kind=time&offset=50', entries: () => page([timeEntry()], 120, 100) })
-    expect(get).toHaveBeenCalledWith(`${orgBase}/entries`, { params: { query: { kind: 'time', offset: '50' } } })
+    expect(get).toHaveBeenCalledWith(`${orgBase}/entries`, { params: { query: { kind: 'time', offset: '50', limit: 50 } } })
     await wrapper.get('[data-testid="next"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ kind: 'time', offset: '100' })
@@ -598,5 +599,80 @@ describe('history', () => {
       'Billable choice: Default → Not billable',
       'Billable: Billable → Not billable',
     ])
+  })
+})
+
+describe('errors and states', () => {
+  const rejected = (field: string, code: string) => ({ error: { error: { code: 'validation_failed', fields: [{ field, code }] } }, response: { status: 422 } })
+
+  it('raises an alert for a field the form does not show', async () => {
+    const { wrapper } = await open()
+    await field(panel(wrapper), 'entry-duration').setValue('1')
+    post.mockResolvedValue(rejected('user_id', 'unavailable'))
+    await submit(panel(wrapper))
+    expect(panel(wrapper).get('[data-testid="form-alert"]').text()).toContain("This value isn't valid.")
+  })
+
+  it('shows Person in the form, the table and the filters with two active members', async () => {
+    const carol = { id: uuid(401), username: 'carol', display_name: 'Carol Example', disabled: false }
+    const { wrapper } = await open({ people: [...members, carol], entries: () => page([timeEntry()]) })
+    const select = field<HTMLSelectElement>(panel(wrapper), 'entry-person')
+    expect(select.element.value).toBe(alice.id)
+    expect(select.findAll('option').map((o) => o.text())).toEqual(['Alice Example', 'Carol Example'])
+    expect(wrapper.get('[data-testid="entries-table"] thead').text()).toContain('Person')
+    expect(wrapper.get('[data-testid="filter-person"]').text()).toContain('Bob Example (disabled)')
+    await field(panel(wrapper), 'entry-duration').setValue('1')
+    post.mockResolvedValue(rejected('user_id', 'unavailable'))
+    await submit(panel(wrapper))
+    expect(panel(wrapper).text()).toContain("This choice isn't available.")
+    expect(panel(wrapper).find('[data-testid="form-alert"]').exists()).toBe(false)
+  })
+
+  it('drops an old load error when the date range becomes impossible', async () => {
+    const { wrapper, router } = await open()
+    const base = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
+    get.mockImplementation(async (p: string, i?: unknown) => (p === `${orgBase}/entries` ? { error: {}, response: { status: 500 } } : base(p, i)))
+    await router.push('/o/example/entries?kind=time')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="list-error"]').exists()).toBe(true)
+    await router.push('/o/example/entries?date_from=2027-02-01&date_to=2027-01-01')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="list-error"]').exists()).toBe(false)
+  })
+
+  it('says so when Undo fails', async () => {
+    const { wrapper } = await open({ entries: () => page([timeEntry()]) })
+    del.mockResolvedValue(ok(timeEntry({ deleted: true, version: 4 })))
+    await act(wrapper, 'remove')
+    await wrapper.findAll('dialog').find((d) => d.find('[data-testid="delete-facts"]').exists())?.get('form').trigger('submit')
+    await flushPromises()
+    post.mockResolvedValue({ error: {}, response: { status: 500 } })
+    await wrapper.get('[data-testid="toast-action"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="toast"]').text()).toBe('Something went wrong. Try again.')
+  })
+})
+
+describe('on a phone', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const narrow = () => vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+
+  it('keeps the panel behind "New entry" until asked, and Duplicate opens it', async () => {
+    narrow()
+    const { wrapper } = await open({ entries: () => page([timeEntry()]) })
+    expect(wrapper.find('[data-testid="entry-project"]').exists()).toBe(false)
+    await act(wrapper, 'duplicate')
+    expect(field(panel(wrapper), 'entry-description').element.value).toBe('Pipeline work')
+  })
+
+  it('opens on "New entry" and stays open after a save', async () => {
+    narrow()
+    const { wrapper } = await open()
+    await wrapper.get('[data-testid="new-entry"]').trigger('click')
+    await field(panel(wrapper), 'entry-duration').setValue('1')
+    post.mockResolvedValue(created())
+    await submit(panel(wrapper))
+    expect(wrapper.find('[data-testid="new-entry"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entry-duration"]').exists()).toBe(true)
   })
 })

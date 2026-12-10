@@ -5,7 +5,7 @@ import type { RulesCache } from '@/composables/useWorkTypeRules'
 import { formatDuration } from '@/lib/duration'
 import { resolvePreview, type Entry, type EntryKind, type TimeEntry } from '@/lib/entries'
 import { applyReturnTrip, applyRoute, syncNextDay, type EntryForm, type EntryMode, type SlotErrors } from '@/lib/entryForm'
-import { personOptions, projectGroups, workTypeOptions, type EntryOptions } from '@/lib/entryOptions'
+import { personOptions, projectGroups, showsPerson, workTypeOptions, type EntryOptions } from '@/lib/entryOptions'
 import type { Organization } from '@/lib/session'
 import { startEndMinutes } from '@/lib/timing'
 import DurationInput from './DurationInput.vue'
@@ -30,7 +30,7 @@ const hasMileage = computed(() => props.mode !== 'time')
 const editing = computed(() => props.current !== undefined)
 
 const people = computed(() => personOptions(props.options.members, props.current?.user.id, t))
-const showPerson = computed(() => props.options.members.filter((m) => !m.disabled).length > 1)
+const showPerson = computed(() => showsPerson(props.options.members))
 const groups = computed(() => projectGroups(props.options.projects, props.current, t))
 const workTypes = computed(() => workTypeOptions(props.options.workTypes, props.current, t))
 const routes = computed(() => props.options.routes.filter((r) => !r.archived))

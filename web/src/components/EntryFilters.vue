@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWide } from '@/composables/useWide'
 import { activeFilters, isEntryDate, MAX_SEARCH_RUNES, type EntryFilters } from '@/lib/entries'
-import { memberLabel, refLabel, type EntryOptions } from '@/lib/entryOptions'
+import { memberLabel, refLabel, showsPerson, type EntryOptions } from '@/lib/entryOptions'
 
 const props = defineProps<{ filters: EntryFilters; options: EntryOptions }>()
 const emit = defineEmits<{ change: [patch: Partial<EntryFilters>, replace?: boolean]; clear: [] }>()
@@ -12,7 +12,7 @@ const uid = useId()
 const wide = useWide()
 const expanded = ref(false)
 const count = computed(() => activeFilters(props.filters))
-const showPerson = computed(() => props.options.members.filter((m) => !m.disabled).length > 1)
+const showPerson = computed(() => showsPerson(props.options.members))
 const byName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => a.name.localeCompare(b.name))
 
 // The text and date inputs keep their own value, so a half-typed date or search

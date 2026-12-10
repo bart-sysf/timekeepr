@@ -32,7 +32,7 @@ import {
   type EntryFilters,
   type EntryList,
 } from '@/lib/entries'
-import type { EntryOptions } from '@/lib/entryOptions'
+import { showsPerson, type EntryOptions } from '@/lib/entryOptions'
 import { formatDate } from '@/lib/formatDate'
 import { showToast } from '@/lib/toast'
 import NotFoundView from './NotFoundView.vue'
@@ -50,7 +50,7 @@ const listFailed = ref(false)
 
 const filters = computed(() => filtersFromQuery(route.query))
 const badRange = computed(() => filters.value.date_from !== '' && filters.value.date_to !== '' && filters.value.date_from > filters.value.date_to)
-const showPerson = computed(() => (options.value?.members.filter((m) => !m.disabled).length ?? 0) > 1)
+const showPerson = computed(() => showsPerson(options.value?.members ?? []))
 
 async function loadOptions() {
   const orgId = org.value?.id
@@ -77,12 +77,12 @@ let latest = 0
 async function loadList() {
   const orgId = org.value?.id
   const request = ++latest
+  listFailed.value = false
   if (!orgId || badRange.value) {
     list.value = null
     return
   }
-  listFailed.value = false
-  const result = await listEntries(orgId, filtersToQuery(filters.value))
+  const result = await listEntries(orgId, { ...filtersToQuery(filters.value), limit: PAGE_SIZE })
   if (request !== latest) return
   if (!result.ok) {
     list.value = null

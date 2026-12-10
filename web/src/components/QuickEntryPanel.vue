@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
+import { useSlotErrors } from '@/composables/useSlotErrors'
 import { useWide } from '@/composables/useWide'
 import type { RulesCache } from '@/composables/useWorkTypeRules'
 import { createMileage, createTime, idempotencyKeys, register, type Entry } from '@/lib/entries'
-import { emptyForm, formFromEntry, localErrors, mileageBody, slotFor, timeBody, todayIn, type EntryForm, type EntryMode, type SlotErrors } from '@/lib/entryForm'
-import type { EntryOptions } from '@/lib/entryOptions'
+import { emptyForm, formFromEntry, localErrors, mileageBody, timeBody, todayIn, type EntryForm, type EntryMode, type SlotErrors } from '@/lib/entryForm'
+import { showsPerson, type EntryOptions } from '@/lib/entryOptions'
 import { readLastEntry, writeLastEntry } from '@/lib/lastEntry'
 import { session, type Organization } from '@/lib/session'
 import { showToast } from '@/lib/toast'
@@ -51,21 +52,11 @@ watch([mode, () => form.value.description], () => {
   if (mode.value === 'both' && !form.value.purposeTouched) form.value.purpose = form.value.description
 })
 
-const server = computed(() => {
-  const errors: SlotErrors = {}
-  let unplaced = false
-  for (const [field, code] of Object.entries(state.fields.value)) {
-    const slot = slotFor(field, code, mode.value, form.value.timing)
-    if (slot) errors[slot] = state.fieldError(field)
-    else unplaced = true
-  }
-  return { errors, unplaced }
-})
-const errors = computed<SlotErrors>(() => ({
-  ...server.value.errors,
-  ...Object.fromEntries(Object.entries(local.value).map(([slot, key]) => [slot, t(key)])),
-}))
-const alert = computed(() => state.alertMessage.value || (server.value.unplaced ? t('errors.invalid') : ''))
+const { errors, alert } = useSlotErrors(
+  state,
+  () => local.value,
+  () => ({ kind: mode.value, timing: form.value.timing, showPerson: showsPerson(props.options.members) }),
+)
 
 async function focusFirst(selector: string) {
   await nextTick()

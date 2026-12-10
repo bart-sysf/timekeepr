@@ -29,6 +29,9 @@ export function memberLabel(member: Member, t: Translate): string {
   return member.disabled ? t('entries.disabledOption', { name: member.display_name }) : member.display_name
 }
 
+/** Person is only a question with more than one member who can still work. */
+export const showsPerson = (members: Member[]): boolean => members.filter((m) => !m.disabled).length > 1
+
 export function personOptions(members: Member[], currentId: string | undefined, t: Translate): Option[] {
   return members.filter((m) => !m.disabled || m.id === currentId).map((m) => ({ id: m.id, label: memberLabel(m, t) }))
 }

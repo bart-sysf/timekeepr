@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
+import { useSlotErrors } from '@/composables/useSlotErrors'
 import type { RulesCache } from '@/composables/useWorkTypeRules'
 import { getEntry, updateEntry, type Entry } from '@/lib/entries'
-import { emptyForm, formFromEntry, localErrors, patchBody, slotFor, type EntryForm, type SlotErrors } from '@/lib/entryForm'
-import type { EntryOptions } from '@/lib/entryOptions'
+import { emptyForm, formFromEntry, localErrors, patchBody, type EntryForm, type SlotErrors } from '@/lib/entryForm'
+import { showsPerson, type EntryOptions } from '@/lib/entryOptions'
 import type { Organization } from '@/lib/session'
 import EntryFields from './EntryFields.vue'
 import RecordDialog from './RecordDialog.vue'
@@ -28,20 +29,11 @@ function load(entry: Entry) {
 }
 watch(() => props.entry, (entry) => entry && load(entry), { immediate: true })
 
-const server = computed(() => {
-  const errors: SlotErrors = {}
-  let unplaced = false
-  for (const [field, code] of Object.entries(state.fields.value)) {
-    const slot = slotFor(field, code, current.value?.kind ?? 'time', form.value.timing)
-    if (slot) errors[slot] = state.fieldError(field)
-    else unplaced = true
-  }
-  return { errors, unplaced }
-})
-const errors = computed<SlotErrors>(() => ({
-  ...server.value.errors,
-  ...Object.fromEntries(Object.entries(local.value).map(([slot, key]) => [slot, t(key)])),
-}))
+const { errors, alert } = useSlotErrors(
+  state,
+  () => local.value,
+  () => ({ kind: current.value?.kind ?? 'time', timing: form.value.timing, showPerson: showsPerson(props.options.members) }),
+)
 
 async function submit() {
   const entry = current.value
@@ -81,7 +73,7 @@ async function reload() {
     :open="entry !== null"
     :title="current?.kind === 'mileage' ? t('entries.editMileage') : t('entries.editTime')"
     :busy="state.busy.value"
-    :alert="state.alertMessage.value || (server.unplaced ? t('errors.invalid') : '')"
+    :alert="alert"
     :conflict="state.alertKind.value === 'conflict'"
     @close="emit('close')"
     @submit="submit"
