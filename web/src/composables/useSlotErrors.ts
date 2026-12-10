@@ -1,7 +1,14 @@
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { useFormState } from '@/composables/useFormState'
 import { slotFor, type EntryForm, type EntryMode, type SlotErrors } from '@/lib/entryForm'
+
+/** After a refused save: the first marked control, else the alert, so the problem is in view. */
+export async function focusProblem(scope: Element | null | undefined) {
+  await nextTick()
+  const target = scope?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? scope?.querySelector<HTMLElement>('[data-testid="form-alert"]')
+  target?.focus()
+}
 
 /**
  * Places the entry form's errors under their controls. A server error without a
@@ -28,6 +35,10 @@ export function useSlotErrors(
     ...server.value.errors,
     ...Object.fromEntries(Object.entries(local()).map(([slot, key]) => [slot, t(key)])),
   }))
-  const alert = computed(() => state.alertMessage.value || (server.value.unplaced ? t('errors.invalid') : ''))
+  const alert = computed(() => {
+    const missing = Object.keys(local()).length
+    if (missing > 1) return t('form.errorCount', { n: missing }, missing)
+    return state.alertMessage.value || (server.value.unplaced ? t('errors.invalid') : '')
+  })
   return { errors, alert }
 }

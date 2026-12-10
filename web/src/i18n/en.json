@@ -98,6 +98,11 @@
     "readOnlyArchivedOrg": "This organization is archived. You can look, but not change anything.",
     "none": "None"
   },
+  "form": {
+    "optional": "(optional)",
+    "requiredNote": "All fields are required unless marked optional.",
+    "errorCount": "{n} field needs attention. | {n} fields need attention."
+  },
   "errors": {
     "taken": "Another active item already uses this name.",
     "unavailable": "This choice isn't available.",

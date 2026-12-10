@@ -655,6 +655,14 @@ table.records select {
   border-color: var(--color-danger);
   border-width: 2px;
 }
+.optional {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.required-note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
 .field-error {
   font-size: 0.8125rem;
   font-weight: 600;

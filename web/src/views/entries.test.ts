@@ -626,6 +626,91 @@ describe('errors and states', () => {
     expect(panel(wrapper).get('[data-testid="form-alert"]').text()).toContain("This value isn't valid.")
   })
 
+  const invalid = (scope: Omit<DOMWrapper<Element>, 'exists'>) => scope.findAll('[aria-invalid="true"]').map((c) => c.attributes('data-testid'))
+
+  it('reports every missing field at once', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await field(form, 'mode-both').setValue()
+    await field(form, 'entry-project').setValue(WEBSITE)
+    await field(form, 'entry-work-type').setValue('')
+    await submit(form)
+    expect(post).not.toHaveBeenCalled()
+    expect(invalid(form)).toEqual(['entry-work-type', 'entry-duration', 'entry-description', 'entry-origin', 'entry-destination', 'entry-distance', 'entry-purpose'])
+    expect(form.get('[data-testid="form-alert"]').text()).toBe('7 fields need attention.')
+    expect(document.activeElement).toBe(field(form, 'entry-work-type').element)
+  })
+
+  it('focuses the first invalid field after a server error', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await fillTime(form)
+    post.mockResolvedValue(rejected('description', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(field(form, 'entry-description').element)
+    expect(form.find('[data-testid="form-alert"]').exists()).toBe(false)
+    post.mockResolvedValue(rejected('billable_override', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(field(form, 'entry-time-billable').element)
+  })
+
+  it('focuses the alert for an error without a field', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await fillTime(form)
+    post.mockResolvedValue(rejected('user_id', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(form.get('[data-testid="form-alert"]').element)
+  })
+
+  it('marks optional fields', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await field(form, 'mode-both').setValue()
+    await field(form, 'timing-start-end').setValue()
+    expect(form.get('[data-testid="required-note"]').text()).toBe('All fields are required unless marked optional.')
+    expect(form.findAll('label').filter((l) => l.find('.optional').exists()).map((l) => l.text().replace(/\s+/g, ' '))).toEqual([
+      'Ends the next day (optional)',
+      'Billable (time) (optional)',
+      'Route (optional)',
+      'Return trip (optional)',
+      'Billable (mileage) (optional)',
+    ])
+    expect(form.findAll('[aria-required="true"]').map((c) => c.attributes('data-testid'))).toEqual([
+      'entry-date',
+      'entry-project',
+      'entry-work-type',
+      'entry-start',
+      'entry-end',
+      'entry-description',
+      'entry-origin',
+      'entry-destination',
+      'entry-distance',
+      'entry-purpose',
+    ])
+    await field(form, 'timing-duration').setValue()
+    expect(field(form, 'entry-duration').attributes('aria-required')).toBe('true')
+  })
+
+  it('validates the edit dialog in one pass', async () => {
+    const { wrapper } = await open({ entries: () => page([timeEntry()]) })
+    await act(wrapper, 'edit')
+    const dialog = editDialog(wrapper)
+    expect(dialog.find('[data-testid="required-note"]').exists()).toBe(true)
+    await field(dialog, 'entry-duration').setValue('')
+    await field(dialog, 'entry-description').setValue(' ')
+    await submit(dialog)
+    expect(patch).not.toHaveBeenCalled()
+    expect(invalid(dialog)).toEqual(['entry-duration', 'entry-description'])
+    expect(dialog.get('[data-testid="form-alert"]').text()).toBe('2 fields need attention.')
+    expect(document.activeElement).toBe(field(dialog, 'entry-duration').element)
+    await field(dialog, 'entry-duration').setValue('1')
+    await field(dialog, 'entry-description').setValue('New text')
+    patch.mockResolvedValue(rejected('description', 'unavailable'))
+    await submit(dialog)
+    expect(document.activeElement).toBe(field(dialog, 'entry-description').element)
+  })
+
   it('shows Person in the form, the table and the filters with two active members', async () => {
     const carol = { id: uuid(401), username: 'carol', display_name: 'Carol Example', disabled: false }
     const { wrapper } = await open({ people: [...members, carol], entries: () => page([timeEntry()]) })

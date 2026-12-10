@@ -1,10 +1,19 @@
 <script setup lang="ts">
-defineProps<{ id: string; label: string; error?: string; hint?: string }>()
+import { useI18n } from 'vue-i18n'
+
+defineProps<{ id: string; label: string; error?: string; hint?: string; optional?: boolean }>()
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="field">
-    <label :for="id">{{ label }}</label>
+    <label :for="id">
+      {{ label }}
+      <span
+        v-if="optional"
+        class="optional"
+      >{{ t('form.optional') }}</span>
+    </label>
     <slot :described-by="error ? `${id}-error` : hint ? `${id}-hint` : undefined" />
     <p
       v-if="hint && !error"

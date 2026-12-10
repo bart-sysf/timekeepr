@@ -78,6 +78,12 @@ function onReturnTrip() {
 
 <template>
   <div class="entry-fields">
+    <p
+      class="muted required-note"
+      data-testid="required-note"
+    >
+      {{ t('form.requiredNote') }}
+    </p>
     <div class="entry-row">
       <FormField
         :id="id('date')"
@@ -94,6 +100,7 @@ function onReturnTrip() {
             max="2099-12-31"
             :aria-invalid="errors.date ? 'true' : undefined"
             :aria-describedby="describedBy"
+            aria-required="true"
             data-testid="entry-date"
           >
         </template>
@@ -110,6 +117,7 @@ function onReturnTrip() {
             v-model="form.userId"
             :aria-invalid="errors.user ? 'true' : undefined"
             :aria-describedby="describedBy"
+            aria-required="true"
             data-testid="entry-person"
           >
             <option
@@ -138,6 +146,7 @@ function onReturnTrip() {
             v-model="form.projectId"
             :aria-invalid="errors.project ? 'true' : undefined"
             :aria-describedby="describedBy"
+            aria-required="true"
             data-testid="entry-project"
           >
             <option value="">
@@ -171,6 +180,7 @@ function onReturnTrip() {
             v-model="form.workTypeId"
             :aria-invalid="errors.workType ? 'true' : undefined"
             :aria-describedby="describedBy"
+            aria-required="true"
             data-testid="entry-work-type"
           >
             <option value="">
@@ -236,6 +246,7 @@ function onReturnTrip() {
                 step="60"
                 :aria-invalid="errors.start || startPreviewError ? 'true' : undefined"
                 :aria-describedby="describedBy"
+                aria-required="true"
                 data-testid="entry-start"
                 @input="syncNextDay(form)"
               >
@@ -256,6 +267,7 @@ function onReturnTrip() {
                 step="60"
                 :aria-invalid="errors.end || endPreviewError ? 'true' : undefined"
                 :aria-describedby="describedBy"
+                aria-required="true"
                 data-testid="entry-end"
                 @input="syncNextDay(form)"
               >
@@ -272,6 +284,7 @@ function onReturnTrip() {
                 @change="form.nextDayTouched = true"
               >
               {{ t('entries.nextDay') }}
+              <span class="optional">{{ t('form.optional') }}</span>
             </label>
             <p
               v-if="errors.nextDay"
@@ -287,11 +300,13 @@ function onReturnTrip() {
           :id="id('time-billable')"
           :label="mode === 'both' ? t('entries.billableTime') : t('entries.billable')"
           :error="errors.timeBillable"
+          optional
         >
           <template #default="{ describedBy }">
             <select
               :id="id('time-billable')"
               v-model="form.timeBillable"
+              :aria-invalid="errors.timeBillable ? 'true' : undefined"
               :aria-describedby="describedBy"
               data-testid="entry-time-billable"
             >
@@ -323,6 +338,7 @@ function onReturnTrip() {
               maxlength="2000"
               :aria-invalid="errors.description ? 'true' : undefined"
               :aria-describedby="describedBy"
+              aria-required="true"
               data-testid="entry-description"
             />
           </template>
@@ -340,6 +356,7 @@ function onReturnTrip() {
           v-if="!editing"
           :id="id('route')"
           :label="t('entries.route')"
+          optional
         >
           <template #default>
             <select
@@ -365,11 +382,13 @@ function onReturnTrip() {
           <label class="check">
             <input
               v-model="form.returnTrip"
+              :aria-invalid="errors.returnTrip ? 'true' : undefined"
               type="checkbox"
               data-testid="entry-return-trip"
               @change="onReturnTrip"
             >
             {{ t('entries.returnTrip') }}
+            <span class="optional">{{ t('form.optional') }}</span>
           </label>
           <p
             v-if="errors.returnTrip"
@@ -393,6 +412,7 @@ function onReturnTrip() {
               autocomplete="off"
               :aria-invalid="errors.origin ? 'true' : undefined"
               :aria-describedby="describedBy"
+              aria-required="true"
               data-testid="entry-origin"
             >
           </template>
@@ -411,6 +431,7 @@ function onReturnTrip() {
               autocomplete="off"
               :aria-invalid="errors.destination ? 'true' : undefined"
               :aria-describedby="describedBy"
+              aria-required="true"
               data-testid="entry-destination"
             >
           </template>
@@ -430,6 +451,7 @@ function onReturnTrip() {
               autocomplete="off"
               :aria-invalid="errors.distance ? 'true' : undefined"
               :aria-describedby="describedBy"
+              aria-required="true"
               data-testid="entry-distance"
             >
           </template>
@@ -451,6 +473,7 @@ function onReturnTrip() {
               autocomplete="off"
               :aria-invalid="errors.purpose ? 'true' : undefined"
               :aria-describedby="describedBy"
+              aria-required="true"
               data-testid="entry-purpose"
               @input="form.purposeTouched = true"
             >
@@ -460,11 +483,13 @@ function onReturnTrip() {
           :id="id('mileage-billable')"
           :label="mode === 'both' ? t('entries.billableMileage') : t('entries.billable')"
           :error="errors.mileageBillable"
+          optional
         >
           <template #default="{ describedBy }">
             <select
               :id="id('mileage-billable')"
               v-model="form.mileageBillable"
+              :aria-invalid="errors.mileageBillable ? 'true' : undefined"
               :aria-describedby="describedBy"
               data-testid="entry-mileage-billable"
             >
