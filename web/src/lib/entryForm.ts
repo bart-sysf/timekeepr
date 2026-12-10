@@ -218,10 +218,12 @@ const DISTANCE_KEYS = { invalid: 'errors.distanceInvalid', precision: 'errors.di
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 const CONTROL = /\p{Cc}/u
+/** Go's strings.TrimSpace, which is not quite String.trim. */
+const OUTER_SPACE = /^\p{White_Space}+|\p{White_Space}+$/gu
 
 /** The server's text rule: trimmed, 1..max code points, no control characters. */
 function textError(value: string, max: number, multiline: boolean): string | undefined {
-  const text = value.trim()
+  const text = value.replace(OUTER_SPACE, '')
   if (!text) return 'errors.required'
   if ([...text].length > max || CONTROL.test(multiline ? text.replaceAll('\n', '') : text)) return 'errors.invalid'
   return undefined

@@ -130,6 +130,13 @@ describe('what the browser refuses before asking the server', () => {
     expect(check('mileage', { origin: 'a\nb', destination: 'a\nb' })).toEqual({ origin: 'errors.invalid', destination: 'errors.invalid' })
   })
 
+  it('trims what the server trims', () => {
+    // U+0085 is space to the server and a byte order mark is not.
+    expect(check('mileage', { purpose: 'Visit\u0085' })).toEqual({})
+    expect(check('time', { description: '\ufeff' })).toEqual({})
+    expect(check('time', { description: '\u00a0\u2003' })).toEqual({ description: 'errors.required' })
+  })
+
   it('refuses other control characters', () => {
     expect(check('both', { description: 'a\tb', origin: 'Office\tBuilding', destination: 'a\u0000b', purpose: 'a\u0085b' })).toEqual({
       description: 'errors.invalid',

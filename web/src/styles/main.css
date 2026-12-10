@@ -909,6 +909,10 @@ table.tokens-table .when {
 .field .check input {
   inline-size: auto;
 }
+.entry-row > .button {
+  margin-block-start: 1.5rem;
+  min-block-size: 2.5rem;
+}
 .entry-actions {
   display: flex;
   justify-content: flex-end;
@@ -1152,6 +1156,10 @@ table.entries-table .actions-cell {
   }
   .entry-row > .field-check {
     padding-block-start: 0;
+  }
+  .entry-row > .button {
+    flex: 1 1 100%;
+    margin-block-start: 0;
   }
   /* Save stays in reach while the open panel is longer than the screen. */
   .entry-actions {

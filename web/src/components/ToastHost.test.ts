@@ -76,21 +76,23 @@ describe('toast host', () => {
     expect(shown(wrapper)).toEqual(['ThreeUndo', 'FourUndo', 'Failed'])
   })
 
-  it.each([
-    ['hovered', 'pointerenter', 'pointerleave'],
-    ['focused', 'focusin', 'focusout'],
-  ])('pauses while %s', async (_, enter, leave) => {
+  it('pauses while hovered or focused', async () => {
     const wrapper = host()
-    showToast({ message: 'Entry deleted', timeoutMs: 10_000 })
-    await pass(wrapper, 4000)
-    await wrapper.get('[data-testid="toast"]').trigger(enter)
-    await pass(wrapper, 20_000)
-    expect(shown(wrapper)).toEqual(['Entry deleted'])
-    await wrapper.get('[data-testid="toast"]').trigger(leave)
-    await pass(wrapper, 5999)
-    expect(shown(wrapper)).toEqual(['Entry deleted'])
-    await pass(wrapper, 1)
-    expect(shown(wrapper)).toEqual([])
+    for (const [enter, leave] of [
+      ['pointerenter', 'pointerleave'],
+      ['focusin', 'focusout'],
+    ] as const) {
+      showToast({ message: 'Entry deleted', timeoutMs: 10_000 })
+      await pass(wrapper, 4000)
+      await wrapper.get('[data-testid="toast"]').trigger(enter)
+      await pass(wrapper, 20_000)
+      expect(shown(wrapper)).toEqual(['Entry deleted'])
+      await wrapper.get('[data-testid="toast"]').trigger(leave)
+      await pass(wrapper, 5999)
+      expect(shown(wrapper)).toEqual(['Entry deleted'])
+      await pass(wrapper, 1)
+      expect(shown(wrapper)).toEqual([])
+    }
   })
 
   it('stays paused until both the pointer and focus have left', async () => {

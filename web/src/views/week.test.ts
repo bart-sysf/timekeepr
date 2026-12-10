@@ -683,6 +683,16 @@ describe('undoing grid deletions', () => {
     expect(restored()).toEqual([])
   })
 
+  it('stacks a cell emptied in its editor', async () => {
+    const { ids } = await openWorld()
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Enter')
+    await fill(editor(), '')
+    await key(editor(), 'Enter')
+    await undo(cell(DEV_ROW, 0))
+    expect(restored()).toEqual([ids[0]])
+  })
+
   it('does not stack list-dialog deletes', async () => {
     await openWorld([time(2, 180), time(2, 120)])
     await click(cell(DEV_ROW, 2))
