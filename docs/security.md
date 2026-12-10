@@ -40,7 +40,7 @@ Bodies are limited to 64 KiB and unknown JSON fields are rejected. There is no s
 
 ## API tokens
 
-Members create their own tokens in the organization's Settings, for tools that use the REST API as them. A token is `tkr_` followed by 32 random bytes in unpadded base64url (47 characters). It is shown once, in the answer to the create request. Only the SHA-256 digest of the whole string is stored, with the first 8 characters as a hint. A token is never logged, audited or returned again.
+Members create their own tokens in the organization's Settings, for tools that use the REST API or the [MCP endpoint](integration.md) as them. A token is `tkr_` followed by 32 random bytes in unpadded base64url (47 characters). It is shown once, in the answer to the create request. Only the SHA-256 digest of the whole string is stored, with the first 8 characters as a hint. A token is never logged, audited or returned again.
 
 A client sends `Authorization: Bearer <token>`. A request that also carries the session cookie is refused with `400`. Login and logout refuse an `Authorization` header with `403`, and `GET /meta` ignores it.
 
@@ -52,12 +52,22 @@ The owner can revoke a token at any time. `user disable` and `user set-password`
 |---|---|---|
 | Read the organization, customers, projects, work types, work type rules and routes | yes | yes |
 | List members | no | yes |
-| Read entries, their history, the week and the export | its owner's | everyone's |
+| Read entries, their history, the week, the export, the summary and outstanding work | its owner's | everyone's |
 | Create and correct entries | its owner's | its owner's |
 
 No token can delete or restore entries, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
 
-Entries and audit events written with a token have the source `api`, and the audit events carry the token's ID. Requests with a token are not rate limited yet; that arrives with the hardening milestone. Use HTTPS, and treat a token like a password.
+Entries and audit events written with a token have the source `api` through REST and `mcp` through MCP, and the audit events carry the token's ID. Requests with a token are not rate limited yet; that arrives with the hardening milestone. Use HTTPS, and treat a token like a password.
+
+## MCP
+
+`/mcp` accepts API tokens only. Each request, `initialize` and `tools/list` included, is checked like a REST token request: the token is not revoked or expired, the account is enabled and the membership is active. Each tool call reads the membership again and applies the token's preset. There is no unauthenticated discovery, and a session cookie never authenticates. A request that carries both a cookie and a token is refused.
+
+The endpoint is stateless. It issues no session ID and keeps nothing between requests.
+
+Before the token is looked at, the `Host` header must name the host of `TIMEKEEPR_EXTERNAL_ORIGIN`, or `localhost`, `127.0.0.1` or `[::1]` when none is set. This replaces the SDK's localhost protection against DNS rebinding and still works behind a proxy on the same host that passes the public name on. The REST cross-origin checks apply as well. Bodies are limited to 64 KiB.
+
+Writes through MCP have the source `mcp` in entries and audit events, with the token's ID. Tool arguments, descriptions and tokens are never logged; the request log holds the method, path, status and duration. A failed token check answers a plain-text `401`, and an unexpected error never returns its cause.
 
 ## Login rate limits
 

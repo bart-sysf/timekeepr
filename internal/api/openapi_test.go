@@ -77,6 +77,7 @@ func TestEveryRouteHasATokenRule(t *testing.T) {
 		"GET" + org + "/entries": ruleEntriesRead, "GET" + org + "/exports/entries.csv": ruleEntriesRead, "GET" + org + "/week": ruleEntriesRead,
 		"GET" + org + "/entries/{kind}/{id}/history": ruleEntriesRead,
 		"POST" + org + "/registrations":              ruleEntriesWrite,
+		"GET" + org + "/reports/summary":             ruleEntriesRead, "GET" + org + "/reports/outstanding": ruleEntriesRead,
 	}
 	for _, kind := range []string{"/customers", "/projects", "/work-types", "/routes"} {
 		want["GET"+org+kind], want["GET"+org+kind+"/{id}"] = ruleAny, ruleAny

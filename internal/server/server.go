@@ -1,5 +1,5 @@
 // Package server wires TimeKeepr's HTTP surface: health probes, the JSON API,
-// the single-page app, security headers, request logging and shutdown.
+// the MCP endpoint, the single-page app, security headers, request logging and shutdown.
 package server
 
 import (
@@ -20,6 +20,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/bart-sysf/timekeepr/internal/api"
+	"github.com/bart-sysf/timekeepr/internal/mcpserver"
 	"github.com/bart-sysf/timekeepr/internal/webassets"
 )
 
@@ -48,6 +49,8 @@ type Deps struct {
 	Logger  *slog.Logger
 	// API holds the services and settings of /api/v1; Version and Logger are filled in here.
 	API api.Deps
+	// MCP holds the services and settings of /mcp; Version and Logger are filled in here.
+	MCP mcpserver.Deps
 }
 
 // Server is the HTTP server.
@@ -68,6 +71,10 @@ func newServer(deps Deps, extra func(chi.Router)) *Server {
 	if deps.API.Logger == nil {
 		deps.API.Logger = deps.Logger
 	}
+	deps.MCP.Version = deps.Version
+	if deps.MCP.Logger == nil {
+		deps.MCP.Logger = deps.Logger
+	}
 	s := &Server{deps: deps}
 	s.ready.Store(true)
 
@@ -78,7 +85,8 @@ func newServer(deps Deps, extra func(chi.Router)) *Server {
 	r.Get("/readyz", s.readyz)
 	r.Head("/readyz", s.readyz)
 	r.Mount("/api/v1", api.Router(deps.API))
-	for _, pattern := range []string{"/api", "/api/*", "/mcp", "/mcp/*"} {
+	r.Handle("/mcp", mcpserver.Handler(deps.MCP))
+	for _, pattern := range []string{"/api", "/api/*", "/mcp/*"} {
 		r.HandleFunc(pattern, api.NotFound)
 	}
 	if extra != nil {

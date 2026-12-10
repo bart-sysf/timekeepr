@@ -112,6 +112,8 @@ func newRouter(deps Deps) (chi.Router, *handlers) {
 			h.route(r, http.MethodGet, "/organizations/{orgId}/entries/{kind}/{id}/history", ruleEntriesRead, h.entryHistory)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/exports/entries.csv", ruleEntriesRead, h.exportEntries)
 			h.route(r, http.MethodPost, "/organizations/{orgId}/registrations", ruleEntriesWrite, h.createRegistration)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/summary", ruleEntriesRead, h.getSummary)
+			h.route(r, http.MethodGet, "/organizations/{orgId}/reports/outstanding", ruleEntriesRead, h.getOutstanding)
 
 			h.route(r, http.MethodPost, "/organizations/{orgId}/time-entries", ruleEntriesWrite, h.createTimeEntry)
 			h.route(r, http.MethodGet, "/organizations/{orgId}/time-entries/{id}", ruleEntriesRead, h.getTimeEntry)

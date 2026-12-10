@@ -26,9 +26,11 @@ func MethodNotAllowed(w http.ResponseWriter, _ *http.Request) {
 	WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed.", nil)
 }
 
+const msgForbidden = "This token's preset does not allow this request."
+
 // forbidden answers a token request its preset does not allow.
 func forbidden(w http.ResponseWriter) {
-	WriteError(w, http.StatusForbidden, "forbidden", "This token's preset does not allow this request.", nil)
+	WriteError(w, http.StatusForbidden, "forbidden", msgForbidden, nil)
 }
 
 // Internal writes the 500 envelope.

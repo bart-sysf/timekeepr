@@ -805,6 +805,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{orgId}/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals of a period
+         * @description Time and mileage of the non-deleted entries in the period, as in the entry list, split into billable, non-billable, processed and unprocessed, with the amounts per project. date_from and date_to are required and cover at most 366 days. An agent token reads its owner's entries only. A missing or malformed parameter, or date_from after date_to, returns 400; a longer period 422.
+         */
+        get: operations["getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{orgId}/reports/outstanding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Billable work not yet processed
+         * @description The billable, unprocessed, non-deleted entries of all dates, with the amounts per project. An agent token reads its owner's entries only. A malformed parameter returns 400.
+         */
+        get: operations["getOutstanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1452,6 +1492,71 @@ export interface components {
                 mileage: components["schemas"]["WeekPreviousMileageRow"][];
             };
         };
+        /** @description processed and unprocessed cover billable time only. */
+        SummaryTotalsTime: {
+            total_minutes: number;
+            billable_minutes: number;
+            non_billable_minutes: number;
+            processed_minutes: number;
+            unprocessed_minutes: number;
+        };
+        /** @description processed and unprocessed cover billable distance only. */
+        SummaryTotalsMileage: {
+            total_meters: number;
+            billable_meters: number;
+            non_billable_meters: number;
+            processed_meters: number;
+            unprocessed_meters: number;
+        };
+        SummaryProject: {
+            project: components["schemas"]["ProjectRef"];
+            /** @description The customer, or null for an internal project. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            time_minutes: number;
+            billable_minutes: number;
+            mileage_meters: number;
+            billable_meters: number;
+        };
+        Summary: {
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+            /**
+             * Format: uuid
+             * @description The member the result covers, or null for every member.
+             */
+            user_id: string | null;
+            time: components["schemas"]["SummaryTotalsTime"];
+            mileage: components["schemas"]["SummaryTotalsMileage"];
+            /** @description Projects with entries, by customer name (internal projects last), then project name. */
+            by_project: components["schemas"]["SummaryProject"][];
+        };
+        OutstandingProject: {
+            project: components["schemas"]["ProjectRef"];
+            /** @description The customer, or null for an internal project. */
+            customer: components["schemas"]["CustomerRef"] | null;
+            time_minutes: number;
+            mileage_meters: number;
+            /** Format: date */
+            oldest_work_date: string;
+        };
+        Outstanding: {
+            /**
+             * Format: uuid
+             * @description The member the result covers, or null for every member.
+             */
+            user_id: string | null;
+            time_minutes: number;
+            mileage_meters: number;
+            /**
+             * Format: date
+             * @description The oldest outstanding work date, or null when there is none.
+             */
+            oldest_work_date: string | null;
+            /** @description Projects with entries, by customer name (internal projects last), then project name. */
+            by_project: components["schemas"]["OutstandingProject"][];
+        };
     };
     responses: {
         /** @description Authentication is required (code unauthenticated). */
@@ -1583,6 +1688,10 @@ export interface components {
         DateFrom: string;
         /** @description The last work date to include. */
         DateTo: string;
+        /** @description The first work date of the period. */
+        PeriodFrom: string;
+        /** @description The last work date of the period, at most 365 days after date_from. */
+        PeriodTo: string;
         /** @description The Monday of the week. */
         WeekStart: string;
         /** @description Only entries of this member. */
@@ -3457,6 +3566,73 @@ export interface operations {
             413: components["responses"]["RequestTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getSummary: {
+        parameters: {
+            query: {
+                /** @description The first work date of the period. */
+                date_from: components["parameters"]["PeriodFrom"];
+                /** @description The last work date of the period, at most 365 days after date_from. */
+                date_to: components["parameters"]["PeriodTo"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getOutstanding: {
+        parameters: {
+            query?: {
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outstanding work. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outstanding"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

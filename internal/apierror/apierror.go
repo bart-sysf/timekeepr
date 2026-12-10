@@ -12,10 +12,16 @@ type Field struct {
 	Code  string `json:"code"`
 }
 
-type body struct {
+// Body describes one error.
+type Body struct {
 	Code    string  `json:"code"`
 	Message string  `json:"message"`
 	Fields  []Field `json:"fields,omitempty"`
+}
+
+// Envelope is {"error":{"code":…,"message":…,"fields":[…]}}.
+type Envelope struct {
+	Error Body `json:"error"`
 }
 
 // Write writes {"error":{"code":…,"message":…,"fields":[…]}} with
@@ -24,7 +30,5 @@ func Write(w http.ResponseWriter, status int, code, message string, fields []Fie
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(struct {
-		Error body `json:"error"`
-	}{body{Code: code, Message: message, Fields: fields}})
+	_ = json.NewEncoder(w).Encode(Envelope{Body{Code: code, Message: message, Fields: fields}})
 }

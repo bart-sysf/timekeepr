@@ -14,6 +14,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/entries"
 	"github.com/bart-sysf/timekeepr/internal/logging"
+	"github.com/bart-sysf/timekeepr/internal/mcpserver"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/server"
 	"github.com/bart-sysf/timekeepr/internal/tokens"
@@ -47,16 +48,22 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		return 1
 	}
 	log.Info("starting", "version", version, "listen", ln.Addr().String(), "data_dir", cfg.DataDir)
-	srv := server.New(server.Deps{Version: version, DB: db, Logger: log, API: api.Deps{
-		Auth:           auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout),
-		Orgs:           &organization.Service{DB: db},
-		Catalog:        &catalog.Service{DB: db},
-		Entries:        &entries.Service{DB: db},
-		Tokens:         &tokens.Service{DB: db},
-		ExternalOrigin: cfg.ExternalOrigin,
-		Dev:            cfg.Dev,
-		Trusted:        cfg.TrustedProxies,
-	}})
+	// REST and MCP share the services, so both apply the same rules.
+	orgs, cat := &organization.Service{DB: db}, &catalog.Service{DB: db}
+	ent, toks := &entries.Service{DB: db}, &tokens.Service{DB: db}
+	srv := server.New(server.Deps{Version: version, DB: db, Logger: log,
+		API: api.Deps{
+			Auth:           auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout),
+			Orgs:           orgs,
+			Catalog:        cat,
+			Entries:        ent,
+			Tokens:         toks,
+			ExternalOrigin: cfg.ExternalOrigin,
+			Dev:            cfg.Dev,
+			Trusted:        cfg.TrustedProxies,
+		},
+		MCP: mcpserver.Deps{Tokens: toks, Orgs: orgs, Catalog: cat, Entries: ent, ExternalOrigin: cfg.ExternalOrigin},
+	})
 	if err := srv.Run(ctx, ln); err != nil && !errors.Is(err, context.Canceled) {
 		log.Error("server failed", "error", err)
 		return 1

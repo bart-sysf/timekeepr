@@ -63,7 +63,6 @@ func TestExamples(t *testing.T) {
 		{"GET", "/api/v1/nothing", 404, `{"error":{"code":"not_found","message":"Not found."}}`, ""},
 		{"GET", "/api/unknown", 404, `{"error":{"code":"not_found","message":"Not found."}}`, ""},
 		{"GET", "/api", 404, `{"error":{"code":"not_found","message":"Not found."}}`, ""},
-		{"GET", "/mcp", 404, `{"error":{"code":"not_found","message":"Not found."}}`, ""},
 		{"GET", "/mcp/x", 404, `{"error":{"code":"not_found","message":"Not found."}}`, ""},
 		{"GET", "/reports/2026", 200, `<div id="app">`, "no-cache"},
 		{"GET", "/assets/index-3fa1c2.js", 200, "1", "public, max-age=31536000, immutable"},
@@ -91,6 +90,24 @@ func TestExamples(t *testing.T) {
 				t.Errorf("%s %s: content type %q", tt.method, tt.target, ct)
 			}
 		}
+	}
+}
+
+func TestMCPIsMounted(t *testing.T) {
+	s, logs := newTestServer(t, &fakeDB{})
+	for _, method := range []string{"GET", "POST"} {
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, httptest.NewRequest(method, "http://localhost/mcp?q=hidden", strings.NewReader("hidden body")))
+		if rec.Code != 401 || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s: %d %s", method, rec.Code, rec.Body)
+		}
+	}
+	// A foreign host is refused with the API's envelope.
+	if rec := request(s, "POST", "http://evil.example/mcp"); rec.Code != 403 || !strings.Contains(rec.Body.String(), `"code":"forbidden_host"`) {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(logs.String(), "hidden") {
+		t.Error("request log holds more than the path", logs)
 	}
 }
 

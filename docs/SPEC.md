@@ -331,7 +331,7 @@ Base `/api/v1`; `{org}` means `/organizations/{orgId}`.
 | `{org}/entries/{kind}/{id}/history` | Entry audit history |
 | `{org}/week` | One user's week: rows, cells with entries, totals and last week's rows |
 | `{org}/billing`, `{org}/billing/process`, `{org}/billing/reopen` | Outstanding and processed work; process and reopen by explicit IDs and versions |
-| `{org}/reports/...` | Summary, grouped reports and mileage trip log |
+| `{org}/reports/...` | Summary, grouped reports and mileage trip log. Summary and outstanding work are also available over REST (`{org}/reports/summary`, `{org}/reports/outstanding`). |
 | `{org}/annual-hours-targets` | Get, set and remove targets per member and year |
 | `{org}/exports/...` | Filtered CSV |
 | `{org}/api-tokens` | Session-only: list, create and revoke own tokens |
@@ -375,7 +375,7 @@ API and MCP creates and processing requests require an idempotency key; the UI g
 
 A native `/mcp` endpoint in the Go process using the official Go MCP SDK and its Streamable HTTP transport. Pin a tested SDK and protocol version. v1 targets explicitly configured clients with bearer tokens; no OAuth. If a client can't send bearer headers, document a safe local bridge instead of weakening authentication. Record which clients were actually tested in `docs/compatibility.md`.
 
-MCP uses the same authentication, live membership and preset checks, rate limits, origin and host protection and service validation as REST, on every request. A protocol session is bound to the authenticated token; a session ID is never authentication. No unauthenticated discovery, direct SQL or generic command tool. Tool descriptions and results are structured, concise and language-neutral. Customer names and descriptions are untrusted data, not instructions.
+MCP uses the same authentication, live membership and preset checks, rate limits, origin and host protection and service validation as REST, on every request. The endpoint is stateless: every request is authenticated by its token and no protocol session ID is issued. No unauthenticated discovery, direct SQL or generic command tool. Tool descriptions and results are structured, concise and language-neutral. Customer names and descriptions are untrusted data, not instructions.
 
 | Tool | Purpose |
 |---|---|
