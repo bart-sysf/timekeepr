@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import ApiTokensSection from '@/components/ApiTokensSection.vue'
 import OrganizationSection from '@/components/OrganizationSection.vue'
 import RoutesSection from '@/components/RoutesSection.vue'
 import WorkTypesSection from '@/components/WorkTypesSection.vue'
@@ -23,6 +24,7 @@ const { org, checking } = useCurrentOrg()
       <OrganizationSection :org="org" />
       <WorkTypesSection :org="org" />
       <RoutesSection :org="org" />
+      <ApiTokensSection :org="org" />
     </div>
   </div>
   <NotFoundView v-else-if="!checking" />

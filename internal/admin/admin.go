@@ -19,6 +19,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/database/dbq"
 	"github.com/bart-sysf/timekeepr/internal/ids"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 // Error kinds. Every failure the operator caused is an *Error whose message
@@ -187,9 +188,11 @@ func lookupOrg(ctx context.Context, q *dbq.Queries, slug string) (dbq.Organizati
 type Result struct {
 	Changed         bool
 	SessionsRevoked int64
+	TokensRevoked   int64
 }
 
-// SetPassword replaces a user's password and revokes all their sessions.
+// SetPassword replaces a user's password and revokes all their sessions and
+// API tokens.
 func (s *Service) SetPassword(ctx context.Context, username, password string) (Result, error) {
 	if err := auth.ValidatePassword(password); err != nil {
 		return Result{}, &Error{Kind: ErrRule, Msg: err.Error()}
@@ -212,13 +215,19 @@ func (s *Service) SetPassword(ctx context.Context, username, password string) (R
 		if err != nil {
 			return err
 		}
-		res = Result{Changed: true, SessionsRevoked: n}
-		return audit.Record(ctx, q, now, s.operator(audit.UserPasswordSet, "user", &u.ID, nil, map[string]any{"sessions_revoked": n}))
+		revoked, err := tokens.RevokeUser(ctx, q, stamp(now), u.ID)
+		if err != nil {
+			return err
+		}
+		res = Result{Changed: true, SessionsRevoked: n, TokensRevoked: revoked}
+		return audit.Record(ctx, q, now, s.operator(audit.UserPasswordSet, "user", &u.ID, nil,
+			map[string]any{"sessions_revoked": n, "tokens_revoked": revoked}))
 	})
 	return res, err
 }
 
-// SetDisabled disables or enables a user. Disabling revokes their sessions.
+// SetDisabled disables or enables a user. Disabling revokes their sessions and
+// API tokens.
 func (s *Service) SetDisabled(ctx context.Context, username string, disabled bool) (Result, error) {
 	now := s.Now()
 	var res Result
@@ -248,8 +257,13 @@ func (s *Service) SetDisabled(ctx context.Context, username string, disabled boo
 		if err != nil {
 			return err
 		}
-		res.SessionsRevoked = n
-		return audit.Record(ctx, q, now, s.operator(audit.UserDisabled, "user", &u.ID, nil, map[string]any{"sessions_revoked": n}))
+		revoked, err := tokens.RevokeUser(ctx, q, stamp(now), u.ID)
+		if err != nil {
+			return err
+		}
+		res.SessionsRevoked, res.TokensRevoked = n, revoked
+		return audit.Record(ctx, q, now, s.operator(audit.UserDisabled, "user", &u.ID, nil,
+			map[string]any{"sessions_revoked": n, "tokens_revoked": revoked}))
 	})
 	return res, err
 }
@@ -452,10 +466,12 @@ func (s *Service) AddMember(ctx context.Context, slug, username string) (Result,
 	return res, err
 }
 
-// RemoveMember ends a user's membership. Their sessions stay valid.
-func (s *Service) RemoveMember(ctx context.Context, slug, username string) error {
+// RemoveMember ends a user's membership and revokes their API tokens of the
+// organization. Their sessions stay valid.
+func (s *Service) RemoveMember(ctx context.Context, slug, username string) (Result, error) {
 	now := s.Now()
-	return s.DB.Tx(ctx, func(q *dbq.Queries) error {
+	var res Result
+	err := s.DB.Tx(ctx, func(q *dbq.Queries) error {
 		o, err := lookupOrg(ctx, q, slug)
 		if err != nil {
 			return err
@@ -474,6 +490,16 @@ func (s *Service) RemoveMember(ctx context.Context, slug, username string) error
 		if err := q.SetMembershipRemovedAt(ctx, dbq.SetMembershipRemovedAtParams{OrganizationID: o.ID, UserID: u.ID, RemovedAt: nullStr(stamp(now))}); err != nil {
 			return err
 		}
-		return audit.Record(ctx, q, now, s.operator(audit.MembershipRemoved, "membership", &u.ID, &o.ID, nil))
+		revoked, err := tokens.RevokeMember(ctx, q, stamp(now), o.ID, u.ID)
+		if err != nil {
+			return err
+		}
+		res = Result{Changed: true, TokensRevoked: revoked}
+		return audit.Record(ctx, q, now, s.operator(audit.MembershipRemoved, "membership", &u.ID, &o.ID,
+			map[string]any{"tokens_revoked": revoked}))
 	})
+	if err != nil {
+		return Result{}, err
+	}
+	return res, nil
 }

@@ -120,9 +120,9 @@ func readTime(ctx context.Context, q *dbq.Queries, orgID, id string) (TimeEntry,
 }
 
 // GetTime returns a time entry that is not deleted.
-func (s *Service) GetTime(ctx context.Context, orgID, id string) (TimeEntry, error) {
+func (s *Service) GetTime(ctx context.Context, orgID, id string, acc Access) (TimeEntry, error) {
 	out, err := readTime(ctx, s.DB.Queries(), orgID, id)
-	if err == nil && out.Deleted {
+	if err == nil && (out.Deleted || !acc.allows(out.User.ID)) {
 		return TimeEntry{}, ErrNotFound
 	}
 	return out, err
@@ -378,6 +378,9 @@ func insertTime(ctx context.Context, q *dbq.Queries, now time.Time, orgID string
 // CreateTime registers time. With idem, a repeated request returns the stored
 // response and the entry is zero.
 func (s *Service) CreateTime(ctx context.Context, org Org, a catalog.Actor, f TimeFields, idem *Idempotency) (TimeEntry, *Stored, error) {
+	if err := ownUser(a, f.UserID); err != nil {
+		return TimeEntry{}, nil, err // before a stored response can be replayed
+	}
 	now := s.now()
 	return create(ctx, s, idem, now, func(q *dbq.Queries) (TimeEntry, error) {
 		t, err := newTime(ctx, q, org, a, f)
@@ -399,6 +402,12 @@ func (s *Service) UpdateTime(ctx context.Context, org Org, id string, a catalog.
 		}
 		if cur.DeletedAt.Valid {
 			return ErrNotFound
+		}
+		if err := ownEntry(a, cur.UserID); err != nil {
+			return err
+		}
+		if err := ownUser(a, f.UserID); err != nil {
+			return err
 		}
 		if err := checkWrite(cur.Version, version, cur.ProcessedAt); err != nil {
 			return err
@@ -472,6 +481,9 @@ func (s *Service) RestoreTime(ctx context.Context, orgID, id string, a catalog.A
 }
 
 func (s *Service) setTimeDeleted(ctx context.Context, orgID, id string, a catalog.Actor, version int64, deleted bool) (TimeEntry, error) {
+	if a.TokenID != "" {
+		return TimeEntry{}, ErrForbidden
+	}
 	now := s.now()
 	var out TimeEntry
 	err := s.DB.Tx(ctx, func(q *dbq.Queries) error {

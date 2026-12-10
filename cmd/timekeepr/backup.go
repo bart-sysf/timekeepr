@@ -128,7 +128,7 @@ func (c *cli) backupRestore(args []string) error {
 	if res.Previous != "" {
 		previous = "previous database kept as " + res.Previous
 	}
-	fmt.Fprintf(c.stdout, "restored %s; %s; %d sessions revoked\n", res.Input, previous, res.SessionsRevoked)
+	fmt.Fprintf(c.stdout, "restored %s; %s; %d sessions and %s revoked\n", res.Input, previous, res.SessionsRevoked, apiTokens(res.TokensRevoked))
 	return nil
 }
 
@@ -163,9 +163,9 @@ func (c *cli) orgDelete(args []string) error {
 		}
 		n := plan.Counts
 		fmt.Fprintf(c.stdout, "Delete organization %s (%s): %d customers, %d projects, %d work types, %d routes, "+
-			"%d time entries, %d mileage entries, %d memberships, %d audit events. Backup: %s.\n",
+			"%d time entries, %d mileage entries, %d memberships, %d API tokens, %d audit events. Backup: %s.\n",
 			slug, plan.Name, n["customers"], n["projects"], n["work_types"], n["routes"],
-			n["time_entries"], n["mileage_entries"], n["memberships"], n["audit_events"], path)
+			n["time_entries"], n["mileage_entries"], n["memberships"], n["api_tokens"], n["audit_events"], path)
 		if !confirmed {
 			answer, err := c.ask("Type the organization slug to delete it: ", "--confirm "+slug)
 			if err != nil {

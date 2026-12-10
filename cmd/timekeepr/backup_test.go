@@ -27,7 +27,7 @@ func asTerminal(t *testing.T) {
 	t.Cleanup(func() { isTerminal = old })
 }
 
-var written = regexp.MustCompile(`^backup written to (.+) \(schema version 4, \d+ KB, sha256 [0-9a-f]{64}\)\n$`)
+var written = regexp.MustCompile(`^backup written to (.+) \(schema version 5, \d+ KB, sha256 [0-9a-f]{64}\)\n$`)
 
 func TestBackupCreateCommand(t *testing.T) {
 	empty := t.TempDir()
@@ -50,7 +50,7 @@ func TestBackupCreateCommand(t *testing.T) {
 
 	ev := events(t, dir)
 	last := ev[len(ev)-1]
-	want := regexp.MustCompile(`^\{"bytes":\d+,"file":"b\.sqlite","schema_version":4,"sha256":"[0-9a-f]{64}"\}$`)
+	want := regexp.MustCompile(`^\{"bytes":\d+,"file":"b\.sqlite","schema_version":5,"sha256":"[0-9a-f]{64}"\}$`)
 	if last.actorKind != "operator" || last.source != "cli" || last.action != "instance.backup_created" ||
 		last.resourceType != "instance" || last.org != "" || !want.MatchString(last.changes) {
 		t.Errorf("%+v", last)
@@ -72,7 +72,7 @@ func TestBackupRestoreCommand(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "b.sqlite")
 	mustCLI(t, dir, "", "backup", "create", "--output", file)
 	live := filepath.Join(dir, "timekeepr.db")
-	summary := "Restore " + file + " (schema version 4, organizations: example, sample) over " + live + "?\n"
+	summary := "Restore " + file + " (schema version 5, organizations: example, sample) over " + live + "?\n"
 
 	expect(t, dir, "", 2, "", "timekeepr: missing --input\n", "backup", "restore")
 	expect(t, dir, "x", 2, "", "timekeepr: --input - needs --yes\n", "backup", "restore", "--input", "-")
@@ -94,7 +94,7 @@ func TestBackupRestoreCommand(t *testing.T) {
 	expect(t, dir, "yes\n", 1, summary, "Type restore to continue: timekeepr: restore cancelled\n", "backup", "restore", "--input", file)
 	code, out, errs := cliRun(t, dir, "restore\n", "backup", "restore", "--input", file)
 	done := regexp.MustCompile(`^` + regexp.QuoteMeta(summary+"restored "+file+"; previous database kept as "+live) +
-		`\.before-restore-\d{8}T\d{6}Z; 0 sessions revoked\n$`)
+		`\.before-restore-\d{8}T\d{6}Z; 0 sessions and 0 API tokens revoked\n$`)
 	if code != 0 || errs != "Type restore to continue: " || !done.MatchString(out) {
 		t.Errorf("%d %q %q", code, out, errs)
 	}
@@ -113,8 +113,8 @@ func TestBackupRestoreCommand(t *testing.T) {
 	}
 	host := filepath.Join(t.TempDir(), "data")
 	incoming := filepath.Join(host, "timekeepr.db.incoming")
-	expect(t, host, string(raw), 0, "Restore "+incoming+" (schema version 4, organizations: example, sample) over "+
-		filepath.Join(host, "timekeepr.db")+"?\nrestored "+incoming+"; no previous database; 0 sessions revoked\n", "",
+	expect(t, host, string(raw), 0, "Restore "+incoming+" (schema version 5, organizations: example, sample) over "+
+		filepath.Join(host, "timekeepr.db")+"?\nrestored "+incoming+"; no previous database; 0 sessions and 0 API tokens revoked\n", "",
 		"backup", "restore", "--input", "-", "--yes")
 	if _, err := os.Stat(incoming); !os.IsNotExist(err) {
 		t.Error("incoming kept")
@@ -151,7 +151,7 @@ func TestOrgDeleteCommand(t *testing.T) {
 
 	summary := func(events int, backup string) string {
 		return fmt.Sprintf("Delete organization example (Example Company): 0 customers, 0 projects, 0 work types, 0 routes, "+
-			"0 time entries, 0 mileage entries, 1 memberships, %d audit events. Backup: %s.\n", events, backup)
+			"0 time entries, 0 mileage entries, 1 memberships, 0 API tokens, %d audit events. Backup: %s.\n", events, backup)
 	}
 	// created, member added, archived
 	expect(t, dir, "example\n", 2, summary(3, file), "timekeepr: stdin is not a terminal; use --confirm example\n", del("--backup", file)...)
@@ -315,7 +315,7 @@ func TestBackupRestoreDemonstration(t *testing.T) {
 	check(db.Close())
 
 	out := mustCLI(t, dir, "", "backup", "restore", "--input", file, "--yes")
-	if !strings.HasSuffix(out, "; 1 sessions revoked\n") {
+	if !strings.HasSuffix(out, "; 1 sessions and 0 API tokens revoked\n") {
 		t.Fatalf("%q", out)
 	}
 

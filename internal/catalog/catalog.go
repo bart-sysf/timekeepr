@@ -41,7 +41,21 @@ func (e *FieldError) Error() string { return "catalog: " + e.Field + " " + e.Cod
 func fieldErr(field, code string) error { return &FieldError{Field: field, Code: code} }
 
 // Actor is who makes a change and through which interface.
-type Actor struct{ UserID, Source string }
+type Actor struct {
+	UserID, Source string
+	// TokenID is the API token that made the request; empty for a session.
+	TokenID string
+	// ReadAll is read only with a TokenID: the token may read other users' entries.
+	ReadAll bool
+}
+
+// AuditToken is the token an audit event records, nil for a session.
+func (a Actor) AuditToken() *string {
+	if a.TokenID == "" {
+		return nil
+	}
+	return &a.TokenID
+}
 
 // Service reads and writes the catalog.
 type Service struct {
@@ -201,6 +215,7 @@ func (s *Service) record(ctx context.Context, q *dbq.Queries, now time.Time, org
 		ResourceType:   resourceType,
 		ResourceID:     &resourceID,
 		Changes:        changes,
+		TokenID:        a.AuditToken(),
 	})
 }
 

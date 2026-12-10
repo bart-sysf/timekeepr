@@ -39,7 +39,7 @@ func (h *handlers) exportEntries(w http.ResponseWriter, r *http.Request) {
 	org := organization.FromContext(r.Context())
 	today := strings.ReplaceAll(h.Entries.Today(org.Timezone), "-", "")
 	out := &download{w: w, filename: "timekeepr-entries-" + org.Slug + "-" + today + ".csv"}
-	if err := h.Entries.WriteCSV(r.Context(), out, org.ID, f); err != nil {
+	if err := h.Entries.WriteCSV(r.Context(), out, org.ID, access(r), f); err != nil {
 		if out.started {
 			h.log.Warn("export interrupted", "error", err, "path", r.URL.Path)
 			return

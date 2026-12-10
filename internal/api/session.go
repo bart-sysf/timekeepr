@@ -13,7 +13,8 @@ var errUnauth = auth.ErrUnauthenticated
 
 type handlers struct {
 	Deps
-	log *slog.Logger
+	log   *slog.Logger
+	rules map[string]rule // by method and pattern
 }
 
 func withPrincipal(ctx context.Context, p auth.Principal) context.Context {

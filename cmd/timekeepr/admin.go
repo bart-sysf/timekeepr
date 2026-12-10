@@ -228,7 +228,7 @@ func (c *cli) userSetPassword(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(c.stdout, "password set for %s; %d sessions revoked\n", auth.CanonicalUsername(got[0]), res.SessionsRevoked)
+		fmt.Fprintf(c.stdout, "password set for %s; %d sessions and %s revoked\n", auth.CanonicalUsername(got[0]), res.SessionsRevoked, apiTokens(res.TokensRevoked))
 		return nil
 	})
 }
@@ -246,7 +246,7 @@ func (c *cli) userDisable(username string, disable bool) error {
 		case !res.Changed:
 			fmt.Fprintf(c.stdout, "user %s is already enabled\n", name)
 		case disable:
-			fmt.Fprintf(c.stdout, "disabled user %s; %d sessions revoked\n", name, res.SessionsRevoked)
+			fmt.Fprintf(c.stdout, "disabled user %s; %d sessions and %s revoked\n", name, res.SessionsRevoked, apiTokens(res.TokensRevoked))
 		default:
 			fmt.Fprintf(c.stdout, "enabled user %s\n", name)
 		}
@@ -387,12 +387,21 @@ func (c *cli) orgAddUser(args []string) error {
 
 func (c *cli) orgRemoveUser(args []string) error {
 	return c.with(func(svc *admin.Service) error {
-		if err := svc.RemoveMember(c.ctx, args[0], args[1]); err != nil {
+		res, err := svc.RemoveMember(c.ctx, args[0], args[1])
+		if err != nil {
 			return err
 		}
-		fmt.Fprintf(c.stdout, "removed %s from %s\n", auth.CanonicalUsername(args[1]), args[0])
+		fmt.Fprintf(c.stdout, "removed %s from %s; %s revoked\n", auth.CanonicalUsername(args[1]), args[0], apiTokens(res.TokensRevoked))
 		return nil
 	})
+}
+
+// apiTokens counts tokens in words: "1 API token", "2 API tokens".
+func apiTokens(n int64) string {
+	if n == 1 {
+		return "1 API token"
+	}
+	return fmt.Sprintf("%d API tokens", n)
 }
 
 const maxPasswordInput = 64 << 10

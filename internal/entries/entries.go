@@ -28,6 +28,7 @@ var (
 	ErrVersionConflict = catalog.ErrVersionConflict
 	ErrProcessed       = errors.New("entries: entry is processed")
 	ErrExportTooLarge  = errors.New("entries: export too large")
+	ErrForbidden       = errors.New("entries: not allowed for this token")
 )
 
 // Entry kinds.
@@ -139,7 +140,7 @@ func create[T any](ctx context.Context, s *Service, idem *Idempotency, now time.
 
 func record(ctx context.Context, q *dbq.Queries, now time.Time, orgID string, a catalog.Actor, action, resourceType, resourceID string, changes map[string]any) error {
 	return audit.Record(ctx, q, now, audit.Event{OrganizationID: &orgID, ActorUserID: &a.UserID, ActorKind: audit.ActorUser, Source: a.Source,
-		Action: action, ResourceType: resourceType, ResourceID: &resourceID, Changes: changes})
+		Action: action, ResourceType: resourceType, ResourceID: &resourceID, Changes: changes, TokenID: a.AuditToken()})
 }
 
 // checkWrite applies the checks that precede any change of an existing entry.

@@ -26,7 +26,7 @@ func (h *handlers) getWeek(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	out, err := h.Entries.Week(r.Context(), entryOrg(organization.FromContext(r.Context())), userID, start)
+	out, err := h.Entries.Week(r.Context(), entryOrg(organization.FromContext(r.Context())), access(r), userID, start)
 	switch {
 	case errors.Is(err, entries.ErrBadWeek):
 		badQuery(w)

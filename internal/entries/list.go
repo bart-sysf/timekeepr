@@ -77,7 +77,11 @@ func (s *Service) rows(ctx context.Context, orgID string, f Filter, ascending bo
 }
 
 // List returns time and mileage together.
-func (s *Service) List(ctx context.Context, orgID string, p ListParams) (Page, error) {
+func (s *Service) List(ctx context.Context, orgID string, acc Access, p ListParams) (Page, error) {
+	var err error
+	if p.UserID, err = acc.user(p.UserID); err != nil {
+		return Page{}, err
+	}
 	rows, err := s.rows(ctx, orgID, p.Filter, p.Ascending, p.Limit+1, p.Offset)
 	if err != nil {
 		return Page{}, err

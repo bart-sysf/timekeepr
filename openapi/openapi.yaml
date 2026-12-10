@@ -11,6 +11,7 @@ servers:
   - url: /api/v1
 security:
   - sessionCookie: []
+  - bearerToken: []
 paths:
   /meta:
     get:
@@ -24,8 +25,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Meta"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
         default:
           $ref: "#/components/responses/Error"
   /auth/login:
@@ -58,13 +57,13 @@ paths:
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
-          description: Incorrect username or password (invalid_credentials), or an Authorization header was sent (unauthenticated).
+          description: Incorrect username or password (invalid_credentials).
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/RequestTooLarge"
         "415":
@@ -84,10 +83,8 @@ paths:
       responses:
         "204":
           description: Logged out. The session cookie is cleared.
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         default:
           $ref: "#/components/responses/Error"
   /me:
@@ -118,6 +115,8 @@ paths:
                 $ref: "#/components/schemas/Preferences"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         default:
           $ref: "#/components/responses/Error"
     patch:
@@ -142,7 +141,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/RequestTooLarge"
         "415":
@@ -211,7 +210,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -239,6 +238,8 @@ paths:
                 $ref: "#/components/schemas/MemberList"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -292,7 +293,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -351,7 +352,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -391,7 +392,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -431,7 +432,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -494,7 +495,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -553,7 +554,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -593,7 +594,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -633,7 +634,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -696,7 +697,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -758,7 +759,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -817,7 +818,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -857,7 +858,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -897,7 +898,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -959,7 +960,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1018,7 +1019,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1058,7 +1059,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1098,7 +1099,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1109,6 +1110,95 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/api-tokens:
+    get:
+      operationId: listApiTokens
+      summary: List your API tokens
+      description: The signed-in user's own tokens of this organization that are not revoked, newest first, expired ones included. Browser sessions only.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: Your tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createApiToken
+      summary: Create an API token
+      description: >-
+        The response holds the secret, which is never shown again. A member may hold at most 20 tokens per organization that are neither revoked nor expired (label limit). Browser sessions only.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiTokenCreate"
+      responses:
+        "201":
+          description: The new token and its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTokenCreated"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /organizations/{orgId}/api-tokens/{id}/revoke:
+    post:
+      operationId: revokeApiToken
+      summary: Revoke an API token
+      description: Ends one of your own tokens at once, also in an archived organization. An unknown, foreign or already revoked token answers 404. Browser sessions only.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The revoked token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiToken"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         default:
           $ref: "#/components/responses/Error"
   /organizations/{orgId}/week:
@@ -1132,6 +1222,8 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -1167,6 +1259,8 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -1190,6 +1284,8 @@ paths:
                 $ref: "#/components/schemas/EntryHistory"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -1230,6 +1326,8 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "422":
@@ -1265,11 +1363,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/Registration"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/InvalidCreateRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1329,11 +1427,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeEntry"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/InvalidCreateRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1364,6 +1462,8 @@ paths:
                 $ref: "#/components/schemas/TimeEntry"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -1394,7 +1494,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1428,7 +1528,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1464,7 +1564,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1514,11 +1614,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/MileageEntry"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/InvalidCreateRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1549,6 +1649,8 @@ paths:
                 $ref: "#/components/schemas/MileageEntry"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         default:
@@ -1579,7 +1681,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1613,7 +1715,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1649,7 +1751,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/CrossOrigin"
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1668,7 +1770,12 @@ components:
       type: apiKey
       in: cookie
       name: timekeepr_session
-      description: The session cookie set by login. API tokens are not supported yet.
+      description: The session cookie set by login.
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: >-
+        An API token (tkr_…) that a member created in the organization's settings. It works only in that organization, within its preset: agent reads reference data and reads, creates and corrects its owner's entries; agent-reports also reads everyone's entries and the members. Another preset's request answers 403 forbidden, another organization 404. Never send it together with the session cookie.
   parameters:
     OrgId:
       name: orgId
@@ -1729,7 +1836,7 @@ components:
       name: Idempotency-Key
       in: header
       description: >-
-        A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days.
+        A client-chosen key of 1 to 255 visible ASCII characters that makes the request safe to repeat. Kept for 30 days. Requests authenticated with an API token must send it; their keys are separate for each token.
       schema:
         type: string
         minLength: 1
@@ -1845,6 +1952,72 @@ components:
         maximum: 200
         default: 50
   schemas:
+    ApiToken:
+      type: object
+      additionalProperties: false
+      required: [id, label, preset, hint, created_at, expires_at, last_used_at, expired]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          examples: [Billing agent]
+        preset:
+          $ref: "#/components/schemas/ApiTokenPreset"
+        hint:
+          type: string
+          description: The first 8 characters of the secret.
+          examples: [tkr_a1B2]
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the token was last used, accurate to 15 minutes.
+        expired:
+          type: boolean
+    ApiTokenPreset:
+      type: string
+      enum: [agent, agent-reports]
+    ApiTokenList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiToken"
+    ApiTokenCreate:
+      type: object
+      additionalProperties: false
+      required: [label, preset, expires_in_days]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        preset:
+          $ref: "#/components/schemas/ApiTokenPreset"
+        expires_in_days:
+          type: integer
+          enum: [30, 90, 365]
+    ApiTokenCreated:
+      type: object
+      additionalProperties: false
+      required: [token, secret]
+      properties:
+        token:
+          $ref: "#/components/schemas/ApiToken"
+        secret:
+          type: string
+          description: The whole token. It is shown only in this response.
+          examples: ["tkr_<example>"]
     LoginRequest:
       type: object
       additionalProperties: false
@@ -3022,19 +3195,27 @@ components:
                 $ref: "#/components/schemas/WeekPreviousMileageRow"
   responses:
     Unauthenticated:
-      description: Authentication is required, or an Authorization header was sent (code unauthenticated).
+      description: Authentication is required (code unauthenticated).
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    CrossOrigin:
-      description: The request came from another origin (code cross_origin).
+    Forbidden:
+      description: >-
+        The request came from another origin (code cross_origin), or an API token or an Authorization header may not make this request (code forbidden).
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     NotFound:
       description: The resource does not exist or is not available to the user (code not_found).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidCreateRequest:
+      description: >-
+        The body is not valid JSON or has unknown fields, or a header is malformed (code invalid_request), or a token request has no Idempotency-Key header (code idempotency_key_required).
       content:
         application/json:
           schema:

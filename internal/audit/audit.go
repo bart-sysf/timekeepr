@@ -75,6 +75,9 @@ const (
 	MileageEntryDeleted  = "mileage_entry.deleted"
 	MileageEntryRestored = "mileage_entry.restored"
 
+	APITokenCreated = "api_token.created"
+	APITokenRevoked = "api_token.revoked"
+
 	InstanceBackupCreated = "instance.backup_created"
 	InstanceRestored      = "instance.restored"
 	OrganizationDeleted   = "organization.deleted"
@@ -90,6 +93,7 @@ type Event struct {
 	ResourceType   string
 	ResourceID     *string
 	Changes        map[string]any
+	TokenID        *string // the API token that made the request
 }
 
 // Record inserts e through q, which must belong to the transaction of the
@@ -106,6 +110,7 @@ func Record(ctx context.Context, q *dbq.Queries, now time.Time, e Event) error {
 	p.OrganizationID = nullable(e.OrganizationID)
 	p.ActorUserID = nullable(e.ActorUserID)
 	p.ResourceID = nullable(e.ResourceID)
+	p.TokenID = nullable(e.TokenID)
 	if e.Changes != nil {
 		raw, err := json.Marshal(e.Changes)
 		if err != nil {

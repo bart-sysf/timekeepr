@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
@@ -11,6 +12,9 @@ func (h *handlers) listOrganizations(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.internalError(w, r, err)
 		return
+	}
+	if p := principal(r); p.IsToken() {
+		items = slices.DeleteFunc(items, func(o organization.Org) bool { return o.ID != p.TokenOrgID })
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Items []organization.Org `json:"items"`

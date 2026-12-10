@@ -87,11 +87,15 @@ func twoOrgs(t *testing.T) (*Service, map[string]string) {
 			t.Fatal(err)
 		}
 		exec(t, s, `INSERT INTO idempotency_keys VALUES (?, ?, 'op', 'key', 'digest', 201, '{}', '2027-01-04T00:00:00.000Z')`, org, user)
+		exec(t, s, `INSERT INTO api_tokens (id, organization_id, user_id, label, preset, token_digest, token_hint, created_at, expires_at)
+			VALUES (?, ?, ?, 'Agent', 'agent', ?, 'tkr_abcd', '2027-01-04T00:00:00.000Z', '2027-04-04T00:00:00.000Z')`, "token-"+slug, org, user, "digest-"+slug)
+		exec(t, s, `INSERT INTO audit_events (id, occurred_at, organization_id, actor_kind, actor_user_id, source, action, resource_type, token_id)
+			VALUES (?, '2027-01-04T00:00:00.000Z', ?, 'user', ?, 'api', 'time_entry.updated', 'time_entry', ?)`, "event-"+slug, org, user, "token-"+slug)
 	}
 	return s, ids
 }
 
-var orgTables = []string{"audit_events", "customers", "idempotency_keys", "mileage_entries", "organization_memberships",
+var orgTables = []string{"api_tokens", "audit_events", "customers", "idempotency_keys", "mileage_entries", "organization_memberships",
 	"project_work_type_rules", "projects", "routes", "time_entries", "work_types"}
 
 // rowsOf counts an organization's rows per table.
@@ -157,7 +161,7 @@ func TestOrgDelete(t *testing.T) {
 	before := rowsOf(t, s, ids["example"])
 	other := rowsOf(t, s, ids["sample"])
 	wantCounts := map[string]int64{"customers": 1, "projects": 1, "work_types": 1, "routes": 1, "time_entries": 1,
-		"mileage_entries": 1, "memberships": 1, "audit_events": int64(before["audit_events"])}
+		"mileage_entries": 1, "memberships": 1, "api_tokens": 1, "audit_events": int64(before["audit_events"])}
 	if plan.OrgID != ids["example"] || plan.Name != "Name example" || plan.Slug != "example" || !maps.Equal(plan.Counts, wantCounts) {
 		t.Fatalf("%+v", plan)
 	}
@@ -242,7 +246,7 @@ func TestOrgDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := plan.Counts["audit_events"]
-	want := `{"backup":"before-delete.sqlite","counts":{"audit_events":` + strconv.FormatInt(n, 10) +
+	want := `{"backup":"before-delete.sqlite","counts":{"api_tokens":1,"audit_events":` + strconv.FormatInt(n, 10) +
 		`,"customers":1,"memberships":1,"mileage_entries":1,"projects":1,"routes":1,"time_entries":1,"work_types":1},"name":"Name example","slug":"example"}`
 	if events != 1 || orgColumn.Valid || changes.String != want {
 		t.Errorf("event %d %v %s", events, orgColumn, changes.String)
@@ -259,5 +263,27 @@ func TestOrgDelete(t *testing.T) {
 	}
 	if err := s.CreateOrg(ctx, "Again", "example", "UTC"); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestOrgDeleteWithTokens(t *testing.T) {
+	s, ids := twoOrgs(t)
+	if _, err := s.SetArchived(ctx, "example", true); err != nil {
+		t.Fatal(err)
+	}
+	plan := must[Plan](t)(s.OrgDeletePlan(ctx, "example"))
+	if plan.Counts["api_tokens"] != 1 {
+		t.Fatalf("%+v", plan.Counts)
+	}
+	if err := s.DeleteOrg(ctx, plan, "before-delete.sqlite"); err != nil {
+		t.Fatal(err)
+	}
+	var dangling, kept int
+	if err := s.DB.SQL().QueryRow(`SELECT count(*) FROM audit_events
+		WHERE token_id IS NOT NULL AND token_id NOT IN (SELECT id FROM api_tokens)`).Scan(&dangling); err != nil || dangling != 0 {
+		t.Error("events referencing a deleted token", dangling, err)
+	}
+	if err := s.DB.SQL().QueryRow("SELECT count(*) FROM api_tokens WHERE organization_id = ?", ids["sample"]).Scan(&kept); err != nil || kept != 1 {
+		t.Error("the other organization's tokens", kept, err)
 	}
 }

@@ -48,7 +48,7 @@ func (w *weekWorld) trip(project, date, origin, destination string, back bool, m
 
 func (w *weekWorld) week(user, start string) Week {
 	w.t.Helper()
-	out, err := w.svc.Week(w.ctx, w.org, user, start)
+	out, err := w.svc.Week(w.ctx, w.org, Access{}, user, start)
 	w.must(err)
 	return out
 }
@@ -173,7 +173,7 @@ func TestWeekStart(t *testing.T) {
 		same(t, start, w.week(w.alice, start).Start, start)
 	}
 	for _, start := range []string{"2026-12-08", "1999-12-27", "2099-12-28", "2026-12-7", "soon"} {
-		if _, err := w.svc.Week(w.ctx, w.org, w.alice, start); !errors.Is(err, ErrBadWeek) {
+		if _, err := w.svc.Week(w.ctx, w.org, Access{}, w.alice, start); !errors.Is(err, ErrBadWeek) {
 			t.Errorf("%s: %v", start, err)
 		}
 	}
@@ -183,7 +183,7 @@ func TestWeekMembers(t *testing.T) {
 	w := newWeekWorld(t)
 	same(t, "disabled", w.week(w.off, "2026-12-07").User.Disabled, true)
 	for _, user := range []string{w.gone, w.foreign} {
-		if _, err := w.svc.Week(w.ctx, w.org, user, "2026-12-07"); !errors.Is(err, ErrNotFound) {
+		if _, err := w.svc.Week(w.ctx, w.org, Access{}, user, "2026-12-07"); !errors.Is(err, ErrNotFound) {
 			t.Errorf("%s: %v", user, err)
 		}
 	}

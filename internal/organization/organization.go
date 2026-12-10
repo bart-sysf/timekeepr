@@ -92,7 +92,8 @@ func Middleware(svc *Service, onError func(http.ResponseWriter, *http.Request, e
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.PrincipalFrom(r.Context())
 			id := chi.URLParam(r, "orgId")
-			if !ok || !ids.Valid(id) {
+			// A token works in its own organization only.
+			if !ok || !ids.Valid(id) || (p.IsToken() && p.TokenOrgID != id) {
 				apierror.Write(w, http.StatusNotFound, "not_found", "Not found.", nil)
 				return
 			}

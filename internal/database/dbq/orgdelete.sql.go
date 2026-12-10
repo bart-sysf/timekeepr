@@ -19,6 +19,7 @@ SELECT
   (SELECT COUNT(*) FROM time_entries t WHERE t.organization_id = o.id) AS time_entries,
   (SELECT COUNT(*) FROM mileage_entries e WHERE e.organization_id = o.id) AS mileage_entries,
   (SELECT COUNT(*) FROM organization_memberships m WHERE m.organization_id = o.id) AS memberships,
+  (SELECT COUNT(*) FROM api_tokens k WHERE k.organization_id = o.id) AS api_tokens,
   (SELECT COUNT(*) FROM audit_events a WHERE a.organization_id = o.id) AS audit_events
 FROM organizations o
 WHERE o.id = ?1
@@ -32,6 +33,7 @@ type CountOrganizationDataRow struct {
 	TimeEntries    int64
 	MileageEntries int64
 	Memberships    int64
+	ApiTokens      int64
 	AuditEvents    int64
 }
 
@@ -46,9 +48,19 @@ func (q *Queries) CountOrganizationData(ctx context.Context, organizationID stri
 		&i.TimeEntries,
 		&i.MileageEntries,
 		&i.Memberships,
+		&i.ApiTokens,
 		&i.AuditEvents,
 	)
 	return i, err
+}
+
+const purgeAPITokens = `-- name: PurgeAPITokens :exec
+DELETE FROM api_tokens WHERE organization_id = ?1
+`
+
+func (q *Queries) PurgeAPITokens(ctx context.Context, organizationID string) error {
+	_, err := q.db.ExecContext(ctx, purgeAPITokens, organizationID)
+	return err
 }
 
 const purgeAuditEvents = `-- name: PurgeAuditEvents :exec

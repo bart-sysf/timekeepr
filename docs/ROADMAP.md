@@ -13,7 +13,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M2 | Catalog | Customers, projects, work types with billability rules, and frequent routes are managed | Done |
 | M3 | Registration | Time and mileage are registered, searched, edited, exported, backed up and restored | Done |
 | M4 | Week view | Spreadsheet-speed week grid on desktop and a day view on mobile | Done |
-| M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Planned |
+| M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | In progress (M5a done) |
 | M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Planned |
 | M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Planned |
 | M8 | Hardening and release | Definition of done met; ready for the first public release | Planned |
@@ -70,6 +70,8 @@ Delivered in three parts: M3a registration API, M3b Entries screen, M3c backups 
 **Acceptance:** A full week of synthetic work is entered from the keyboard on desktop without opening a separate form except to give descriptions. The same week can be reviewed and extended on a 360 px wide screen. Totals match the Entries list. Reviewed with Impeccable in both themes and locales.
 
 ### M5 — Agent access
+
+Delivered in two parts: M5a API tokens, M5b MCP and agent read services.
 
 - API tokens with the `agent` and `agent-reports` presets; Settings screen to create, view once and revoke.
 - `/mcp` with the curated tools from the spec, sharing services and checks with REST; idempotency on creates.

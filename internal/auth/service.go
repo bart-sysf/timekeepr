@@ -50,12 +50,28 @@ type Me struct {
 	Preferences Preferences `json:"preferences"`
 }
 
-// Principal identifies the caller of an authenticated request.
+// Principal identifies the caller of an authenticated request: a browser
+// session, or an API token bound to one organization.
 type Principal struct {
 	UserID      string
 	Username    string
 	DisplayName string
 	SessionID   string
+
+	TokenID    string // empty for a session
+	TokenOrgID string // the only organization the token works in
+	Preset     string
+}
+
+// IsToken reports whether the caller authenticated with an API token.
+func (p Principal) IsToken() bool { return p.TokenID != "" }
+
+// Source is how the caller's changes are recorded.
+func (p Principal) Source() string {
+	if p.IsToken() {
+		return audit.SourceAPI
+	}
+	return audit.SourceUI
 }
 
 // Optional is a patch value: unset leaves the field alone, Set with a nil

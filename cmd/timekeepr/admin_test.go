@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/bart-sysf/timekeepr/internal/auth"
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/database/dbq"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 func TestMain(m *testing.M) {
@@ -187,7 +189,7 @@ func TestUserLifecycle(t *testing.T) {
 		}
 		return n
 	}
-	expect(t, dir, "new-password-example\n", 0, "password set for alice; 2 sessions revoked\n", "", "user", "set-password", "Alice", "--password-stdin")
+	expect(t, dir, "new-password-example\n", 0, "password set for alice; 2 sessions and 0 API tokens revoked\n", "", "user", "set-password", "Alice", "--password-stdin")
 	if revoked() != 2 {
 		t.Fatal("sessions were not revoked")
 	}
@@ -196,7 +198,7 @@ func TestUserLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Flags may come after the positional argument.
-	expect(t, dir, "", 0, "disabled user alice; 1 sessions revoked\n", "", "user", "disable", "alice")
+	expect(t, dir, "", 0, "disabled user alice; 1 sessions and 0 API tokens revoked\n", "", "user", "disable", "alice")
 	expect(t, dir, "", 0, "user alice is already disabled\n", "", "user", "disable", "alice")
 	expect(t, dir, "", 0, "enabled user alice\n", "", "user", "enable", "alice")
 	expect(t, dir, "", 0, "user alice is already enabled\n", "", "user", "enable", "alice")
@@ -233,7 +235,7 @@ func TestUserLifecycle(t *testing.T) {
 	}
 	// The first events carry the revoked-session counts.
 	ev := events(t, dir)
-	if ev[2].changes != `{"sessions_revoked":2}` || ev[3].changes != `{"sessions_revoked":1}` {
+	if ev[2].changes != `{"sessions_revoked":2,"tokens_revoked":0}` || ev[3].changes != `{"sessions_revoked":1,"tokens_revoked":0}` {
 		t.Errorf("%+v %+v", ev[2], ev[3])
 	}
 }
@@ -275,13 +277,13 @@ func TestOrganizationCommands(t *testing.T) {
 	if out := mustCLI(t, dir, "", "org", "members", "example"); out != want {
 		t.Errorf("members:\n%q\nwant\n%q", out, want)
 	}
-	expect(t, dir, "", 0, "removed bob from example\n", "", "org", "remove-user", "example", "bob")
+	expect(t, dir, "", 0, "removed bob from example; 0 API tokens revoked\n", "", "org", "remove-user", "example", "bob")
 	expect(t, dir, "", 0, "added bob to example\n", "", "org", "add-user", "example", "bob") // reactivation
 
 	expect(t, dir, "", 0, "archived organization example\n", "", "org", "archive", "example")
 	expect(t, dir, "", 0, "organization example is already archived\n", "", "org", "archive", "example")
 	expect(t, dir, "", 1, "", "timekeepr: organization example is archived; restore it first\n", "org", "add-user", "example", "alice")
-	expect(t, dir, "", 0, "removed bob from example\n", "", "org", "remove-user", "example", "bob") // allowed while archived
+	expect(t, dir, "", 0, "removed bob from example; 0 API tokens revoked\n", "", "org", "remove-user", "example", "bob") // allowed while archived
 	expect(t, dir, "", 0, "restored organization example\n", "", "org", "restore", "example")
 	expect(t, dir, "", 0, "organization example is already active\n", "", "org", "restore", "example")
 	expect(t, dir, "", 1, "", "timekeepr: no organization nope\n", "org", "archive", "nope")
@@ -354,7 +356,7 @@ func TestCLIConfigAndSideBySideServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expect(t, dir, "", 1, "", "timekeepr: database schema version 9 does not match this binary (4); run the same TimeKeepr version as the server\n", "user", "list")
+	expect(t, dir, "", 1, "", "timekeepr: database schema version 9 does not match this binary (5); run the same TimeKeepr version as the server\n", "user", "list")
 }
 
 func TestCLIWithoutADatabaseWhileServerHoldsTheLock(t *testing.T) {
@@ -370,5 +372,81 @@ func TestCLIWithoutADatabaseWhileServerHoldsTheLock(t *testing.T) {
 	code, _, errs := cliRun(t, dir, "", "user", "list")
 	if code != 1 || errs != "timekeepr: no database in "+dir+"\n" {
 		t.Fatalf("%d %q", code, errs)
+	}
+}
+
+// withToken gives a member an API token as the web settings would.
+func withToken(t *testing.T, dir, slug, username string) string {
+	t.Helper()
+	ctx := context.Background()
+	db, err := database.OpenCLI(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var org, user string
+	if err := db.SQL().QueryRow("SELECT id FROM organizations WHERE slug = ?", slug).Scan(&org); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SQL().QueryRow("SELECT id FROM users WHERE username = ?", username).Scan(&user); err != nil {
+		t.Fatal(err)
+	}
+	out, err := (&tokens.Service{DB: db}).Create(ctx, org, user, "Agent", tokens.PresetAgent, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out.Secret
+}
+
+func TestTokenRevocationLines(t *testing.T) {
+	dir := t.TempDir()
+	for _, slug := range []string{"example", "sample"} {
+		mustCLI(t, dir, "", "org", "create", "--name", slug, "--slug", slug, "--timezone", "UTC")
+	}
+	mustCLI(t, dir, pw, "user", "create", "--username", "alice", "--display-name", "Alice", "--password-stdin")
+	mustCLI(t, dir, "", "org", "add-user", "example", "alice")
+	mustCLI(t, dir, "", "org", "add-user", "sample", "alice")
+
+	withToken(t, dir, "example", "alice")
+	expect(t, dir, "new-password-example\n", 0, "password set for alice; 0 sessions and 1 API token revoked\n", "",
+		"user", "set-password", "alice", "--password-stdin")
+	withToken(t, dir, "example", "alice")
+	withToken(t, dir, "sample", "alice")
+	expect(t, dir, "", 0, "disabled user alice; 0 sessions and 2 API tokens revoked\n", "", "user", "disable", "alice")
+	mustCLI(t, dir, "", "user", "enable", "alice")
+	withToken(t, dir, "example", "alice")
+	withToken(t, dir, "sample", "alice")
+	expect(t, dir, "", 0, "removed alice from example; 1 API token revoked\n", "", "org", "remove-user", "example", "alice")
+
+	file := filepath.Join(t.TempDir(), "b.sqlite")
+	mustCLI(t, dir, "", "backup", "create", "--output", file)
+	out := mustCLI(t, dir, "", "backup", "restore", "--input", file, "--yes")
+	if !strings.HasSuffix(out, "; 0 sessions and 1 API token revoked\n") {
+		t.Errorf("%q", out)
+	}
+	mustCLI(t, dir, "", "org", "add-user", "example", "alice")
+	withToken(t, dir, "sample", "alice")
+	mustCLI(t, dir, "", "org", "archive", "sample")
+	out = mustCLI(t, dir, "", "org", "delete", "sample", "--backup", filepath.Join(t.TempDir(), "d.sqlite"), "--confirm", "sample")
+	if !strings.Contains(out, "1 memberships, 3 API tokens, ") {
+		t.Errorf("%q", out)
+	}
+
+	var removed, restored []string
+	for _, e := range events(t, dir) {
+		switch e.action {
+		case "membership.removed":
+			removed = append(removed, e.changes)
+		case "instance.restored":
+			restored = append(restored, e.changes)
+		case "api_token.revoked":
+			t.Errorf("hooks write no per-token events: %+v", e)
+		}
+	}
+	if len(removed) != 1 || removed[0] != `{"tokens_revoked":1}` {
+		t.Error("membership.removed", removed)
+	}
+	if len(restored) != 1 || !strings.Contains(restored[0], `"tokens_revoked":1`) {
+		t.Error("instance.restored", restored)
 	}
 }

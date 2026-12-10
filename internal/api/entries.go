@@ -20,6 +20,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/ids"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/timing"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 const (
@@ -35,6 +36,8 @@ func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err erro
 	switch {
 	case errors.Is(err, entries.ErrNotFound):
 		WriteError(w, http.StatusNotFound, "not_found", "Not found.", nil)
+	case errors.Is(err, entries.ErrForbidden):
+		forbidden(w)
 	case errors.Is(err, entries.ErrVersionConflict):
 		WriteError(w, http.StatusConflict, "version_conflict", "This record was changed by someone else.", nil)
 	case errors.Is(err, entries.ErrProcessed):
@@ -48,6 +51,15 @@ func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err erro
 	default:
 		h.internalError(w, r, err)
 	}
+}
+
+// access limits an agent token to its owner's entries. Sessions and
+// agent-reports tokens read what a member reads.
+func access(r *http.Request) entries.Access {
+	if p := principal(r); p.IsToken() && p.Preset != tokens.PresetReports {
+		return entries.Access{OwnerID: p.UserID}
+	}
+	return entries.Access{}
 }
 
 func entryOrg(org organization.Org) entries.Org {
@@ -90,8 +102,13 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 	if !decodeJSON(w, r, dst) {
 		return nil, false
 	}
+	caller := principal(r)
 	keys := r.Header.Values(idempotencyHeader)
 	if len(keys) == 0 {
+		if caller.IsToken() {
+			WriteError(w, http.StatusBadRequest, "idempotency_key_required", "Idempotency-Key is required for token requests.", nil)
+			return nil, false
+		}
 		return nil, true
 	}
 	if len(keys) != 1 || !validKey(keys[0]) {
@@ -99,8 +116,12 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 		return nil, false
 	}
 	digest := sha256.Sum256(raw)
+	scope := "user:" + caller.UserID
+	if caller.IsToken() {
+		scope = "token:" + caller.TokenID
+	}
 	return &entries.Idempotency{
-		Scope:  idempotency.Scope{OrgID: orgID, Principal: "user:" + principal(r).UserID, Operation: operation, Key: keys[0]},
+		Scope:  idempotency.Scope{OrgID: orgID, Principal: scope, Operation: operation, Key: keys[0]},
 		Digest: hex.EncodeToString(digest[:]),
 		Render: renderJSON,
 	}, true
@@ -156,7 +177,7 @@ func (h *handlers) createTimeEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) getTimeEntry(w http.ResponseWriter, r *http.Request) {
-	out, err := h.Entries.GetTime(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "id"))
+	out, err := h.Entries.GetTime(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "id"), access(r))
 	if err != nil {
 		h.entriesError(w, r, err)
 		return
@@ -239,7 +260,7 @@ func (h *handlers) createMileageEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) getMileageEntry(w http.ResponseWriter, r *http.Request) {
-	out, err := h.Entries.GetMileage(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "id"))
+	out, err := h.Entries.GetMileage(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "id"), access(r))
 	if err != nil {
 		h.entriesError(w, r, err)
 		return
@@ -397,7 +418,7 @@ func (h *handlers) listEntries(w http.ResponseWriter, r *http.Request) {
 		}
 		p.Offset = n
 	}
-	out, err := h.Entries.List(r.Context(), organization.FromContext(r.Context()).ID, p)
+	out, err := h.Entries.List(r.Context(), organization.FromContext(r.Context()).ID, access(r), p)
 	if err != nil {
 		h.entriesError(w, r, err)
 		return
@@ -406,7 +427,7 @@ func (h *handlers) listEntries(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) entryHistory(w http.ResponseWriter, r *http.Request) {
-	items, err := h.Entries.History(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "kind"), chi.URLParam(r, "id"))
+	items, err := h.Entries.History(r.Context(), organization.FromContext(r.Context()).ID, chi.URLParam(r, "kind"), chi.URLParam(r, "id"), access(r))
 	if err != nil {
 		h.entriesError(w, r, err)
 		return

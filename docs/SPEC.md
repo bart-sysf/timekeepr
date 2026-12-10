@@ -360,12 +360,14 @@ Omit `billable_override` to inherit the rules; send `false` or `true` to overrid
 
 Users create and revoke their own organization-bound tokens in Settings. Secrets are high-entropy, shown once and stored as digests with a label, expiry, last-used time and preset. Two presets exist in v1:
 
+Tokens expire after 30, 90 or 365 days (default 90); there are no tokens without expiry. Disabling the account, resetting its password, removing the membership or restoring a backup revokes tokens permanently. Token requests need an `Idempotency-Key` on creates.
+
 | Preset | Allows |
 |---|---|
 | `agent` | Read reference data (customers, projects, work types, routes); read, create and update the owner's own entries; the owner's own summary and outstanding work |
 | `agent-reports` | Everything in `agent`, plus organization-wide entry reads and reports |
 
-No token can manage tokens or memberships, process or reopen entries, or delete anything. A token stops working when its account is disabled, its membership removed, or it expires or is revoked. Use HTTPS (or an explicit local development connection) and redact credentials from logs.
+No token can manage tokens or memberships, process or reopen entries, or delete anything. A token stops working when its account is disabled, its membership removed, or it expires or is revoked. Use HTTPS (or an explicit local development connection) and redact credentials from logs. Rate limits for token requests arrive with the hardening milestone.
 
 API and MCP creates and processing requests require an idempotency key; the UI generates one where needed. Browser sessions may send an idempotency key; the web app always does. Keys are scoped by principal, organization and operation, and stored atomically with the mutation together with a request digest and the result. An identical retry returns the original result; reuse with a different payload is a conflict. Authorization happens before a stored result is replayed. Keys are kept at least 30 days and pruned safely. Similar entries are never deduplicated by content: identical work can be legitimate.
 
