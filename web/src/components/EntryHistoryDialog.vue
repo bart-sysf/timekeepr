@@ -31,7 +31,14 @@ watch(
   { immediate: true },
 )
 
-const ACTIONS = { created: 'entries.actionCreated', updated: 'entries.actionUpdated', deleted: 'entries.actionDeleted', restored: 'entries.actionRestored' } as const
+const ACTIONS = {
+  created: 'entries.actionCreated',
+  updated: 'entries.actionUpdated',
+  deleted: 'entries.actionDeleted',
+  restored: 'entries.actionRestored',
+  processed: 'entries.actionProcessed',
+  reopened: 'entries.actionReopened',
+} as const
 const when = (at: string) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
 const actor = (item: HistoryItem) => item.actor.display_name ?? t('entries.operator')
 const lines = (item: HistoryItem) => (item.action === 'updated' ? changeLines(item.changes, props.options, t, locale.value) : [])

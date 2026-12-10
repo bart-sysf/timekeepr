@@ -17,7 +17,8 @@ type Actor struct {
 	DisplayName string `json:"display_name,omitempty"`
 }
 
-// HistoryItem is one change of an entry.
+// HistoryItem is one change of an entry. Action is the audit action without the
+// resource: created, updated, deleted, restored, processed or reopened.
 type HistoryItem struct {
 	OccurredAt string          `json:"occurred_at"`
 	Action     string          `json:"action"`
