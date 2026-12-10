@@ -41,7 +41,15 @@ const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(en
             @click="emit('sort')"
           >
             {{ t('entries.date') }}
-            <span aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path :d="ascending ? 'M8 13V3M4 7l4-4 4 4' : 'M8 3v10M4 9l4 4 4-4'" />
+            </svg>
           </button>
         </th>
         <th scope="col">
@@ -145,7 +153,7 @@ const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(en
         <td :data-label="t('entries.billable')">
           {{ billing(entry) }}
         </td>
-        <td class="row-actions">
+        <td class="actions-cell">
           <EntryActions
             :entry="entry"
             :read-only="readOnly"

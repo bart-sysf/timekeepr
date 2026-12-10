@@ -115,6 +115,7 @@
 }
 .primary-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 .primary-nav a {
@@ -130,6 +131,16 @@
 .primary-nav a[aria-current='page'],
 .primary-nav a.router-link-active:not([data-overview]) {
   background: var(--color-shell-active);
+}
+@media (max-width: 39.99rem) {
+  /* Four destinations fit one row at 360px, Dutch labels included. */
+  .primary-nav {
+    gap: 0.125rem;
+  }
+  .primary-nav a {
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
+  }
 }
 .shell-header :focus-visible {
   outline-color: var(--color-shell-text);
@@ -590,6 +601,8 @@ table.records select {
 .record-dialog {
   inline-size: min(100% - 2rem, 28rem);
   max-block-size: calc(100dvh - 2rem);
+  /* Tailwind's reset clears the margin that centers a modal dialog. */
+  margin: auto;
   padding: 1.25rem;
   border: 1px solid var(--color-border);
   border-radius: 0.25rem;
@@ -685,9 +698,6 @@ table.records select {
 .entry-mode {
   justify-self: start;
   max-inline-size: 100%;
-}
-.entry-mode label {
-  white-space: normal;
 }
 .entry-row {
   display: flex;
@@ -791,12 +801,20 @@ table.entries-table .nowrap {
   white-space: nowrap;
 }
 .sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 1.5rem;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+.sort-button svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
 }
 .entry-kind {
   display: inline-flex;
@@ -822,6 +840,11 @@ table.entries-table .nowrap {
 
 .row-menu {
   position: relative;
+}
+/* A closed disclosure takes no layout space for its contents. */
+.row-menu:not([open]) > .row-menu-panel,
+.entry-filters:not([open]) > :not(summary) {
+  display: none;
 }
 .row-menu summary {
   padding: 0.25rem 0.625rem;
@@ -914,7 +937,26 @@ table.entries-table .nowrap {
   outline-color: var(--color-shell-text);
 }
 
+.record-dialog .entry-row > .field-wide {
+  flex-basis: 100%;
+}
+table.entries-table .actions-cell {
+  text-align: end;
+}
+
 @media (max-width: 39.99rem) {
+  .entry-mode {
+    justify-self: stretch;
+  }
+  .entry-mode label {
+    white-space: normal;
+  }
+  table.entries-table td.actions-cell {
+    justify-content: flex-start;
+  }
+  table.entries-table td.actions-cell::before {
+    content: none;
+  }
   .entry-row > .field,
   .entry-row > .field-narrow,
   .entry-row > .field-wide,
@@ -940,6 +982,7 @@ table.entries-table .nowrap {
   table.entries-table thead th.sort-column {
     display: block;
     padding-inline: 0;
+    border: 0;
   }
   table.entries-table td {
     padding-inline: 0;

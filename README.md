@@ -2,7 +2,7 @@
 
 A small, self-hosted application for registering business time and mileage, preparing billing summaries and reporting business activity. It replaces a spreadsheet; it is not an accounting or workforce management system.
 
-TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). There is no time or mileage registration yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
+TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). Members manage customers, projects, work types and routes, and register, search, edit and export time and mileage. There is no week view, billing, reporting or built-in backup yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
