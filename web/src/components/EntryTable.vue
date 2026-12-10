@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatKilometers } from '@/lib/distance'
 import { formatDuration } from '@/lib/duration'
-import { journeyText, type Entry, type EntryFilters } from '@/lib/entries'
+import { journeyText, stateLabel, type Entry, type EntryFilters } from '@/lib/entries'
 import { formatDate } from '@/lib/formatDate'
 import ArchivedBadge from './ArchivedBadge.vue'
 import EntryActions, { type EntryAction } from './EntryActions.vue'
@@ -15,10 +15,6 @@ const ascending = computed(() => props.sort === 'date_asc')
 
 const quantity = (entry: Entry) =>
   entry.kind === 'time' ? formatDuration(entry.duration_minutes) : t('routes.km', { value: formatKilometers(entry.distance_meters, locale.value) })
-const billing = (entry: Entry) => {
-  if (entry.state === 'processed') return t('entries.processed')
-  return entry.is_billable ? t('catalog.billable') : t('catalog.notBillable')
-}
 const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(entry.work_date, locale.value)}, ${entry.project.name}, ${quantity(entry)}`
 </script>
 
@@ -151,7 +147,7 @@ const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(en
           {{ quantity(entry) }}
         </td>
         <td :data-label="t('entries.billable')">
-          {{ billing(entry) }}
+          {{ stateLabel(entry, t) }}
         </td>
         <td class="actions-cell">
           <EntryActions
