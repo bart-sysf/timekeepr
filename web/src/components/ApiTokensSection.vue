@@ -167,10 +167,16 @@ async function revoke() {
           <td :data-label="t('tokens.hint')">
             <code>{{ token.hint }}…</code>
           </td>
-          <td :data-label="t('tokens.created')">
+          <td
+            class="when"
+            :data-label="t('tokens.created')"
+          >
             {{ formatTimestamp(token.created_at, locale) }}
           </td>
-          <td :data-label="t('tokens.expires')">
+          <td
+            class="when"
+            :data-label="t('tokens.expires')"
+          >
             <span>
               {{ formatTimestamp(token.expires_at, locale) }}
               <span
@@ -179,7 +185,10 @@ async function revoke() {
               >{{ t('tokens.expired') }}</span>
             </span>
           </td>
-          <td :data-label="t('tokens.lastUsed')">
+          <td
+            class="when"
+            :data-label="t('tokens.lastUsed')"
+          >
             {{ token.last_used_at ? formatTimestamp(token.last_used_at, locale) : t('tokens.never') }}
           </td>
           <td class="row-actions">

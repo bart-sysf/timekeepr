@@ -626,6 +626,26 @@ table.records select {
 table.tokens-table code {
   white-space: nowrap;
 }
+table.tokens-table .when {
+  font-variant-numeric: tabular-nums;
+}
+/* Seven columns need the entry table's tighter cells to fit from 640px. */
+@media (min-width: 40rem) {
+  table.tokens-table th,
+  table.tokens-table td {
+    padding-inline: 0.5rem;
+  }
+  /* A table cell, not the shared flex row: the row divider stays on one line. */
+  table.tokens-table td.row-actions {
+    display: table-cell;
+    text-align: end;
+  }
+}
+@media (min-width: 75rem) {
+  table.tokens-table .when {
+    white-space: nowrap;
+  }
+}
 .choices {
   display: grid;
   gap: 0.5rem;
