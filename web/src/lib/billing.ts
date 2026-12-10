@@ -187,6 +187,6 @@ export function selectedItems(sel: Selection): Item[] {
 const REASONS: StaleReason[] = ['version_conflict', 'already_processed', 'not_processed', 'not_billable', 'deleted', 'not_found']
 
 /** How many refused items there are per reason, in the order the dialog lists them. */
-export function staleCounts(items: { reason: string }[]): [StaleReason, number][] {
+export function staleCounts(items: { kind?: string; id?: string; reason: string }[]): [StaleReason, number][] {
   return REASONS.map((reason): [StaleReason, number] => [reason, items.filter((item) => item.reason === reason).length]).filter(([, n]) => n > 0)
 }

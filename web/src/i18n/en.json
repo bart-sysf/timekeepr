@@ -389,6 +389,61 @@
     "create": "Create token"
   },
   "billing": {
-    "title": "Billing"
+    "title": "Billing",
+    "status": "Status",
+    "state": {
+      "unprocessed": "Unprocessed",
+      "processed": "Processed",
+      "billable": "All billable"
+    },
+    "hours": {
+      "unprocessed": "Unprocessed hours",
+      "processed": "Processed hours",
+      "billable": "Billable hours"
+    },
+    "km": {
+      "unprocessed": "Unprocessed km",
+      "processed": "Processed km",
+      "billable": "Billable km"
+    },
+    "entries": "Entries",
+    "export": "Export CSV",
+    "totalsRegion": "Totals",
+    "entriesRegion": "Entries",
+    "selectionRegion": "Selection",
+    "byProject": "By customer and project",
+    "colProject": "Customer › project",
+    "colHours": "Hours",
+    "colKm": "Km",
+    "colEntries": "Entries",
+    "colText": "Description or purpose",
+    "total": "Total",
+    "empty": "No billable work matches these filters.",
+    "selectRow": "Select {date}, {project}, {quantity}",
+    "selectPage": "Select this page",
+    "selectedOf": "{n} of {total} selected.",
+    "selectAll": "Select all {total} matching",
+    "allSelected": "All {total} matching entries are selected.",
+    "tooLarge": "More than {limit} entries match. Narrow the filters to select them all.",
+    "selected": "{n} selected",
+    "clear": "Clear selection",
+    "markProcessed": "Mark processed",
+    "reopen": "Reopen",
+    "confirmProcessTitle": "Mark {n} entry processed? | Mark {n} entries processed?",
+    "confirmProcessBody": "Processed entries can't be changed until you reopen them.",
+    "confirmReopenTitle": "Reopen {n} entry? | Reopen {n} entries?",
+    "confirmReopenBody": "They become editable again and count as unprocessed.",
+    "processedToast": "{n} entry marked processed | {n} entries marked processed",
+    "reopenedToast": "{n} entry reopened | {n} entries reopened",
+    "staleTitle": "Nothing was changed",
+    "staleBody": "Some entries changed in the meantime or can't be processed.",
+    "reason": {
+      "version_conflict": "{n} changed by someone else",
+      "already_processed": "{n} already processed",
+      "not_processed": "{n} not processed",
+      "not_billable": "{n} not billable",
+      "deleted": "{n} deleted",
+      "not_found": "{n} no longer available"
+    }
   }
 }
