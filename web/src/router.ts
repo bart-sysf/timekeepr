@@ -9,7 +9,7 @@ import EntriesView from '@/views/EntriesView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
-import OrgOverviewView from '@/views/OrgOverviewView.vue'
+import OverviewView from '@/views/OverviewView.vue'
 import ProjectDetailView from '@/views/ProjectDetailView.vue'
 import ProjectsView from '@/views/ProjectsView.vue'
 import ReportsView from '@/views/ReportsView.vue'
@@ -19,7 +19,7 @@ import WeekView from '@/views/WeekView.vue'
 export const routes = [
   { path: '/login', component: LoginView, meta: { public: true, layout: 'bare', titleKey: 'login.title' } },
   { path: '/', component: HomeView, meta: { titleKey: 'noOrganization.title' } },
-  { path: '/o/:orgSlug', component: OrgOverviewView, meta: { titleKey: 'overview.title' } },
+  { path: '/o/:orgSlug', component: OverviewView, meta: { titleKey: 'overview.title' } },
   { path: '/o/:orgSlug/week', component: WeekView, meta: { titleKey: 'week.title' } },
   { path: '/o/:orgSlug/entries', component: EntriesView, meta: { titleKey: 'entries.title' } },
   { path: '/o/:orgSlug/billing', component: BillingView, meta: { titleKey: 'billing.title' } },

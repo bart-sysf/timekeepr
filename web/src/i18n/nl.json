@@ -34,7 +34,6 @@
   },
   "overview": {
     "title": "Overzicht",
-    "empty": "Registreer tijd en kilometers onder Registraties. Totalen en rapportages volgen in een latere versie.",
     "yourWork": "Jouw werk",
     "target": "Jouw doel voor {year}",
     "targetOf": "{actual} van {target}",

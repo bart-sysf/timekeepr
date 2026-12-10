@@ -139,10 +139,11 @@ describe('AppShell', () => {
   })
 
   it('shows nothing in the footer when the request fails', async () => {
-    const { wrapper, server } = await mountApp('/o/example')
+    const { wrapper } = await mountApp('/o/example')
+    const answer = get.getMockImplementation() as (path: string) => Promise<unknown>
     get.mockImplementation(async (path: string) => {
       if (path === '/meta') throw new Error('offline')
-      return { data: { items: server.orgs }, response: { status: 200 } }
+      return answer(path)
     })
     const second = track(mount(App, { global: { plugins: [wrapper.vm.$router, i18n] }, attachTo: document.body }))
     await flushPromises()
@@ -233,7 +234,7 @@ describe('routes', () => {
     await router.push('/o/sample')
     const wrapper = track(mount(App, { global: { plugins: [router, i18n] }, attachTo: document.body }))
     await flushPromises()
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
   })
 
   it('shows the not-found view for unknown pages with a link back', async () => {
@@ -255,7 +256,7 @@ describe('unavailable state', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="unavailable"]').exists()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/o/example')
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
   })
 
   it('is shown in Dutch', async () => {

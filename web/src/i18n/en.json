@@ -34,7 +34,6 @@
   },
   "overview": {
     "title": "Overview",
-    "empty": "Register time and mileage under Entries. Totals and reports come in a later release.",
     "yourWork": "Your work",
     "target": "Your target for {year}",
     "targetOf": "{actual} of {target}",

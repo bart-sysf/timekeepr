@@ -2385,3 +2385,141 @@ table.report-trips .report-state {
     min-inline-size: 0;
   }
 }
+
+/* Overview: my work and recent entries beside the target and outstanding billing. */
+.overview-page,
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.overview-page h1 {
+  margin: 0;
+}
+.overview-grid {
+  align-items: start;
+}
+.shell-main .overview-grid section {
+  max-inline-size: none;
+  min-inline-size: 0;
+}
+.shell-main .overview-grid :is(.overview-work, .overview-recent) {
+  padding: 0;
+}
+.overview-grid h2 {
+  margin: 0 0 0.75rem;
+}
+.overview-grid :is(.overview-work, .overview-recent) > h2 {
+  margin: 0;
+  padding: 1rem 1.25rem 0.5rem;
+}
+.overview-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.overview-table th,
+.overview-table td {
+  padding: 0.5rem 1.25rem;
+  border-block-end: 1px solid var(--color-border-subtle);
+  text-align: start;
+}
+.overview-table thead th {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.overview-table .num {
+  text-align: end;
+  white-space: nowrap;
+}
+.overview-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+.overview-progress {
+  margin-block-end: 0.5rem;
+}
+.overview-progress .target-percent {
+  font-weight: 650;
+}
+.overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-block-end: 0.75rem;
+}
+.overview-head h2 {
+  margin: 0;
+}
+.overview-grid .facts {
+  grid-template-columns: max-content 1fr;
+  margin: 0 0 0.5rem;
+}
+.overview-recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.overview-recent li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1.25rem;
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+.overview-what {
+  overflow-wrap: anywhere;
+}
+.overview-what .muted {
+  display: block;
+  font-size: 0.8125rem;
+}
+.overview-quantity {
+  text-align: end;
+  white-space: nowrap;
+}
+.overview-nothing {
+  padding: 0 1.25rem 0.75rem;
+}
+.overview-foot {
+  padding: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+@media (min-width: 64rem) {
+  /* The last row takes the slack, so each column's panels stay close together. */
+  .overview-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'work target'
+      'work outstanding'
+      'recent outstanding';
+  }
+  .overview-work {
+    grid-area: work;
+  }
+  .overview-target {
+    grid-area: target;
+  }
+  .overview-outstanding {
+    grid-area: outstanding;
+  }
+  .overview-recent {
+    grid-area: recent;
+  }
+}
+@media (max-width: 39.99rem) {
+  .overview-table th,
+  .overview-table td {
+    padding-inline: 0.75rem;
+  }
+  .overview-recent li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .overview-when {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+  }
+}
