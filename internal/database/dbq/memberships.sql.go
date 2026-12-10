@@ -48,6 +48,38 @@ func (q *Queries) InsertMembership(ctx context.Context, arg InsertMembershipPara
 	return err
 }
 
+const listMembershipStates = `-- name: ListMembershipStates :many
+SELECT user_id, removed_at FROM organization_memberships WHERE organization_id = ?1
+`
+
+type ListMembershipStatesRow struct {
+	UserID    string
+	RemovedAt sql.NullString
+}
+
+func (q *Queries) ListMembershipStates(ctx context.Context, organizationID string) ([]ListMembershipStatesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMembershipStates, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMembershipStatesRow
+	for rows.Next() {
+		var i ListMembershipStatesRow
+		if err := rows.Scan(&i.UserID, &i.RemovedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setMembershipRemovedAt = `-- name: SetMembershipRemovedAt :exec
 UPDATE organization_memberships SET removed_at = ?1
 WHERE organization_id = ?2 AND user_id = ?3

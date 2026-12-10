@@ -74,7 +74,7 @@ func orgDeletePlan(ctx context.Context, q *dbq.Queries, slug string) (Plan, erro
 	return Plan{OrgID: o.ID, Name: o.Name, Slug: o.Slug, Counts: map[string]int64{
 		"customers": c.Customers, "projects": c.Projects, "work_types": c.WorkTypes, "routes": c.Routes,
 		"time_entries": c.TimeEntries, "mileage_entries": c.MileageEntries, "memberships": c.Memberships,
-		"api_tokens": c.ApiTokens, "audit_events": c.AuditEvents}}, nil
+		"api_tokens": c.ApiTokens, "annual_hours_targets": c.AnnualHoursTargets, "audit_events": c.AuditEvents}}, nil
 }
 
 // BackupForDelete writes the backup taken before a deletion. A backup that
@@ -122,8 +122,8 @@ func (s *Service) DeleteOrg(ctx context.Context, plan Plan, backupFile string) e
 		if _, err := tx.ExecContext(ctx, auditNoDeleteTrigger); err != nil {
 			return err
 		}
-		// Audit events reference tokens and tokens reference memberships.
-		for _, purge := range []func(context.Context, string) error{q.PurgeAPITokens, q.PurgeMemberships, q.PurgeOrganization} {
+		// Audit events reference tokens; tokens and targets reference memberships.
+		for _, purge := range []func(context.Context, string) error{q.PurgeAPITokens, q.PurgeAnnualHoursTargets, q.PurgeMemberships, q.PurgeOrganization} {
 			if err := purge(ctx, id); err != nil {
 				return err
 			}

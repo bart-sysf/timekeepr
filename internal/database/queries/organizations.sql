@@ -34,6 +34,13 @@ JOIN organization_memberships m ON m.user_id = u.id
 WHERE m.organization_id = sqlc.arg(organization_id) AND m.removed_at IS NULL
 ORDER BY u.display_name, u.username;
 
+-- name: ListMembersWithRemovedForAPI :many
+SELECT u.id, u.username, u.display_name, u.disabled_at, m.removed_at
+FROM users u
+JOIN organization_memberships m ON m.user_id = u.id
+WHERE m.organization_id = sqlc.arg(organization_id)
+ORDER BY u.display_name, u.username;
+
 -- name: ListMembersForCLI :many
 SELECT u.username, u.display_name, u.disabled_at
 FROM users u

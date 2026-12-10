@@ -70,8 +70,8 @@ const officeRoute: Route = {
   updated_at: stamp,
 }
 const people = [
-  { id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false },
-  { id: BOB, username: 'bob', display_name: 'Bob Example', disabled: false },
+  { id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false, removed: false },
+  { id: BOB, username: 'bob', display_name: 'Bob Example', disabled: false, removed: false },
 ]
 
 let nextId = 600

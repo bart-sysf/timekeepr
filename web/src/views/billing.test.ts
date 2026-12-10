@@ -105,7 +105,7 @@ async function open(path = '/o/example/billing', over: Partial<Server> = {}) {
   backend({ me: alice, orgs: server.orgs })
   const list = <T,>(items: T[]) => ({ items, next_offset: null })
   const fixed: Record<string, unknown> = {
-    [`${orgBase}/members`]: { items: [{ id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false }] },
+    [`${orgBase}/members`]: { items: [{ id: alice.id, username: 'alice', display_name: 'Alice Example', disabled: false, removed: false }] },
     [`${orgBase}/customers`]: list([acme, harbor]),
     [`${orgBase}/projects`]: list([webshop, support, intake, training]),
     [`${orgBase}/work-types`]: list([development]),

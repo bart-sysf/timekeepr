@@ -71,6 +71,7 @@ Quantities are integers: `duration_minutes` and `distance_meters`. Dates are `YY
 No tool deletes, processes or reopens entries, or administers anything.
 
 The totals of `get_summary` and `get_unprocessed_work` are also available over REST at `reports/summary` and `reports/outstanding` under `/api/v1/organizations/{orgId}`.
+Grouped totals and the mileage trip log are available over REST at `reports/breakdown` and `reports/trip-log`; there are no MCP tools for them.
 
 ## Errors
 

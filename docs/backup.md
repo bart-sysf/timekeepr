@@ -96,6 +96,6 @@ docker compose exec timekeepr /timekeepr org delete example --backup /backups/be
 
 The command writes and verifies that backup, shows what will be removed and asks you to type the slug (or pass `--confirm example`). If you answer anything else, nothing is deleted and the backup stays. The server can keep running.
 
-It purges the organization's customers, projects, work types, routes, time and mileage entries, memberships, API tokens and audit history. One audit event remains that records the deletion, with the organization's name, slug and the counts. **Users are not deleted**; they keep their accounts and other memberships.
+It purges the organization's customers, projects, work types, routes, time and mileage entries, memberships, annual hours targets, API tokens and audit history. One audit event remains that records the deletion, with the organization's name, slug and the counts. **Users are not deleted**; they keep their accounts and other memberships.
 
 The data still exists in the backup, in earlier backups and in any replaced database, and remnants can stay in unused space inside the database file. If the data has to be gone, remove those copies too. Restoring a backup made before the deletion brings the organization back.

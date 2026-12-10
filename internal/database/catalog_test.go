@@ -40,8 +40,9 @@ func TestMigrationUpgradesAnM1Database(t *testing.T) {
 	db := open(t, dir)
 	seedCatalog(t, db)
 	// Roll the database back to M1: drop the later objects and the goose rows.
-	// goose refuses a missing older version, so 00004 and 00005 go too.
+	// goose refuses a missing older version, so 00004 to 00006 go too.
 	for _, stmt := range []string{
+		"DROP TABLE annual_hours_targets", "DELETE FROM goose_db_version WHERE version_id = 6",
 		"ALTER TABLE audit_events DROP COLUMN token_id", "DROP TABLE api_tokens",
 		"DELETE FROM goose_db_version WHERE version_id = 5",
 		"DROP TABLE idempotency_keys", "DROP TABLE mileage_entries", "DROP TABLE time_entries",

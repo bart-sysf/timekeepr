@@ -125,8 +125,8 @@ func TestRestartKeepsCreatedAt(t *testing.T) {
 	}
 	var versions int
 	must(t, second.SQL().QueryRow("SELECT count(*) FROM goose_db_version WHERE version_id > 0").Scan(&versions))
-	if versions != 5 {
-		t.Fatalf("applied %d migrations, want 5", versions)
+	if versions != 6 {
+		t.Fatalf("applied %d migrations, want 6", versions)
 	}
 }
 
@@ -146,10 +146,10 @@ func TestSchemaNewerThanBinaryIsRefusedAndUntouched(t *testing.T) {
 		t.Errorf("a refused open changed the database:\nbefore %s\nafter  %s", before, after)
 	}
 	var tooNew *SchemaTooNewError
-	if !errors.As(err, &tooNew) || tooNew.Database != 7 || tooNew.Supported != 5 {
-		t.Fatalf("got %v, want SchemaTooNewError{7, 5}", err)
+	if !errors.As(err, &tooNew) || tooNew.Database != 7 || tooNew.Supported != 6 {
+		t.Fatalf("got %v, want SchemaTooNewError{7, 6}", err)
 	}
-	want := "database: schema version 7 is newer than this TimeKeepr supports (5); upgrade TimeKeepr"
+	want := "database: schema version 7 is newer than this TimeKeepr supports (6); upgrade TimeKeepr"
 	if err.Error() != want {
 		t.Fatalf("got %q, want %q", err, want)
 	}

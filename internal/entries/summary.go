@@ -67,6 +67,36 @@ type MileageSums struct {
 	UnprocessedMeters int64 `json:"unprocessed_meters"`
 }
 
+func (t *TimeSums) add(r dbq.ListEntriesRow) {
+	n := r.DurationMinutes
+	t.TotalMinutes += n
+	switch {
+	case r.IsBillable != 1:
+		t.NonBillableMinutes += n
+		return
+	case r.ProcessedAt.Valid:
+		t.ProcessedMinutes += n
+	default:
+		t.UnprocessedMinutes += n
+	}
+	t.BillableMinutes += n
+}
+
+func (m *MileageSums) add(r dbq.ListEntriesRow) {
+	n := r.DistanceMeters
+	m.TotalMeters += n
+	switch {
+	case r.IsBillable != 1:
+		m.NonBillableMeters += n
+		return
+	case r.ProcessedAt.Valid:
+		m.ProcessedMeters += n
+	default:
+		m.UnprocessedMeters += n
+	}
+	m.BillableMeters += n
+}
+
 // SummaryProject are one project's amounts in a summary.
 type SummaryProject struct {
 	Project         Ref   `json:"project"`
@@ -158,37 +188,19 @@ func (s *Service) Summary(ctx context.Context, orgID string, acc Access, p Summa
 		},
 		func(p SummaryProject) (Ref, *Ref) { return p.Project, p.Customer },
 		func(item *SummaryProject, r dbq.ListEntriesRow) {
-			billable, processed := r.IsBillable == 1, r.ProcessedAt.Valid
+			billable := r.IsBillable == 1
 			if r.Kind == KindTime {
-				n, t := r.DurationMinutes, &out.Time
-				t.TotalMinutes += n
-				item.TimeMinutes += n
-				if !billable {
-					t.NonBillableMinutes += n
-					return
-				}
-				t.BillableMinutes += n
-				item.BillableMinutes += n
-				if processed {
-					t.ProcessedMinutes += n
-				} else {
-					t.UnprocessedMinutes += n
+				out.Time.add(r)
+				item.TimeMinutes += r.DurationMinutes
+				if billable {
+					item.BillableMinutes += r.DurationMinutes
 				}
 				return
 			}
-			n, m := r.DistanceMeters, &out.Mileage
-			m.TotalMeters += n
-			item.MileageMeters += n
-			if !billable {
-				m.NonBillableMeters += n
-				return
-			}
-			m.BillableMeters += n
-			item.BillableMeters += n
-			if processed {
-				m.ProcessedMeters += n
-			} else {
-				m.UnprocessedMeters += n
+			out.Mileage.add(r)
+			item.MileageMeters += r.DistanceMeters
+			if billable {
+				item.BillableMeters += r.DistanceMeters
 			}
 		})
 	return out, nil

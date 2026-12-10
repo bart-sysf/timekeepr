@@ -52,8 +52,9 @@ The owner can revoke a token at any time. `user disable` and `user set-password`
 |---|---|---|
 | Read the organization, customers, projects, work types, work type rules and routes | yes | yes |
 | List members | no | yes |
-| Read entries, their history, the week, the export, the summary, outstanding work and billing totals | its owner's | everyone's |
+| Read entries, their history, the week, the exports, the summary, the breakdown, the trip log, outstanding work, billing totals and annual targets | its owner's | everyone's |
 | Create and correct entries | its owner's | its owner's |
+| Set or remove annual targets (`annual-hours-targets`) | no | no |
 
 No token can delete, restore, process or reopen entries, read a billing selection, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
 
