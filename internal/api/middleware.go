@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"log/slog"
 	"mime"
 	"net/http"
 	"strings"
@@ -10,14 +11,14 @@ import (
 )
 
 const (
-	maxBodyBytes  = 64 << 10
-	cookieName    = "timekeepr_session"
-	msgUnauth     = "Authentication required."
-	msgBothAuth   = "Send either a session cookie or a bearer token, not both."
-	msgCrossOrig  = "Cross-origin request rejected."
-	msgNeedJSON   = "Content-Type must be application/json."
-	msgTooLarge   = "Request body too large."
-	msgValidation = "Validation failed."
+	maxBodyBytes   = 64 << 10
+	cookieName     = "timekeepr_session"
+	msgUnauth      = "Authentication required."
+	MsgBothAuth    = "Send either a session cookie or a bearer token, not both."
+	MsgCrossOrigin = "Cross-origin request rejected."
+	msgNeedJSON    = "Content-Type must be application/json."
+	msgTooLarge    = "Request body too large."
+	msgValidation  = "Validation failed."
 )
 
 func unsafeMethod(m string) bool {
@@ -28,27 +29,37 @@ func unsafeMethod(m string) bool {
 	return false
 }
 
-// originChecks protects unsafe methods: fetch-metadata/Origin protection, an
-// exact match with the external origin, and JSON bodies only.
-func (h *handlers) originChecks(next http.Handler) http.Handler {
+// CrossOriginCheck returns a test that reports whether a request that changes
+// data may come from where it says: fetch-metadata/Origin protection and an
+// exact match with the external origin.
+func CrossOriginCheck(externalOrigin string, log *slog.Logger) func(*http.Request) bool {
 	protection := http.NewCrossOriginProtection()
-	if h.ExternalOrigin != "" {
+	if externalOrigin != "" {
 		// The origin is validated and normalized by config.Load.
-		if err := protection.AddTrustedOrigin(h.ExternalOrigin); err != nil {
-			h.log.Error("trusted origin rejected", "error", err)
+		if err := protection.AddTrustedOrigin(externalOrigin); err != nil {
+			log.Error("trusted origin rejected", "error", err)
 		}
 	}
+	return func(r *http.Request) bool {
+		if protection.Check(r) != nil {
+			return false
+		}
+		origin := r.Header.Get("Origin")
+		return origin == "" || externalOrigin == "" || origin == externalOrigin
+	}
+}
+
+// originChecks protects unsafe methods: the cross-origin check and JSON
+// bodies only.
+func (h *handlers) originChecks(next http.Handler) http.Handler {
+	allowed := CrossOriginCheck(h.ExternalOrigin, h.log)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !unsafeMethod(r.Method) {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if err := protection.Check(r); err != nil {
-			WriteError(w, http.StatusForbidden, "cross_origin", msgCrossOrig, nil)
-			return
-		}
-		if origin := r.Header.Get("Origin"); origin != "" && h.ExternalOrigin != "" && origin != h.ExternalOrigin {
-			WriteError(w, http.StatusForbidden, "cross_origin", msgCrossOrig, nil)
+		if !allowed(r) {
+			WriteError(w, http.StatusForbidden, "cross_origin", MsgCrossOrigin, nil)
 			return
 		}
 		if r.ContentLength != 0 {
@@ -70,8 +81,8 @@ func (h *handlers) requireAuth(next http.Handler) http.Handler {
 		var p auth.Principal
 		err := errUnauth
 		if values, present := r.Header["Authorization"]; present {
-			if hasSessionCookie(r) {
-				WriteError(w, http.StatusBadRequest, "invalid_request", msgBothAuth, nil)
+			if HasSessionCookie(r) {
+				WriteError(w, http.StatusBadRequest, "invalid_request", MsgBothAuth, nil)
 				return
 			}
 			if secret, ok := bearerSecret(values); ok && h.Tokens != nil {
@@ -101,9 +112,9 @@ func bearerSecret(values []string) (string, bool) {
 	return secret, found && strings.EqualFold(scheme, "Bearer")
 }
 
-// hasSessionCookie reports whether a session cookie was sent at all, also one
+// HasSessionCookie reports whether a session cookie was sent at all, also one
 // whose value net/http would drop as malformed.
-func hasSessionCookie(r *http.Request) bool {
+func HasSessionCookie(r *http.Request) bool {
 	for _, line := range r.Header.Values("Cookie") {
 		for part := range strings.SplitSeq(line, ";") {
 			if name, _, _ := strings.Cut(strings.TrimSpace(part), "="); name == cookieName {

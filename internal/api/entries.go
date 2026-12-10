@@ -30,27 +30,37 @@ const (
 	maxKeyLength      = 255
 )
 
-// entriesError maps an entry service error to its response.
-func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err error) {
+// EntryError describes the response to an entry service error, for REST and
+// MCP alike. ok is false for an unexpected error, whose cause is never shown.
+func EntryError(err error) (status int, code, message string, fields []FieldError, ok bool) {
 	var fe *catalog.FieldError
 	switch {
 	case errors.Is(err, entries.ErrNotFound):
-		WriteError(w, http.StatusNotFound, "not_found", "Not found.", nil)
+		return http.StatusNotFound, "not_found", "Not found.", nil, true
 	case errors.Is(err, entries.ErrForbidden):
-		forbidden(w)
+		return http.StatusForbidden, "forbidden", msgForbidden, nil, true
 	case errors.Is(err, entries.ErrVersionConflict):
-		WriteError(w, http.StatusConflict, "version_conflict", "This record was changed by someone else.", nil)
+		return http.StatusConflict, "version_conflict", "This record was changed by someone else.", nil, true
 	case errors.Is(err, entries.ErrProcessed):
-		WriteError(w, http.StatusConflict, "entry_processed", "This entry is processed. Reopen it first.", nil)
+		return http.StatusConflict, "entry_processed", "This entry is processed. Reopen it first.", nil, true
 	case errors.Is(err, idempotency.ErrKeyReused):
-		WriteError(w, http.StatusConflict, "idempotency_key_reused", "This idempotency key was used with a different request.", nil)
+		return http.StatusConflict, "idempotency_key_reused", "This idempotency key was used with a different request.", nil, true
 	case errors.Is(err, entries.ErrExportTooLarge):
-		WriteError(w, http.StatusUnprocessableEntity, "export_too_large", "The export has more than 50,000 entries. Narrow the filters.", nil)
+		return http.StatusUnprocessableEntity, "export_too_large", "The export has more than 50,000 entries. Narrow the filters.", nil, true
 	case errors.As(err, &fe):
-		WriteError(w, http.StatusUnprocessableEntity, "validation_failed", msgValidation, []FieldError{{Field: fe.Field, Code: fe.Code}})
-	default:
-		h.internalError(w, r, err)
+		return http.StatusUnprocessableEntity, "validation_failed", msgValidation, []FieldError{{Field: fe.Field, Code: fe.Code}}, true
 	}
+	return 0, "", "", nil, false
+}
+
+// entriesError answers an entry service error.
+func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err error) {
+	status, code, message, fields, ok := EntryError(err)
+	if !ok {
+		h.internalError(w, r, err)
+		return
+	}
+	WriteError(w, status, code, message, fields)
 }
 
 // access limits an agent token to its owner's entries. Sessions and
@@ -72,7 +82,8 @@ func renderJSON(v any) ([]byte, error) {
 	return b.Bytes(), err
 }
 
-func validKey(key string) bool {
+// ValidIdempotencyKey reports whether key is 1 to 255 visible ASCII characters.
+func ValidIdempotencyKey(key string) bool {
 	if len(key) < 1 || len(key) > maxKeyLength {
 		return false
 	}
@@ -111,7 +122,7 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 		}
 		return nil, true
 	}
-	if len(keys) != 1 || !validKey(keys[0]) {
+	if len(keys) != 1 || !ValidIdempotencyKey(keys[0]) {
 		WriteError(w, http.StatusBadRequest, "invalid_request", "Invalid Idempotency-Key header.", nil)
 		return nil, false
 	}
