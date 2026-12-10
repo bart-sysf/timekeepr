@@ -581,6 +581,120 @@ describe('editing and clearing', () => {
   })
 })
 
+describe('undoing grid deletions', () => {
+  const toasts = () => all('toast').map((t) => t.textContent?.trim())
+  const undo = (target: Element, init: KeyboardEventInit = { ctrlKey: true }) => key(target, 'z', init)
+  const restored = () => post.mock.calls.map(([path]) => path as string).filter((path) => path.endsWith('/restore'))
+  const remove = async (day: number) => {
+    await focus(cell(DEV_ROW, day))
+    await key(cell(DEV_ROW, day), 'Backspace')
+  }
+  /** A week whose deletes and restores change what the server returns. */
+  async function openWorld(entries = [time(0, 240), time(1, 450)]) {
+    const opened = await open({ state: world({ time: entries }) })
+    const stored = [...entries]
+    del.mockImplementation(async (path: string) => {
+      opened.state.time = opened.state.time.filter((e) => !path.endsWith(e.id))
+      return ok({ version: 4 })
+    })
+    post.mockImplementation(async (path: string) => {
+      const entry = stored.find((e) => path.includes(e.id)) as TimeEntry
+      opened.state.time = [...opened.state.time, { ...entry, version: 5 }]
+      return ok(entry)
+    })
+    return { ...opened, ids: entries.map((e) => `${orgBase}/time-entries/${e.id}/restore`) }
+  }
+
+  it('undoes grid deletions in reverse order with Ctrl+Z', async () => {
+    const { ids } = await openWorld()
+    expect(need('week-grid').parentElement?.textContent?.replace(/\s+/g, ' ')).toContain('Ctrl+Z undo')
+    await remove(0)
+    await remove(1)
+    expect(toasts()).toEqual(['Entry deleted. Press Ctrl+Z to undo. Undo', 'Entry deleted. Press Ctrl+Z to undo. Undo'].map((t) => expect.stringContaining(t.slice(0, -5))))
+    await undo(cell(DEV_ROW, 3))
+    expect(restored()).toEqual([ids[1]])
+    expect(focused()).toEqual([DEV_ROW, 1])
+    expect(toasts()).toEqual([expect.stringContaining('Press Ctrl+Z'), 'Entry restored'])
+    // Also from the toast itself.
+    await undo(need('toast-action'))
+    expect(restored()).toEqual([ids[1], ids[0]])
+    expect(focused()).toEqual([DEV_ROW, 0])
+    expect(toasts()).toEqual(['Entry restored'])
+    await undo(cell(DEV_ROW, 0))
+    expect(restored()).toHaveLength(2)
+  })
+
+  it('ignores Ctrl+Z outside the grid and the toasts', async () => {
+    await openWorld()
+    await remove(0)
+    await undo(need('week-this'))
+    await undo(document.body)
+    expect(restored()).toEqual([])
+  })
+
+  it('clears the undo stack when the week changes', async () => {
+    await openWorld()
+    await remove(0)
+    await click(need('week-next'))
+    await click(need('week-prev'))
+    await undo(cell(DEV_ROW, 1))
+    expect(restored()).toEqual([])
+  })
+
+  it('uses Cmd+Z on macOS', async () => {
+    const platform = vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+    const { ids } = await openWorld()
+    await remove(0)
+    expect(toast()).toContain('Press Cmd+Z to undo.')
+    expect(need('week-grid').parentElement?.textContent?.replace(/\s+/g, ' ')).toContain('Cmd+Z undo')
+    await undo(cell(DEV_ROW, 0), { metaKey: true })
+    expect(restored()).toEqual([ids[0]])
+    platform.mockRestore()
+  })
+
+  it('keeps the item after a failed restore', async () => {
+    const { ids } = await openWorld()
+    await remove(0)
+    post.mockResolvedValueOnce(fail(500))
+    await undo(cell(DEV_ROW, 0))
+    expect(all('toast').at(-1)?.textContent).toContain('Something went wrong')
+    await undo(cell(DEV_ROW, 0))
+    expect(restored()).toEqual([ids[0], ids[0]])
+    expect(cell(DEV_ROW, 0).textContent).toContain('4:00')
+  })
+
+  it('drops the item when its toast Undo is clicked', async () => {
+    await openWorld()
+    await remove(0)
+    await click(need('toast-action'))
+    await undo(cell(DEV_ROW, 0))
+    expect(restored()).toHaveLength(1)
+  })
+
+  it('leaves Ctrl+Z alone in the cell editor', async () => {
+    await openWorld()
+    await remove(0)
+    await focus(cell(DEV_ROW, 1))
+    await key(cell(DEV_ROW, 1), 'Enter')
+    const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })
+    editor().dispatchEvent(event)
+    await flushPromises()
+    expect(event.defaultPrevented).toBe(false)
+    expect(restored()).toEqual([])
+  })
+
+  it('does not stack list-dialog deletes', async () => {
+    await openWorld([time(2, 180), time(2, 120)])
+    await click(cell(DEV_ROW, 2))
+    await click(all('week-entry-delete')[0] as HTMLElement)
+    expect(toast()).toContain('Entry deleted')
+    expect(toast()).not.toContain('Ctrl+Z')
+    await click(need('week-list-close'))
+    await undo(cell(DEV_ROW, 2))
+    expect(restored()).toEqual([])
+  })
+})
+
 describe('dialogs', () => {
   const dialog = () => need<HTMLDialogElement>('week-cell-dialog')
 

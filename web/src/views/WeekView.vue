@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import EntryEditDialog from '@/components/EntryEditDialog.vue'
@@ -29,7 +29,7 @@ import {
 import { personOptions, showsPerson, type EntryOptions } from '@/lib/entryOptions'
 import { writeLastEntry } from '@/lib/lastEntry'
 import { session } from '@/lib/session'
-import { showToast } from '@/lib/toast'
+import { dismissToast, showToast } from '@/lib/toast'
 import {
   addDays,
   canGoBack,
@@ -40,6 +40,7 @@ import {
   dayShort,
   getWeek,
   isoWeek,
+  isUndoKey,
   isWeekStart,
   localMileageKey,
   localRows,
@@ -55,6 +56,7 @@ import {
   rowQuantity,
   rowTitle,
   serverRows,
+  undoKeys,
   weekRangeLabel,
   writeLocalRows,
   type CellRef,
@@ -198,10 +200,22 @@ watch(
   },
   { immediate: true },
 )
+// What Ctrl+Z restores: this visit's grid deletions, newest last.
+interface Deletion {
+  orgId: string
+  entry: WeekEntry
+  version: number
+  /** Where the grid deleted it; a delete from a cell's list has none. */
+  cell?: CellRef
+  toastId: number
+}
+let undoStack: Deletion[] = []
+
 watch(
   [() => org.value?.id, startParam, userParam],
   () => {
     if (!onWeekRoute()) return
+    undoStack = []
     editing.value = listCell.value = editingEntry.value = rowDialog.value = null
     week.value = null
     rows.value = { time: [], mileage: [] }
@@ -398,7 +412,8 @@ function remember(row: Row, stored: LocalRows) {
 }
 
 const removing = new Set<string>()
-async function remove(row: Row, entry: WeekEntry) {
+async function remove(row: Row, entry: WeekEntry, cell?: CellRef) {
+  const stack = undoStack
   const orgId = org.value?.id
   const shown = week.value
   if (!orgId || !shown || removing.has(entry.id)) return
@@ -415,8 +430,13 @@ async function remove(row: Row, entry: WeekEntry) {
       remember(row, stored)
       writeLocalRows(shown.user.id, orgId, shown.start, stored)
     }
-    const { version } = result.data
-    showToast({ message: t('entries.deleted'), action: { label: t('entries.undo'), run: () => void undo(orgId, entry, version) }, timeoutMs: 10_000 })
+    const deletion: Deletion = { orgId, entry, version: result.data.version, cell, toastId: 0 }
+    deletion.toastId = showToast({
+      message: cell ? t('week.deletedUndo', { keys: undoKeys() }) : t('entries.deleted'),
+      action: { label: t('entries.undo'), run: () => void undo(deletion) },
+      timeoutMs: 10_000,
+    })
+    if (cell) stack.push(deletion)
   } else if (stale(result)) {
     staleToast(result)
   } else {
@@ -426,17 +446,42 @@ async function remove(row: Row, entry: WeekEntry) {
   await loadWeek()
 }
 
-async function undo(orgId: string, entry: WeekEntry, version: number) {
+async function undo(deletion: Deletion) {
+  const stack = undoStack
+  const at = stack.indexOf(deletion)
+  if (at >= 0) stack.splice(at, 1)
+  const { orgId, entry, version, cell, toastId } = deletion
   const result = await restoreEntry(orgId, entry.kind, entry.id, version)
-  showToast({ message: result.ok ? t('entries.restored') : t('errors.generic') })
-  if (result.ok) await loadWeek()
+  if (!result.ok) {
+    showToast({ message: t('errors.generic') })
+    // Back for another try, unless the week was left meanwhile.
+    if (at >= 0) stack.push(deletion)
+    return
+  }
+  dismissToast(toastId)
+  await loadWeek()
+  showToast({ message: t('entries.restored') })
+  if (cell && stack === undoStack) await focusCell(cell.rowKey, cell.day)
 }
+function undoLast() {
+  const last = undoStack.at(-1)
+  if (last) void undo(last)
+}
+// The grid's cells report the shortcut themselves; a focused toast does not.
+function undoFromToast(event: KeyboardEvent) {
+  if (!isUndoKey(event) || !(event.target as Element).closest('.toast-region')) return
+  event.preventDefault()
+  undoLast()
+}
+onMounted(() => document.addEventListener('keydown', undoFromToast))
+onBeforeUnmount(() => document.removeEventListener('keydown', undoFromToast))
 
 async function clear(cell: CellRef) {
   const row = findRow(cell.rowKey)
   const [entry] = entriesAt(cell)
   if (!row || !entry) return
-  await remove(row, entry)
+  // Only the grid has the shortcut; the day view keeps the toast's button.
+  await remove(row, entry, wide.value ? { rowKey: cell.rowKey, day: cell.day } : undefined)
   void focusCell(cell.rowKey, cell.day)
 }
 
@@ -662,6 +707,7 @@ function removeRow(rowKey: string) {
         @blur="blurred"
         @save="savePrompt"
         @remove-row="removeRow"
+        @undo="undoLast"
       >
         <template v-if="writable">
           <button

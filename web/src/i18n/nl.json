@@ -320,6 +320,7 @@
     "range": "Vul tussen 0:01 en 24:00 uur in."
   },
   "week": {
+    "deletedUndo": "Registratie verwijderd. Druk op {keys} om te herstellen.",
     "title": "Week",
     "weekNumber": "Week {n}",
     "previous": "Vorige week",
@@ -349,6 +350,7 @@
     "empty": "leeg",
     "gridLabel": "Week {n}, {name}",
     "keys": {
+      "undo": "herstellen",
       "move": "verplaatsen",
       "enter": "invullen",
       "clear": "wissen"

@@ -320,6 +320,7 @@
     "range": "Enter between 0:01 and 24:00 hours."
   },
   "week": {
+    "deletedUndo": "Entry deleted. Press {keys} to undo.",
     "title": "Week",
     "weekNumber": "Week {n}",
     "previous": "Previous week",
@@ -349,6 +350,7 @@
     "empty": "empty",
     "gridLabel": "Week {n}, {name}",
     "keys": {
+      "undo": "undo",
       "move": "move",
       "enter": "enter a value",
       "clear": "clear"

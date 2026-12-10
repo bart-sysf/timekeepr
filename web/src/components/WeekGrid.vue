@@ -8,10 +8,12 @@ import {
   creatable,
   dayHeader,
   isoWeek,
+  isUndoKey,
   rowArchived,
   rowSubtitle,
   rowTitle,
   sum,
+  undoKeys,
   type CellContext,
   type CellRef,
   type Editing,
@@ -35,12 +37,14 @@ const emit = defineEmits<{
   blur: [cell: CellRef]
   save: [text: string]
   removeRow: [rowKey: string]
+  undo: [cell: CellRef]
 }>()
 const { t, locale } = useI18n()
 const cells = useWeekCells(() => props.context)
 const legendId = useId()
 const idBase = useId()
 const table = ref<HTMLTableElement>()
+const keys = undoKeys()
 
 const all = computed(() => [...props.rows.time, ...props.rows.mileage])
 const today = computed(() => props.week.days.indexOf(props.week.today))
@@ -77,6 +81,11 @@ function keydown(event: KeyboardEvent, row: Row, day: number) {
   const index = all.value.findIndex((r) => r.key === row.key)
   const cell = { rowKey: row.key, day }
   const { key, ctrlKey, metaKey, altKey, shiftKey } = event
+  if (isUndoKey(event)) {
+    event.preventDefault()
+    emit('undo', cell)
+    return
+  }
   if (altKey || metaKey) return
   if (ctrlKey) {
     if (key !== 'Home' && key !== 'End') return
@@ -335,6 +344,7 @@ const km = (meters: number) => (meters ? formatKilometers(meters, locale.value) 
         <span><kbd>←↑→↓</kbd> {{ t('week.keys.move') }}</span>
         <span><kbd>0–9</kbd>/<kbd>Enter</kbd> {{ t('week.keys.enter') }}</span>
         <span><kbd>Del</kbd> {{ t('week.keys.clear') }}</span>
+        <span><kbd>{{ keys }}</kbd> {{ t('week.keys.undo') }}</span>
         <span>
           <svg
             class="week-icon"
