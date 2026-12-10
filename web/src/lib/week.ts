@@ -313,5 +313,7 @@ export interface Editing extends CellRef {
   move: number
   error: string
   busy: boolean
+  /** Focus moved elsewhere while saving, so a success must not take it back. */
+  left: boolean
   prompt: { value: number; error: string } | null
 }

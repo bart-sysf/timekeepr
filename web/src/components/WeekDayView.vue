@@ -28,6 +28,7 @@ const emit = defineEmits<{
   text: [value: string]
   commit: [move: number]
   cancel: []
+  discard: []
   blur: [cell: CellRef]
   save: [text: string]
   removeRow: [rowKey: string]
@@ -44,6 +45,12 @@ watch(
   () => (selected.value = Math.max(0, today.value)),
   { immediate: true },
 )
+/** The editor belongs to the day on screen. */
+function select(day: number) {
+  if (day === selected.value) return
+  if (props.editing) emit('discard')
+  selected.value = day
+}
 const date = computed(() => props.week.days[selected.value] ?? props.week.start)
 const sections = computed(() => [
   { kind: 'time', title: t('week.time'), empty: t('week.noTimeRows'), rows: props.rows.time },
@@ -80,7 +87,7 @@ defineExpose({ focusCell })
         :class="{ 'week-today': index === today }"
         :aria-pressed="index === selected"
         :aria-current="index === today ? 'date' : undefined"
-        @click="selected = index"
+        @click="select(index)"
       >
         <span class="week-strip-day">{{ dayHeader(day.date, locale) }}</span>
         <span class="week-strip-total">{{ day.time_minutes ? formatDuration(day.time_minutes) : '–' }}</span>

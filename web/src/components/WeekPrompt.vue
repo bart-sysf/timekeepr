@@ -71,6 +71,7 @@ onMounted(() => {
           type="button"
           class="button button-secondary"
           data-testid="week-prompt-cancel"
+          :disabled="busy"
           @click="emit('cancel')"
         >
           {{ t('actions.cancel') }}

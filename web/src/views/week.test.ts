@@ -780,3 +780,108 @@ describe('day view', () => {
     expect(pressed()).toBe(0)
   })
 })
+
+describe('while a request is pending', () => {
+  /** A response that arrives when the test says so. */
+  function held() {
+    let answer: (value: unknown) => void = () => {}
+    return { promise: new Promise((resolve) => (answer = resolve)), answer: async (value: unknown) => { answer(value); await flushPromises() } }
+  }
+  const refused = (field: string) => ({ error: { error: { code: 'validation_failed', fields: [{ field, code: 'range' }] } }, response: { status: 422 } })
+
+  it('does not pretend to cancel a save that is under way', async () => {
+    await open()
+    const pending = held()
+    post.mockReturnValue(pending.promise)
+    await type(DEV_ROW, 2, '4')
+    await fill(need('week-prompt-input'), 'Review')
+    await submit(need('week-prompt'))
+    expect(need<HTMLButtonElement>('week-prompt-cancel').disabled).toBe(true)
+    await key(need('week-prompt-input'), 'Escape')
+    expect(byId('week-prompt')).not.toBeNull()
+    await pending.answer(ok({}, 201))
+    expect(byId('week-prompt')).toBeNull()
+  })
+
+  it('keeps a refused change visible after focus left the editor', async () => {
+    await open()
+    const pending = held()
+    patch.mockReturnValue(pending.promise)
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Enter')
+    await fill(editor(), '8')
+    await key(editor(), 'Enter')
+    await focus(need('week-next'))
+    await pending.answer(refused('duration_minutes'))
+    expect(document.querySelector('[role="alert"]')?.textContent?.trim()).toBe('This value is out of range.')
+    expect(document.activeElement).toBe(need('week-next'))
+  })
+
+  it('does not take focus back when a change succeeds after focus left', async () => {
+    await open()
+    const pending = held()
+    patch.mockReturnValue(pending.promise)
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Enter')
+    await fill(editor(), '8')
+    await key(editor(), 'Enter')
+    await focus(need('week-next'))
+    await pending.answer(ok({}))
+    expect(byId('week-editor')).toBeNull()
+    expect(document.activeElement).toBe(need('week-next'))
+  })
+
+  it('says so when the refused editor was replaced meanwhile', async () => {
+    await open()
+    const pending = held()
+    patch.mockReturnValue(pending.promise)
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Enter')
+    await fill(editor(), '8')
+    await key(editor(), 'Enter')
+    await focus(cell(DEV_ROW, 2))
+    await key(cell(DEV_ROW, 2), '1')
+    await pending.answer(refused('duration_minutes'))
+    expect(toast()).toContain('This value is out of range.')
+  })
+})
+
+describe('staying on what was shown', () => {
+  it('refetches the loaded week, also when the URL names none', async () => {
+    await open({ path: '/o/example/week' })
+    del.mockResolvedValue(ok({ version: 4 }))
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Delete')
+    const queries = get.mock.calls.filter(([p]) => p === `${orgBase}/week`).map(([, init]) => (init as Init).params?.query)
+    expect(queries).toEqual([{}, { start: START }])
+  })
+
+  it('drops the open prompt when the day view changes day', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    await open()
+    const day = (n: number) => all('week-day')[n] as HTMLElement
+    await click(all('week-value')[0] as HTMLElement)
+    await fill(editor(), '5')
+    await key(editor(), 'Enter')
+    await click(day(5))
+    await click(day(3))
+    expect(byId('week-prompt')).toBeNull()
+    expect(byId('week-editor')).toBeNull()
+  })
+
+  it('does not bring back an old error of the add form', async () => {
+    await open()
+    post.mockResolvedValue({ error: { error: { code: 'validation_failed', fields: [{ field: 'project_id', code: 'unavailable' }] } }, response: { status: 422 } })
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), 'Enter', { shiftKey: true })
+    await click(need('week-add-entry'))
+    await fill(need('week-add-quantity'), '1')
+    await fill(need('week-add-text'), 'Testing')
+    await submit(need('week-add-text'))
+    const dialog = need('week-cell-dialog')
+    expect(dialog.textContent).toContain("This choice isn't available.")
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Cancel') as HTMLElement)
+    await click(need('week-add-entry'))
+    expect(dialog.textContent).not.toContain("This choice isn't available.")
+  })
+})

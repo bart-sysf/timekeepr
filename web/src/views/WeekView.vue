@@ -158,7 +158,7 @@ async function loadWeek() {
   const orgId = org.value?.id
   if (!orgId || !onWeekRoute()) return
   const request = ++latest
-  const start = startParam.value
+  const start = startParam.value || week.value?.start || ''
   const user = userParam.value
   weekFailed.value = false
   const result = await getWeek(orgId, { ...(start ? { start } : {}), ...(user ? { user_id: user } : {}) })
@@ -168,7 +168,7 @@ async function loadWeek() {
     lastStart.value = result.data.start
     rebuild()
   } else if (result.kind === 'notfound' && user) {
-    await router.replace({ query: queryOf(start, '') })
+    await router.replace({ query: queryOf(startParam.value, '') })
   } else {
     week.value = null
     weekFailed.value = true
@@ -233,7 +233,7 @@ async function focusCell(rowKey: string, day: number) {
 }
 
 function begin(cell: CellRef, value: string, select = false) {
-  editing.value = { ...cell, text: value, select, move: 1, error: '', busy: false, prompt: null }
+  editing.value = { ...cell, text: value, select, move: 1, error: '', busy: false, left: false, prompt: null }
 }
 
 function activate(cell: CellRef) {
@@ -253,11 +253,24 @@ function finish(current: Editing, move: number) {
   editing.value = null
   void focusCell(current.rowKey, current.day + move)
 }
+/** After a save: leaves focus alone when it already moved on. */
+function saved(current: Editing, move: number) {
+  if (editing.value !== current) return
+  if (current.left) editing.value = null
+  else finish(current, move)
+}
+// A request under way can't be taken back, so its editor stays until the answer.
 const cancel = () => {
-  if (editing.value) finish(editing.value, 0)
+  if (editing.value && !editing.value.busy) finish(editing.value, 0)
+}
+const discard = () => {
+  if (!editing.value?.busy) editing.value = null
 }
 function blurred(cell: CellRef) {
-  if (editing.value?.rowKey === cell.rowKey && editing.value.day === cell.day && !editing.value.prompt) editing.value = null
+  const current = editing.value
+  if (current?.rowKey !== cell.rowKey || current.day !== cell.day || current.prompt) return
+  if (current.busy) current.left = true
+  else editing.value = null
 }
 
 /** A refused change of a stored entry: the shown week is stale. */
@@ -295,16 +308,18 @@ async function commit(move: number) {
   const result = await updateEntry(orgId, row.kind, entry.id, entry.version, { [field]: parsed.value })
   if (result.ok) {
     await loadWeek()
-    if (editing.value === current) finish(current, move)
+    saved(current, move)
     return
   }
   current.busy = false
   if (result.status === 422) {
     form.reset()
     form.fail(result)
-    current.error = form.fieldError(field) || t('errors.generic')
+    const message = form.fieldError(field) || t('errors.generic')
+    if (editing.value === current) current.error = message
+    else showToast({ message })
   } else if (stale(result)) {
-    if (editing.value === current) finish(current, 0)
+    saved(current, 0)
     staleToast(result)
     await loadWeek()
   } else {
@@ -354,8 +369,9 @@ async function savePrompt(value: string) {
   current.busy = true
   const error = await create(row, current.day, current.prompt.value, description)
   current.busy = false
-  if (error) current.prompt.error = error
-  else if (editing.value === current) finish(current, current.move)
+  if (!error) saved(current, current.move)
+  else if (editing.value === current) current.prompt.error = error
+  else showToast({ message: error })
 }
 
 const summary = computed(() => {
@@ -642,6 +658,7 @@ function removeRow(rowKey: string) {
         @text="(value: string) => editing && (editing.text = value)"
         @commit="commit"
         @cancel="cancel"
+        @discard="discard"
         @blur="blurred"
         @save="savePrompt"
         @remove-row="removeRow"
@@ -688,6 +705,7 @@ function removeRow(rowKey: string) {
         @edit="(entry) => (editingEntry = entry)"
         @remove="removeFromList"
         @add="addFromList"
+        @reset="listError = ''"
       />
       <EntryEditDialog
         :entry="editingEntry"

@@ -23,6 +23,7 @@ const emit = defineEmits<{
   edit: [entry: WeekEntry]
   remove: [entry: WeekEntry]
   add: [value: number, text: string, done: () => void]
+  reset: []
 }>()
 const { t, locale } = useI18n()
 const id = useId()
@@ -37,6 +38,7 @@ const textError = ref('')
 function reset() {
   adding.value = false
   quantity.value = text.value = quantityError.value = textError.value = ''
+  emit('reset')
 }
 watch(() => props.open, reset)
 
