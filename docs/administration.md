@@ -8,7 +8,7 @@ docker compose exec timekeepr /timekeepr user list
 
 All commands read the usual `TIMEKEEPR_*` environment variables (only `TIMEKEEPR_DATA_DIR` matters) and print `timekeepr: <message>` on standard error when they fail. Exit codes: `0` success, `1` a rule or runtime failure, `2` a usage error (unknown command or flag, missing argument).
 
-Every command that changes data writes an audit event in the same transaction. M1 only records events; there is no way to browse them yet.
+Every command that changes data writes an audit event in the same transaction (`backup create` writes its event after the copy). Events are only recorded; there is no way to browse them yet.
 
 ## Passwords
 
@@ -34,8 +34,13 @@ A password is valid UTF-8, at least 12 characters and at most 256 bytes. There i
 | `org members S` | Lists the active members of an organization. |
 | `org archive S` / `org restore S` | Archives or restores an organization. Archived organizations stay visible to their members but cannot get new members. |
 | `org add-user S U` / `org remove-user S U` | Adds a user to an organization (reactivating a removed membership), or removes the membership. |
+| `org delete S --backup FILE [--confirm S]` | Permanently removes an archived organization and its data, after writing and verifying a backup to the new file `FILE`. Asks for the slug unless `--confirm` gives it. Users stay. |
+| `backup create --output FILE` | Writes a verified copy of the database to the new file `FILE`, also while the server runs. |
+| `backup restore --input FILE\|- [--yes]` | Replaces the database with a backup (`-` reads it from standard input and needs `--yes`). The server must be stopped. Revokes all sessions and keeps the replaced database. |
 
-Commands that find the object already in the wanted state (disable a disabled user, add a current member) exit `0`, say so and change nothing. `org delete` does not exist yet; it arrives with backups in M3.
+[Backup, restore and organization deletion](backup.md) describes these three in full.
+
+Commands that find the object already in the wanted state (disable a disabled user, add a current member) exit `0`, say so and change nothing.
 
 Removing a membership does not end the user's sessions. The next request for that organization fails with "not found", while the user's other organizations keep working. Disabling a user or setting a new password ends all their sessions.
 

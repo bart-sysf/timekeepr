@@ -285,7 +285,7 @@ func TestOrganizationCommands(t *testing.T) {
 	expect(t, dir, "", 0, "restored organization example\n", "", "org", "restore", "example")
 	expect(t, dir, "", 0, "organization example is already active\n", "", "org", "restore", "example")
 	expect(t, dir, "", 1, "", "timekeepr: no organization nope\n", "org", "archive", "nope")
-	expect(t, dir, "", 2, "", "timekeepr: unknown command org delete", "org", "delete", "example")
+	expect(t, dir, "", 2, "", "timekeepr: missing --backup\n", "org", "delete", "example")
 
 	var actions []string
 	for _, e := range events(t, dir) {

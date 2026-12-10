@@ -215,6 +215,25 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
+// NewestVersion returns the newest embedded migration version.
+func NewestVersion() int64 {
+	// sql.Open only prepares a pool; reading the sources never connects.
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		panic(err) // the driver is registered above
+	}
+	defer db.Close()
+	_, newest, err := newProvider(db)
+	if err != nil {
+		panic(err) // the migrations are embedded in the binary
+	}
+	return newest
+}
+
+// Migrate applies the embedded migrations to db. It refuses a database with a
+// newer schema.
+func Migrate(ctx context.Context, db *sql.DB) error { return migrate(ctx, db) }
+
 // SQL returns the connection pool.
 func (d *DB) SQL() *sql.DB { return d.sql }
 
@@ -224,11 +243,17 @@ func (d *DB) Queries() *dbq.Queries { return dbq.New(d.sql) }
 // Tx runs fn in one transaction: it commits when fn returns nil and rolls back
 // otherwise.
 func (d *DB) Tx(ctx context.Context, fn func(q *dbq.Queries) error) error {
+	return d.TxRaw(ctx, func(_ *sql.Tx, q *dbq.Queries) error { return fn(q) })
+}
+
+// TxRaw is Tx for the rare change that also needs a statement sqlc cannot
+// generate, such as dropping a trigger.
+func (d *DB) TxRaw(ctx context.Context, fn func(tx *sql.Tx, q *dbq.Queries) error) error {
 	tx, err := d.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("database: begin: %w", err)
 	}
-	if err := fn(dbq.New(tx)); err != nil {
+	if err := fn(tx, dbq.New(tx)); err != nil {
 		_ = tx.Rollback()
 		return err
 	}

@@ -40,7 +40,7 @@ type cli struct {
 	stdout, stderr io.Writer
 }
 
-// runAdmin runs the admin, user and org command groups.
+// runAdmin runs the admin, user, org and backup command groups.
 func runAdmin(ctx context.Context, group string, args, environ []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	c := &cli{ctx: ctx, environ: environ, stdin: stdin, stdout: stdout, stderr: stderr}
 	err := c.dispatch(group, args)
@@ -87,6 +87,7 @@ var positionalNames = map[string][]string{
 	"user set-password": {"username"}, "user disable": {"username"}, "user enable": {"username"}, "user delete": {"username"},
 	"org members": {"slug"}, "org archive": {"slug"}, "org restore": {"slug"},
 	"org add-user": {"slug", "username"}, "org remove-user": {"slug", "username"},
+	"org delete": {"slug"}, "backup create": nil, "backup restore": nil,
 	"user list": nil, "org list": nil,
 }
 
@@ -133,6 +134,12 @@ func (c *cli) dispatch(group string, args []string) error {
 		return c.simple("org add-user", rest, 2, c.orgAddUser)
 	case "org remove-user":
 		return c.simple("org remove-user", rest, 2, c.orgRemoveUser)
+	case "org delete":
+		return c.orgDelete(rest)
+	case "backup create":
+		return c.backupCreate(rest)
+	case "backup restore":
+		return c.backupRestore(rest)
 	}
 	return usageErr("unknown command %s %s", group, cmd)
 }

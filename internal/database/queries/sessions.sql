@@ -23,3 +23,6 @@ UPDATE sessions SET revoked_at = sqlc.arg(revoked_at) WHERE user_id = sqlc.arg(u
 
 -- name: DeleteStaleSessions :exec
 DELETE FROM sessions WHERE expires_at < sqlc.arg(now) OR (revoked_at IS NOT NULL AND revoked_at < sqlc.arg(revoked_before));
+
+-- name: RevokeAllSessions :execrows
+UPDATE sessions SET revoked_at = sqlc.arg(revoked_at) WHERE revoked_at IS NULL;

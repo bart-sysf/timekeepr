@@ -19,7 +19,7 @@ COPY . .
 COPY --from=web /src/web/dist/ ./internal/webassets/dist/
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/timekeepr ./cmd/timekeepr \
- && mkdir -p /out/data && chown 65532:65532 /out/data
+ && mkdir -p /out/data /out/backups && chown 65532:65532 /out/data /out/backups
 
 FROM gcr.io/distroless/static-debian13:nonroot
 LABEL org.opencontainers.image.source="https://github.com/bart-sysf/timekeepr" \
@@ -27,6 +27,7 @@ LABEL org.opencontainers.image.source="https://github.com/bart-sysf/timekeepr" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/timekeepr /timekeepr
 COPY --from=build --chown=65532:65532 /out/data /data
+COPY --from=build --chown=65532:65532 /out/backups /backups
 USER 65532:65532
 ENV TIMEKEEPR_LISTEN=:8080 TIMEKEEPR_DATA_DIR=/data
 EXPOSE 8080
