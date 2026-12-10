@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api } from '@/lib/api/client'
 import { session } from '@/lib/session'
+import NavMore from './NavMore.vue'
 import OrganizationSwitcher from './OrganizationSwitcher.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import ToastHost from './ToastHost.vue'
@@ -11,6 +12,10 @@ import ToastHost from './ToastHost.vue'
 const { t } = useI18n()
 const route = useRoute()
 const currentOrg = computed(() => session.organizations.find((o) => o.slug === route.params.orgSlug))
+/** Catalog and settings: in the bar from 40rem, behind More below it. */
+const catalog = computed(() =>
+  (['customers', 'projects', 'settings'] as const).map((section) => ({ section, to: `/o/${currentOrg.value?.slug}/${section}`, label: t(`nav.${section}`) })),
+)
 const version = ref<string | null>(null)
 
 onMounted(async () => {
@@ -46,8 +51,17 @@ onMounted(async () => {
         >{{ t('nav.overview') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/week`">{{ t('nav.week') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/entries`">{{ t('nav.entries') }}</RouterLink>
-        <RouterLink :to="`/o/${currentOrg.slug}/customers`">{{ t('nav.customers') }}</RouterLink>
-        <RouterLink :to="`/o/${currentOrg.slug}/projects`">{{ t('nav.projects') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}/billing`">{{ t('nav.billing') }}</RouterLink>
+        <RouterLink
+          v-for="link in catalog"
+          :key="link.section"
+          :to="link.to"
+          class="nav-catalog"
+          :class="{ 'is-section': route.meta.section === link.section }"
+        >
+          {{ link.label }}
+        </RouterLink>
+        <NavMore :links="catalog" />
       </nav>
       <SettingsMenu />
     </header>

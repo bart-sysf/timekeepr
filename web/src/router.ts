@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { i18n } from '@/i18n'
 import { setUnauthorizedHandler } from '@/lib/api/client'
 import { clear, ensureLoaded, session } from '@/lib/session'
+import BillingView from '@/views/BillingView.vue'
 import CustomerDetailView from '@/views/CustomerDetailView.vue'
 import CustomersView from '@/views/CustomersView.vue'
 import EntriesView from '@/views/EntriesView.vue'
@@ -20,11 +21,12 @@ export const routes = [
   { path: '/o/:orgSlug', component: OrgOverviewView, meta: { titleKey: 'overview.title' } },
   { path: '/o/:orgSlug/week', component: WeekView, meta: { titleKey: 'week.title' } },
   { path: '/o/:orgSlug/entries', component: EntriesView, meta: { titleKey: 'entries.title' } },
-  { path: '/o/:orgSlug/customers', component: CustomersView, meta: { titleKey: 'customers.title' } },
-  { path: '/o/:orgSlug/customers/:id', component: CustomerDetailView, meta: { titleKey: 'customers.detailTitle' } },
-  { path: '/o/:orgSlug/projects', component: ProjectsView, meta: { titleKey: 'projects.title' } },
-  { path: '/o/:orgSlug/projects/:id', component: ProjectDetailView, meta: { titleKey: 'projects.detailTitle' } },
-  { path: '/o/:orgSlug/settings', component: SettingsView, meta: { titleKey: 'orgSettings.title' } },
+  { path: '/o/:orgSlug/billing', component: BillingView, meta: { titleKey: 'billing.title' } },
+  { path: '/o/:orgSlug/customers', component: CustomersView, meta: { titleKey: 'customers.title', section: 'customers' } },
+  { path: '/o/:orgSlug/customers/:id', component: CustomerDetailView, meta: { titleKey: 'customers.detailTitle', section: 'customers' } },
+  { path: '/o/:orgSlug/projects', component: ProjectsView, meta: { titleKey: 'projects.title', section: 'projects' } },
+  { path: '/o/:orgSlug/projects/:id', component: ProjectDetailView, meta: { titleKey: 'projects.detailTitle', section: 'projects' } },
+  { path: '/o/:orgSlug/settings', component: SettingsView, meta: { titleKey: 'orgSettings.title', section: 'settings' } },
   { path: '/:pathMatch(.*)*', component: NotFoundView, meta: { titleKey: 'notFound.title' } },
 ]
 

@@ -11,7 +11,10 @@
     "week": "Week",
     "entries": "Registraties",
     "customers": "Klanten",
-    "projects": "Projecten"
+    "projects": "Projecten",
+    "billing": "Facturatie",
+    "more": "Meer",
+    "settings": "Instellingen"
   },
   "settings": {
     "label": "Instellingen",
@@ -51,7 +54,8 @@
   },
   "account": {
     "signedInAs": "Ingelogd als {name}",
-    "logout": "Uitloggen"
+    "logout": "Uitloggen",
+    "menu": "Account"
   },
   "organization": {
     "label": "Organisatie",
@@ -125,7 +129,8 @@
     "emptyArchived": "Geen klanten voor dit filter.",
     "noProjects": "Nog geen projecten.",
     "archiveWithProjects": "Deze klant en de {count} actieve projecten archiveren?",
-    "archiveConfirmTitle": "Klant archiveren"
+    "archiveConfirmTitle": "Klant archiveren",
+    "back": "← Klanten"
   },
   "projects": {
     "title": "Projecten",
@@ -147,7 +152,8 @@
     "billability": "Declarabiliteit",
     "effective": "Geldt nu",
     "noWorkTypes": "Nog geen werksoorten. Voeg ze toe in de organisatie-instellingen.",
-    "saved": "Opgeslagen."
+    "saved": "Opgeslagen.",
+    "back": "← Projecten"
   },
   "rules": {
     "projectDefault": "Projectstandaard ({value})",
@@ -381,5 +387,63 @@
     "revoked": "Token ingetrokken",
     "limit": "Je hebt 20 actieve tokens. Trek er eerst een in.",
     "create": "Token maken"
+  },
+  "billing": {
+    "title": "Facturatie",
+    "status": "Status",
+    "state": {
+      "unprocessed": "Niet verwerkt",
+      "processed": "Verwerkt",
+      "billable": "Alle declarabele"
+    },
+    "hours": {
+      "unprocessed": "Niet verwerkte uren",
+      "processed": "Verwerkte uren",
+      "billable": "Declarabele uren"
+    },
+    "km": {
+      "unprocessed": "Niet verwerkte km",
+      "processed": "Verwerkte km",
+      "billable": "Declarabele km"
+    },
+    "entries": "Registraties",
+    "export": "CSV exporteren",
+    "totalsRegion": "Totalen",
+    "entriesRegion": "Registraties",
+    "selectionRegion": "Selectie",
+    "byProject": "Per klant en project",
+    "colProject": "Klant › project",
+    "colHours": "Uren",
+    "colKm": "Km",
+    "colEntries": "Registraties",
+    "colText": "Omschrijving of doel",
+    "total": "Totaal",
+    "empty": "Geen declarabel werk voor deze filters.",
+    "selectRow": "{date}, {project}, {quantity} selecteren",
+    "selectPage": "Deze pagina selecteren",
+    "selectedOf": "{n} van {total} geselecteerd.",
+    "selectAll": "Alle {total} overeenkomende selecteren",
+    "allSelected": "Alle {total} overeenkomende registraties zijn geselecteerd.",
+    "tooLarge": "Meer dan {limit} registraties komen overeen. Beperk de filters om ze allemaal te selecteren.",
+    "selected": "{n} geselecteerd",
+    "clear": "Selectie wissen",
+    "markProcessed": "Markeren als verwerkt",
+    "reopen": "Heropenen",
+    "confirmProcessTitle": "{n} registratie als verwerkt markeren? | {n} registraties als verwerkt markeren?",
+    "confirmProcessBody": "Verwerkte registraties kun je pas weer wijzigen nadat je ze heropent.",
+    "confirmReopenTitle": "{n} registratie heropenen? | {n} registraties heropenen?",
+    "confirmReopenBody": "Ze zijn weer te wijzigen en tellen als niet verwerkt.",
+    "processedToast": "{n} registratie als verwerkt gemarkeerd | {n} registraties als verwerkt gemarkeerd",
+    "reopenedToast": "{n} registratie heropend | {n} registraties heropend",
+    "staleTitle": "Er is niets gewijzigd",
+    "staleBody": "Sommige registraties zijn intussen gewijzigd of kunnen niet worden verwerkt.",
+    "reason": {
+      "version_conflict": "{n} gewijzigd door iemand anders",
+      "already_processed": "{n} al verwerkt",
+      "not_processed": "{n} niet verwerkt",
+      "not_billable": "{n} niet declarabel",
+      "deleted": "{n} verwijderd",
+      "not_found": "{n} niet meer beschikbaar"
+    }
   }
 }

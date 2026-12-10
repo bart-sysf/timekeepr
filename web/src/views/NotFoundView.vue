@@ -6,6 +6,7 @@ const { t } = useI18n()
 
 <template>
   <section>
+    <slot />
     <h1>{{ t('notFound.title') }}</h1>
     <p class="muted">
       {{ t('notFound.body') }}

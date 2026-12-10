@@ -5,13 +5,14 @@ import { useWide } from '@/composables/useWide'
 import { activeFilters, isEntryDate, MAX_SEARCH_RUNES, type EntryFilters } from '@/lib/entries'
 import { memberLabel, refLabel, showsPerson, type EntryOptions } from '@/lib/entryOptions'
 
-const props = defineProps<{ filters: EntryFilters; options: EntryOptions }>()
+/** `hideSearch` and `hideState` serve a screen that has no search and picks the state itself. */
+const props = defineProps<{ filters: EntryFilters; options: EntryOptions; hideSearch?: boolean; hideState?: boolean }>()
 const emit = defineEmits<{ change: [patch: Partial<EntryFilters>, replace?: boolean]; clear: [] }>()
 const { t } = useI18n()
 const uid = useId()
 const wide = useWide()
 const expanded = ref(false)
-const count = computed(() => activeFilters(props.filters))
+const count = computed(() => activeFilters(props.hideState ? { ...props.filters, state: '' } : props.filters))
 const showPerson = computed(() => showsPerson(props.options.members))
 const byName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => a.name.localeCompare(b.name))
 
@@ -76,7 +77,10 @@ const dateOrder = computed(() => (props.filters.date_from && props.filters.date_
       {{ count ? t('entries.filtersActive', { count }) : t('entries.filters') }}
     </summary>
     <div class="entry-row">
-      <div class="field field-wide">
+      <div
+        v-if="!hideSearch"
+        class="field field-wide"
+      >
         <label :for="`${uid}-q`">{{ t('entries.search') }}</label>
         <input
           :id="`${uid}-q`"
@@ -227,7 +231,10 @@ const dateOrder = computed(() => (props.filters.date_from && props.filters.date_
           </option>
         </select>
       </div>
-      <div class="field">
+      <div
+        v-if="!hideState"
+        class="field"
+      >
         <label :for="`${uid}-state`">{{ t('entries.state') }}</label>
         <select
           :id="`${uid}-state`"

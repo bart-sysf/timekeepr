@@ -20,11 +20,13 @@ export interface Failure {
   code: string
   /** Server field errors: field name to code (`taken`, `unavailable`, …). */
   fields: Record<string, string>
+  /** What a `selection_stale` refusal names. */
+  items?: { kind: string; id: string; reason: string }[]
 }
 export type Outcome<T> = { ok: true; data: T } | Failure
 
 interface ErrorBody {
-  error?: { code?: string; fields?: { field: string; code: string }[] }
+  error?: { code?: string; fields?: { field: string; code: string }[]; items?: Failure['items'] }
 }
 type Raw = (path: string, init?: unknown) => Promise<{ data?: unknown; error?: unknown; response: { status: number } }>
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -39,7 +41,9 @@ function failure(status: number, error: unknown): Failure {
   else if (code === 'organization_archived') kind = 'archived'
   else if (status === 404) kind = 'notfound'
   else if (Object.keys(fields).length > 0) kind = 'fields'
-  return { ok: false, kind, status, code, fields }
+  const result: Failure = { ok: false, kind, status, code, fields }
+  if (code === 'selection_stale') result.items = body.error?.items ?? []
+  return result
 }
 
 /** One API call. It never throws: a network failure is a failure of kind `error`. */

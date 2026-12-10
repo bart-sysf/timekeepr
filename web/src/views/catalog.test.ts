@@ -204,3 +204,37 @@ describe('project detail rules', () => {
     expect((wrapper.findAll<HTMLSelectElement>('[data-testid="rule-select"]')[1]?.element as HTMLSelectElement).value).toBe('')
   })
 })
+
+describe('detail back links', () => {
+  const back = (wrapper: ReturnType<typeof mount>) => wrapper.find('section > [data-testid="back-link"]:first-child')
+
+  it.each([
+    ['customers', 'c1', '← Customers'],
+    ['projects', 'p1', '← Projects'],
+  ])('leads from a %s page to the plain list, also while loading', async (kind, id, label) => {
+    backend({ me: alice, orgs: [example] })
+    const base = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
+    get.mockImplementation((p: string, init?: unknown) => (p.startsWith(orgBase) ? new Promise(() => {}) : base(p, init)))
+    const router = createAppRouter(createMemoryHistory())
+    void router.push(`/o/example/${kind}/${id}`)
+    await router.isReady()
+    const wrapper = mount(App, { global: { plugins: [router, i18n] }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    expect(back(wrapper).text()).toBe(label)
+    expect(back(wrapper).attributes('href')).toBe(`/o/example/${kind}`)
+  })
+
+  it('stays when the record does not exist or cannot load', async () => {
+    const missing = await mountAt('/o/example/customers/c1', {})
+    get.mockImplementation(async () => ({ error: { error: { code: 'not_found', message: 'x' } }, response: { status: 404 } }))
+    await missing.router.push('/o/example/customers/c2')
+    await flushPromises()
+    expect(missing.wrapper.find('main').text()).toContain('Page not found')
+    expect(back(missing.wrapper).attributes('href')).toBe('/o/example/customers')
+    get.mockImplementation(async () => fail(500))
+    await missing.router.push('/o/example/projects/p1')
+    await flushPromises()
+    expect(back(missing.wrapper).attributes('href')).toBe('/o/example/projects')
+  })
+})
