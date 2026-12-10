@@ -354,7 +354,7 @@ func TestCLIConfigAndSideBySideServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expect(t, dir, "", 1, "", "timekeepr: database schema version 9 does not match this binary (4); run the same TimeKeepr version as the server\n", "user", "list")
+	expect(t, dir, "", 1, "", "timekeepr: database schema version 9 does not match this binary (5); run the same TimeKeepr version as the server\n", "user", "list")
 }
 
 func TestCLIWithoutADatabaseWhileServerHoldsTheLock(t *testing.T) {

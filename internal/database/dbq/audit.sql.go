@@ -11,9 +11,9 @@ import (
 )
 
 const insertAuditEvent = `-- name: InsertAuditEvent :exec
-INSERT INTO audit_events (id, occurred_at, organization_id, actor_kind, actor_user_id, source, action, resource_type, resource_id, changes)
+INSERT INTO audit_events (id, occurred_at, organization_id, actor_kind, actor_user_id, source, action, resource_type, resource_id, changes, token_id)
 VALUES (?1, ?2, ?3, ?4, ?5,
-        ?6, ?7, ?8, ?9, ?10)
+        ?6, ?7, ?8, ?9, ?10, ?11)
 `
 
 type InsertAuditEventParams struct {
@@ -27,6 +27,7 @@ type InsertAuditEventParams struct {
 	ResourceType   string
 	ResourceID     sql.NullString
 	Changes        sql.NullString
+	TokenID        sql.NullString
 }
 
 func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) error {
@@ -41,6 +42,7 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 		arg.ResourceType,
 		arg.ResourceID,
 		arg.Changes,
+		arg.TokenID,
 	)
 	return err
 }

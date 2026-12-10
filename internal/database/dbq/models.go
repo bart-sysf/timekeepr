@@ -8,6 +8,20 @@ import (
 	"database/sql"
 )
 
+type ApiToken struct {
+	ID             string
+	OrganizationID string
+	UserID         string
+	Label          string
+	Preset         string
+	TokenDigest    string
+	TokenHint      string
+	CreatedAt      string
+	ExpiresAt      string
+	LastUsedAt     sql.NullString
+	RevokedAt      sql.NullString
+}
+
 type AuditEvent struct {
 	ID             string
 	OccurredAt     string
@@ -19,6 +33,7 @@ type AuditEvent struct {
 	ResourceType   string
 	ResourceID     sql.NullString
 	Changes        sql.NullString
+	TokenID        sql.NullString
 }
 
 type Customer struct {

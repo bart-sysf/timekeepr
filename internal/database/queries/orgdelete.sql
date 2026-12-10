@@ -7,6 +7,7 @@ SELECT
   (SELECT COUNT(*) FROM time_entries t WHERE t.organization_id = o.id) AS time_entries,
   (SELECT COUNT(*) FROM mileage_entries e WHERE e.organization_id = o.id) AS mileage_entries,
   (SELECT COUNT(*) FROM organization_memberships m WHERE m.organization_id = o.id) AS memberships,
+  (SELECT COUNT(*) FROM api_tokens k WHERE k.organization_id = o.id) AS api_tokens,
   (SELECT COUNT(*) FROM audit_events a WHERE a.organization_id = o.id) AS audit_events
 FROM organizations o
 WHERE o.id = sqlc.arg(organization_id);
@@ -34,6 +35,9 @@ DELETE FROM work_types WHERE organization_id = sqlc.arg(organization_id);
 
 -- name: PurgeCustomers :exec
 DELETE FROM customers WHERE organization_id = sqlc.arg(organization_id);
+
+-- name: PurgeAPITokens :exec
+DELETE FROM api_tokens WHERE organization_id = sqlc.arg(organization_id);
 
 -- name: PurgeMemberships :exec
 DELETE FROM organization_memberships WHERE organization_id = sqlc.arg(organization_id);

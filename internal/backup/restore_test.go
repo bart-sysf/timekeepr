@@ -80,7 +80,7 @@ func TestRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "Restore " + file + " (schema version 4, organizations: example, sample) over " + live + "?"; summary != want {
+	if want := "Restore " + file + " (schema version 5, organizations: example, sample) over " + live + "?"; summary != want {
 		t.Errorf("summary %q, want %q", summary, want)
 	}
 	previous := filepath.Join(dir, previousName)
@@ -105,7 +105,7 @@ func TestRestore(t *testing.T) {
 	}
 	if n := count(t, live, `SELECT count(*) FROM audit_events WHERE action = 'instance.restored' AND actor_kind = 'operator'
 		AND source = 'cli' AND resource_type = 'instance' AND organization_id IS NULL
-		AND changes = '{"backup_schema_version":4,"file":"b.sqlite","schema_version":4,"sessions_revoked":1}'`); n != 1 {
+		AND changes = '{"backup_schema_version":5,"file":"b.sqlite","schema_version":5,"sessions_revoked":1}'`); n != 1 {
 		t.Errorf("restore event %d", n)
 	}
 
@@ -233,7 +233,7 @@ func TestRestoreRefuses(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	refused(newer, "the backup has schema version 99, newer than this TimeKeepr supports (4); upgrade TimeKeepr first")
+	refused(newer, "the backup has schema version 99, newer than this TimeKeepr supports (5); upgrade TimeKeepr first")
 
 	_, err = Restore(ctx, dir, file, nil, now, func(string) bool { return false })
 	if !errors.Is(err, ErrCancelled) || err.Error() != "restore cancelled" {
