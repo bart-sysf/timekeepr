@@ -30,6 +30,9 @@ Administration (reads TIMEKEEPR_DATA_DIR; --password-stdin takes the first line 
   timekeepr org members S
   timekeepr org archive S | restore S
   timekeepr org add-user S U | remove-user S U
+  timekeepr org delete S --backup FILE [--confirm S]
+  timekeepr backup create --output FILE
+  timekeepr backup restore --input FILE|- [--yes]
 `
 
 func main() {
@@ -50,7 +53,7 @@ func run(ctx context.Context, args, environ []string, stdin io.Reader, stdout, s
 		return serve(ctx, environ, stderr)
 	case "healthcheck":
 		return healthcheck(ctx, args[1:], stderr)
-	case "admin", "user", "org":
+	case "admin", "user", "org", "backup":
 		return runAdmin(ctx, args[0], args[1:], environ, stdin, stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version)
