@@ -87,6 +87,18 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	return err
 }
 
+const revokeAllSessions = `-- name: RevokeAllSessions :execrows
+UPDATE sessions SET revoked_at = ?1 WHERE revoked_at IS NULL
+`
+
+func (q *Queries) RevokeAllSessions(ctx context.Context, revokedAt sql.NullString) (int64, error) {
+	result, err := q.db.ExecContext(ctx, revokeAllSessions, revokedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const revokeSession = `-- name: RevokeSession :execrows
 UPDATE sessions SET revoked_at = ?1 WHERE id = ?2 AND revoked_at IS NULL
 `
