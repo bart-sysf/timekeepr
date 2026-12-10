@@ -14,7 +14,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M3 | Registration | Time and mileage are registered, searched, edited, exported, backed up and restored | Done |
 | M4 | Week view | Spreadsheet-speed week grid on desktop and a day view on mobile | Done |
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Done |
-| M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Planned |
+| M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | In progress (M6a done) |
 | M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Planned |
 | M8 | Hardening and release | Definition of done met; ready for the first public release | Planned |
 
@@ -81,6 +81,8 @@ Delivered in two parts: M5a API tokens, M5b MCP and agent read services.
 **Acceptance:** With an `agent` token, an external client discovers projects and routes and registers 150 minutes plus a 64 km trip with different billability. The entries appear in the UI immediately. Retrying the same request creates no duplicate; a changed payload with the same key fails. A revoked token, a removed membership and cross-organization requests fail. The agent can search and correct its owner's unprocessed entries and read permitted totals. The tested client, SDK and protocol versions are recorded.
 
 ### M6 — Billing
+
+Delivered in two parts: M6a billing API, M6b Billing screen.
 
 - Billing workspace with filters, grouping, selection (including all matching a filter), totals and CSV export.
 - Independent processing and reopening of time and mileage, all-or-nothing bulk changes with expected versions, idempotent processing and audit.

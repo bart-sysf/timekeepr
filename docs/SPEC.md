@@ -151,7 +151,7 @@ Store `processed_at` and `processed_by` on each record, plus an audit event. Non
 
 The Billing page filters by date range, customer, project, performing user, work type (time only), entry kind and status. It defaults to unprocessed billable entries across all dates, so overdue work isn't hidden by a month filter. It shows totals of selected billable hours and kilometers, grouped summaries, descriptions and CSV export. Users select individual records or all records matching a filter (across pages, with an explicit count and confirmation). A work-type filter applies to time only and excludes mileage until cleared; the UI and API say so.
 
-Selected records can be marked processed, and processed records can be reopened. Reopening clears the processing fields and is audited with the prior values. Processed records can't be edited, deleted or have their billability changed until reopened. Bulk operations send explicit IDs with expected versions, validate every record and run all-or-nothing; stale or ineligible selections are rejected, never partially applied. Processing is idempotent for a repeated operation key. CSV export never marks anything processed.
+Selected records can be marked processed, and processed records can be reopened. Reopening clears the processing fields and is audited with the prior values. Processed records can't be edited, deleted or have their billability changed until reopened. Bulk operations send explicit IDs with expected versions, validate every record and run all-or-nothing; stale or ineligible selections are rejected, never partially applied. Processing is idempotent for a repeated operation key. One process or reopen request carries at most 1,000 entries. CSV export never marks anything processed.
 
 ### 3.8 Data integrity, history and concurrency
 
@@ -330,7 +330,7 @@ Base `/api/v1`; `{org}` means `/organizations/{orgId}`.
 | `{org}/registrations` | Atomic combined time and mileage registration |
 | `{org}/entries/{kind}/{id}/history` | Entry audit history |
 | `{org}/week` | One user's week: rows, cells with entries, totals and last week's rows |
-| `{org}/billing`, `{org}/billing/process`, `{org}/billing/reopen` | Outstanding and processed work; process and reopen by explicit IDs and versions |
+| `{org}/billing`, `{org}/billing/selection`, `{org}/billing/process`, `{org}/billing/reopen` | Outstanding and processed work; process and reopen by explicit IDs and versions |
 | `{org}/reports/...` | Summary, grouped reports and mileage trip log. Summary and outstanding work are also available over REST (`{org}/reports/summary`, `{org}/reports/outstanding`). |
 | `{org}/annual-hours-targets` | Get, set and remove targets per member and year |
 | `{org}/exports/...` | Filtered CSV |
