@@ -1,3 +1,18 @@
+# [1.7.0](https://github.com/bart-sysf/timekeepr/compare/v1.6.0...v1.7.0) (2026-12-10)
+
+
+### Features
+
+* add the API token service ([f78cb16](https://github.com/bart-sysf/timekeepr/commit/f78cb1647b7309548883ea7e6c0619252368e1ab))
+* add the API token table and purge tokens with their organization ([2bba0f4](https://github.com/bart-sysf/timekeepr/commit/2bba0f4ebc77f5bc35bc51cb351764d996ad02f1))
+* authenticate API tokens on the REST API ([14a8ef6](https://github.com/bart-sysf/timekeepr/commit/14a8ef65794b36a851b7e771fe68b1821e912b60))
+* document API tokens ([b4d6032](https://github.com/bart-sysf/timekeepr/commit/b4d60323058c5d88bbf1fbfd1c778a50e6045288))
+* document that tokens cannot read preferences ([cfe5b35](https://github.com/bart-sysf/timekeepr/commit/cfe5b35b352142239a0ea47f8edcdd67cd75caab))
+* keep the token table aligned and within narrow screens ([fd3a2d1](https://github.com/bart-sysf/timekeepr/commit/fd3a2d1d509705ab9761b8cec63ff257a846fd1b))
+* limit token reads and writes to what the preset allows ([7bbecff](https://github.com/bart-sysf/timekeepr/commit/7bbecffd93605baca8ea1f8a894b9d119f2bbe20))
+* manage API tokens in organization settings ([1a7f921](https://github.com/bart-sysf/timekeepr/commit/1a7f9216b318b645abc9c1976971ab168adc0c16))
+* revoke API tokens with the account, membership and restore ([80e754d](https://github.com/bart-sysf/timekeepr/commit/80e754dd7754decae1ee0ec8a9b67a61a349e8f2))
+
 # [1.6.0](https://github.com/bart-sysf/timekeepr/compare/v1.5.0...v1.6.0) (2026-12-10)
 
 
