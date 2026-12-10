@@ -26,21 +26,32 @@ A password is valid UTF-8, at least 12 characters and at most 256 bytes. There i
 | `admin init --username U --display-name NAME [--password-stdin]` | Creates the single owner account. Fails when an owner already exists. |
 | `user create --username U --display-name NAME [--password-stdin]` | Creates an enabled user who can log in at once. Usernames are stored in lowercase: `Alice` and `alice` are the same account. |
 | `user list` | Lists users with owner flag, status and active organizations. |
-| `user set-password U [--password-stdin]` | Replaces the password and revokes all of the user's sessions. |
-| `user disable U` / `user enable U` | Disables or enables an account. Disabling revokes all sessions. The owner cannot be disabled. |
+| `user set-password U [--password-stdin]` | Replaces the password and revokes all of the user's sessions and API tokens. |
+| `user disable U` / `user enable U` | Disables or enables an account. Disabling revokes all sessions and API tokens. The owner cannot be disabled. |
 | `user delete U` | Deletes an account that has no history: not the owner, no membership (active or removed), no session and no audit event as actor. Otherwise disable the account. |
 | `org create --name NAME --slug S --timezone TZ` | Creates an organization. The slug is 1–40 characters of `a-z`, `0-9` and hyphens, not starting or ending with a hyphen. The timezone is an IANA name such as `Europe/Amsterdam`. |
 | `org list` | Lists organizations with their status and active member count. |
 | `org members S` | Lists the active members of an organization. |
 | `org archive S` / `org restore S` | Archives or restores an organization. Archived organizations stay visible to their members but cannot get new members. |
-| `org add-user S U` / `org remove-user S U` | Adds a user to an organization (reactivating a removed membership), or removes the membership. |
+| `org add-user S U` / `org remove-user S U` | Adds a user to an organization (reactivating a removed membership), or removes the membership and revokes the user's API tokens of that organization. |
 | `org delete S --backup FILE [--confirm S]` | Permanently removes an archived organization and its data, after writing and verifying a backup to the new file `FILE`. Asks for the slug unless `--confirm` gives it. Users stay. |
 | `backup create --output FILE` | Writes a verified copy of the database to the new file `FILE`, also while the server runs. |
-| `backup restore --input FILE\|- [--yes]` | Replaces the database with a backup (`-` reads it from standard input and needs `--yes`). The server must be stopped. Revokes all sessions and keeps the replaced database. |
+| `backup restore --input FILE\|- [--yes]` | Replaces the database with a backup (`-` reads it from standard input and needs `--yes`). The server must be stopped. Revokes all sessions and API tokens and keeps the replaced database. |
 
 [Backup, restore and organization deletion](backup.md) describes these three in full.
 
 Commands that find the object already in the wanted state (disable a disabled user, add a current member) exit `0`, say so and change nothing.
+
+The commands that revoke access say how much they revoked:
+
+```text
+password set for alice; 2 sessions and 1 API token revoked
+disabled user alice; 2 sessions and 1 API token revoked
+removed alice from example; 1 API token revoked
+restored FILE; previous database kept as P; 3 sessions and 2 API tokens revoked
+```
+
+These are the answers of `user set-password`, `user disable`, `org remove-user` and `backup restore`. Revoked tokens do not come back; the member creates new ones. See [API tokens](security.md#api-tokens).
 
 Removing a membership does not end the user's sessions. The next request for that organization fails with "not found", while the user's other organizations keep working. Disabling a user or setting a new password ends all their sessions.
 

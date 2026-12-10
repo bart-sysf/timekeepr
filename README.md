@@ -43,6 +43,10 @@ The container reports health through `timekeepr healthcheck`. Probe it yourself 
 
 The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up with `timekeepr backup create`, which works while the server runs; see [backup, restore and organization deletion](docs/backup.md).
 
+## API tokens
+
+Scripts and agents use the REST API as a member, with `Authorization: Bearer <token>`. Create a token under **Settings › API tokens** in the organization; it works only there, expires after at most a year and can be revoked at any time. [Security](docs/security.md#api-tokens) lists what each access level may do.
+
 ## Development
 
 You need Go 1.27.4, Node 26 and pnpm 12.28.0 (see [AGENTS.md](AGENTS.md) for every check).

@@ -36,7 +36,28 @@ Requests that change data (POST, PUT, PATCH, DELETE under `/api/v1`) pass three 
 2. When an `Origin` header is present and an external origin is configured, it must equal that origin exactly.
 3. A request with a body must be `application/json`.
 
-Bodies are limited to 64 KiB and unknown JSON fields are rejected. There is no synchronizer token: fetch metadata, `SameSite=Lax` and JSON-only writes cover the browser cases. No CORS headers are sent. A request that carries an `Authorization` header is refused, because API tokens do not exist yet.
+Bodies are limited to 64 KiB and unknown JSON fields are rejected. There is no synchronizer token: fetch metadata, `SameSite=Lax` and JSON-only writes cover the browser cases. No CORS headers are sent. Requests with an API token pass the same checks; a client that sends no `Origin` or fetch metadata is not a browser and passes the first two.
+
+## API tokens
+
+Members create their own tokens in the organization's Settings, for tools that use the REST API as them. A token is `tkr_` followed by 32 random bytes in unpadded base64url (47 characters). It is shown once, in the answer to the create request. Only the SHA-256 digest of the whole string is stored, with the first 8 characters as a hint. A token is never logged, audited or returned again.
+
+A client sends `Authorization: Bearer <token>`. A request that also carries the session cookie is refused with `400`. Login and logout refuse an `Authorization` header with `403`, and `GET /meta` ignores it.
+
+A token expires after 30, 90 or 365 days and works in one organization only: any other organization answers `404`, as for a non-member. Every request checks that the token is not revoked or expired, that the account is enabled and that the membership is active. These all answer the same `401`. An archived organization stays readable and refuses writes.
+
+The owner can revoke a token at any time. `user disable` and `user set-password` revoke all of a user's tokens, `org remove-user` revokes the user's tokens of that organization, and `backup restore` revokes every token. Revocation is permanent: enabling the user or adding the membership again does not bring a token back. A member holds at most 20 active tokens per organization.
+
+| A token may | `agent` | `agent-reports` |
+|---|---|---|
+| Read the organization, customers, projects, work types, work type rules and routes | yes | yes |
+| List members | no | yes |
+| Read entries, their history, the week and the export | its owner's | everyone's |
+| Create and correct entries | its owner's | its owner's |
+
+No token can delete or restore entries, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
+
+Entries and audit events written with a token have the source `api`, and the audit events carry the token's ID. Requests with a token are not rate limited yet; that arrives with the hardening milestone. Use HTTPS, and treat a token like a password.
 
 ## Login rate limits
 
@@ -50,16 +71,16 @@ The client address is the TCP peer. Behind a reverse proxy every login would app
 
 Every member of an organization may read and write its time and mileage entries, including entries of other members. Each request checks the live membership, and the database ties an entry to a project, work type and member of the same organization. Processed entries cannot be changed.
 
-An `Idempotency-Key` is scoped to the organization, the user and the operation, and kept for 30 days with a digest of the request and the response. Membership and the organization's archived state are checked before a stored response is replayed.
+An `Idempotency-Key` is scoped to the organization, the user (or the API token) and the operation, and kept for 30 days with a digest of the request and the response. Membership and the organization's archived state are checked before a stored response is replayed.
 
 The CSV export is limited to 50,000 entries. Text cells that a spreadsheet could read as a formula start with an apostrophe.
 
 ## Audit
 
-Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts, every command-line change, and every change to catalog records and entries. Database triggers reject updates and deletes; only `org delete` removes events, those of the organization it deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.
+Security and administration events go to the append-only `audit_events` table in the same transaction as the change: logins (including failures, with a reason), logouts, every command-line change, every API token created or revoked, and every change to catalog records and entries. Database triggers reject updates and deletes; only `org delete` removes events, those of the organization it deletes. No row holds a password, hash, token or token digest. This protects against application bugs, not against someone with write access to the database file.
 
 ## Backups
 
-A backup holds the whole database: work records of every organization, password hashes and session digests. `backup create` creates the file with mode `0600` before writing to it, but does not encrypt it; protect copies as you protect the data directory. The same applies to the database that `backup restore` keeps aside.
+A backup holds the whole database: work records of every organization, password hashes, session digests and API token digests. `backup create` creates the file with mode `0600` before writing to it, but does not encrypt it; protect copies as you protect the data directory. The same applies to the database that `backup restore` keeps aside.
 
-Restoring revokes every session, so a session revoked after the backup does not return. Other access changes made after the backup (passwords, disabled users, removed memberships) are undone and must be repeated. See [backup.md](backup.md).
+Restoring revokes every session and API token, so one revoked after the backup does not return. Other access changes made after the backup (passwords, disabled users, removed memberships) are undone and must be repeated. See [backup.md](backup.md).

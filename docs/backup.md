@@ -2,7 +2,7 @@
 
 ## What a backup contains
 
-A backup is one SQLite file with the whole database: every organization and its records, users and their password hashes, sessions and the audit history. It also carries the schema version. **Treat it as sensitive.** `backup create` writes it readable only by its owner (mode `0600`); it is not encrypted.
+A backup is one SQLite file with the whole database: every organization and its records, users and their password hashes, sessions, API token digests and the audit history. It also carries the schema version. **Treat it as sensitive.** `backup create` writes it readable only by its owner (mode `0600`); it is not encrypted.
 
 ## Creating a backup
 
@@ -65,14 +65,14 @@ Without `--yes`, `restore` shows what it is about to do and asks you to type `re
 
 1. Refuses to run while a server uses the data directory.
 2. Checks the backup: integrity, foreign keys, TimeKeepr tables, and a schema version this TimeKeepr supports. A newer backup is refused; upgrade TimeKeepr first.
-3. Copies the backup next to the database, upgrades an older schema, revokes **every session** (and, from M5, API tokens) and records the restore in the audit history.
+3. Copies the backup next to the database, upgrades an older schema, revokes **every session and API token** and records the restore in the audit history.
 4. Keeps the replaced database as `timekeepr.db.before-restore-<UTC time>` and puts the restored one in its place. A damaged database is kept as it was, together with its `-wal` and `-shm` files.
 
 If it stops during step 4, the message lists the database files that exist. Nothing is deleted. A message that the database is in use means another `timekeepr` command still has it open: finish that command and restore again.
 
 If a restore was interrupted (power loss, a killed container), run it again **before** starting the server. A server that finds no `timekeepr.db` starts an empty instance.
 
-Everyone has to log in again. The restored data also restores access as it was at the time of the backup: passwords changed, users disabled and memberships removed since then are undone, and organizations deleted since then are back. Review `user list` and `org list` and repeat those changes.
+Everyone has to log in again, and tools need new API tokens. The restored data also restores access as it was at the time of the backup: passwords changed, users disabled and memberships removed since then are undone, and organizations deleted since then are back. Review `user list` and `org list` and repeat those changes.
 
 Once you are sure the restore is what you wanted, remove the replaced database (it is just as sensitive as a backup):
 
@@ -96,6 +96,6 @@ docker compose exec timekeepr /timekeepr org delete example --backup /backups/be
 
 The command writes and verifies that backup, shows what will be removed and asks you to type the slug (or pass `--confirm example`). If you answer anything else, nothing is deleted and the backup stays. The server can keep running.
 
-It purges the organization's customers, projects, work types, routes, time and mileage entries, memberships and audit history. One audit event remains that records the deletion, with the organization's name, slug and the counts. **Users are not deleted**; they keep their accounts and other memberships.
+It purges the organization's customers, projects, work types, routes, time and mileage entries, memberships, API tokens and audit history. One audit event remains that records the deletion, with the organization's name, slug and the counts. **Users are not deleted**; they keep their accounts and other memberships.
 
 The data still exists in the backup, in earlier backups and in any replaced database, and remnants can stay in unused space inside the database file. If the data has to be gone, remove those copies too. Restoring a backup made before the deletion brings the organization back.
