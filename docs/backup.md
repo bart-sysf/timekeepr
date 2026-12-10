@@ -68,7 +68,9 @@ Without `--yes`, `restore` shows what it is about to do and asks you to type `re
 3. Copies the backup next to the database, upgrades an older schema, revokes **every session** (and, from M5, API tokens) and records the restore in the audit history.
 4. Keeps the replaced database as `timekeepr.db.before-restore-<UTC time>` and puts the restored one in its place. A damaged database is kept as it was, together with its `-wal` and `-shm` files.
 
-If it stops during step 4, the message lists the database files that exist. Nothing is deleted.
+If it stops during step 4, the message lists the database files that exist. Nothing is deleted. A message that the database is in use means another `timekeepr` command still has it open: finish that command and restore again.
+
+If a restore was interrupted (power loss, a killed container), run it again **before** starting the server. A server that finds no `timekeepr.db` starts an empty instance.
 
 Everyone has to log in again. The restored data also restores access as it was at the time of the backup: passwords changed, users disabled and memberships removed since then are undone, and organizations deleted since then are back. Review `user list` and `org list` and repeat those changes.
 

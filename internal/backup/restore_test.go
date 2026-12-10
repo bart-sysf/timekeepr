@@ -138,6 +138,26 @@ func TestRestoreNewHostAndStdin(t *testing.T) {
 	if got := names(t, dir); !slices.Equal(got, []string{"timekeepr.db", "timekeepr.lock"}) {
 		t.Errorf("files %v", got)
 	}
+	// A WAL-mode upload leaves no sidecars behind.
+	wal := filepath.Join(t.TempDir(), "wal.sqlite")
+	if err := os.WriteFile(wal, read(t, file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", database.DSN(wal))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(t, db, "UPDATE organizations SET name = name")
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	other := t.TempDir()
+	if _, err := Restore(ctx, other, "-", bytes.NewReader(read(t, wal)), now, yes); err != nil {
+		t.Fatal(err)
+	}
+	if got := names(t, other); !slices.Equal(got, []string{"timekeepr.db", "timekeepr.lock"}) {
+		t.Errorf("files %v", got)
+	}
 	// A stale upload is replaced, and removed after a failure too.
 	if err := os.WriteFile(incoming, []byte("stale"), 0o600); err != nil {
 		t.Fatal(err)
@@ -192,6 +212,14 @@ func TestRestoreRefuses(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+
+	refused(rawDB(t, "CREATE TABLE other (id INTEGER)"), "not a TimeKeepr backup: missing table instance")
+	damaged := filepath.Join(t.TempDir(), "damaged.sqlite")
+	if err := os.WriteFile(damaged, read(t, file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	corrupt(t, damaged)
+	refused(damaged, "backup failed the integrity check")
 
 	newer := filepath.Join(t.TempDir(), "newer.sqlite")
 	if err := os.WriteFile(newer, read(t, file), 0o600); err != nil {
@@ -328,11 +356,29 @@ func TestRestoreStopsWhenTheCurrentDatabaseIsInUse(t *testing.T) {
 	run(t, other, "UPDATE organizations SET name = 'Renamed' WHERE slug = 'later'")
 
 	_, err = Restore(ctx, dir, file, nil, now, yes)
-	wantError(t, err, "restore stopped: ")
+	wantError(t, err, "restore stopped: the database is in use")
 	if _, err := os.Stat(filepath.Join(dir, previousName)); !os.IsNotExist(err) {
 		t.Errorf("the database was moved: %v", err)
 	}
-	if _, err := os.Stat(live); err != nil {
-		t.Error(err)
+	if n := count(t, live, "SELECT count(*) FROM organizations WHERE name = 'Renamed'"); n != 1 {
+		t.Error("the other process lost its write")
+	}
+}
+
+// An idle connection, such as a CLI command waiting at its prompt, does not
+// make the checkpoint busy but would still write to the replaced database.
+func TestRestoreStopsWhileAnIdleConnectionIsOpen(t *testing.T) {
+	dir, file := seeded(t)
+	other, err := sql.Open("sqlite", database.DSN(filepath.Join(dir, "timekeepr.db")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	run(t, other, "UPDATE organizations SET name = 'Renamed' WHERE slug = 'later'")
+
+	_, err = Restore(ctx, dir, file, nil, now, yes)
+	wantError(t, err, "restore stopped: the database is in use")
+	if _, err := os.Stat(filepath.Join(dir, previousName)); !os.IsNotExist(err) {
+		t.Errorf("the database was moved: %v", err)
 	}
 }

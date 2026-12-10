@@ -71,7 +71,8 @@ func Restore(ctx context.Context, dataDir, in string, stdin io.Reader, now time.
 		if err := receive(incoming, stdin); err != nil {
 			return res, fmt.Errorf("read backup from standard input: %w", err)
 		}
-		defer func() { _ = os.Remove(incoming) }()
+		// A WAL-mode upload gets sidecars when it is read.
+		defer removeDatabase(incoming)
 		res.Input = incoming
 	} else {
 		written = append(written, incoming)
@@ -134,9 +135,7 @@ func summary(input string, info Info, live string) string {
 
 // receive streams an uploaded backup into path.
 func receive(path string, from io.Reader) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
+	removeDatabase(path)
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
@@ -272,10 +271,10 @@ func settle(ctx context.Context, path string) (damaged bool, err error) {
 	case err != nil || cerr != nil:
 		return true, nil
 	}
-	if st, err := os.Stat(path + "-wal"); err == nil && st.Size() > 0 {
+	// SQLite removes both files when the last connection closes, so either one
+	// left means another process, even an idle one, still has the database open.
+	if exists(path+"-wal") || exists(path+"-shm") {
 		return false, errBusy
-	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return false, err
 	}
 	return false, nil
 }
@@ -301,6 +300,7 @@ func setAside(ctx context.Context, live string, now time.Time) (string, error) {
 		return os.Rename(live+suffix, previous+suffix)
 	}
 	hadDatabase := exists(live)
+	// Without a database, or with a damaged one, the sidecars are kept with it.
 	keepSidecars := true
 	if hadDatabase {
 		damaged, err := settle(ctx, live)

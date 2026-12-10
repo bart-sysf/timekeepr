@@ -99,6 +99,13 @@ func TestBackupRestoreCommand(t *testing.T) {
 		t.Errorf("%d %q %q", code, out, errs)
 	}
 
+	// Relative paths are shown absolute.
+	t.Chdir(filepath.Dir(file))
+	got := mustCLI(t, t.TempDir(), "", "backup", "restore", "--input", filepath.Base(file), "--yes")
+	if !strings.HasPrefix(got, "Restore "+file+" (") || !strings.Contains(got, "\nrestored "+file+";") {
+		t.Errorf("%q", got)
+	}
+
 	// A new host has no database yet; the backup arrives on stdin.
 	raw, err := os.ReadFile(file)
 	if err != nil {
@@ -159,7 +166,8 @@ func TestOrgDeleteCommand(t *testing.T) {
 		t.Error("the backup is gone", err)
 	}
 	typed := filepath.Join(backups, "typed.sqlite")
-	code, out, errs := cliRun(t, dir, "example\n", del("--backup", typed)...)
+	t.Chdir(backups)
+	code, out, errs := cliRun(t, dir, "example\n", del("--backup", "typed.sqlite")...)
 	want := summary(3, typed) + "deleted organization example; backup kept at " + typed + "\n"
 	if code != 0 || out != want || errs != "Type the organization slug to delete it: " {
 		t.Errorf("%d %q %q", code, out, errs)
