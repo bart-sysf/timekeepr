@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { del, ok, post } from '@/test/api-mock'
+import { del, get, ok, post } from '@/test/api-mock'
 import type { Project, WorkTypeRules } from './catalog'
 import {
   createTime,
@@ -13,6 +13,7 @@ import {
   resolvePreview,
   type EntryFilters,
   type MileageEntry,
+  listMembers,
 } from './entries'
 
 vi.mock('@/lib/api/client', async () => (await import('@/test/api-mock')).clientModule)
@@ -112,6 +113,14 @@ describe('idempotency keys', () => {
 })
 
 describe('entry calls', () => {
+  it('asks for former members only when told (R20)', async () => {
+    get.mockResolvedValue(ok({ items: [] }))
+    await listMembers('o1')
+    expect(get).toHaveBeenLastCalledWith('/organizations/o1/members', {})
+    await listMembers('o1', true)
+    expect(get).toHaveBeenLastCalledWith('/organizations/o1/members', { params: { query: { include_removed: 'true' } } })
+  })
+
   it('sends the key as a header and the version of a delete in the query', async () => {
     post.mockResolvedValue(ok({}, 201))
     await createTime('org1', { description: 'x' }, 'key-1')

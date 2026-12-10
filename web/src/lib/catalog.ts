@@ -55,7 +55,8 @@ export async function call<T>(method: Method, path: string, init: { body?: unkno
     if (init.headers) options.headers = init.headers
     const result = await (api[method] as unknown as Raw)(path, options)
     const status = result.response.status
-    if (status >= 200 && status < 300 && result.data !== undefined) return { ok: true, data: result.data as T }
+    // 204 has no body to wait for.
+    if (status >= 200 && status < 300 && (status === 204 || result.data !== undefined)) return { ok: true, data: result.data as T }
     return failure(status, result.error)
   } catch {
     return failure(0, undefined)
