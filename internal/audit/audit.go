@@ -74,6 +74,10 @@ const (
 	MileageEntryUpdated  = "mileage_entry.updated"
 	MileageEntryDeleted  = "mileage_entry.deleted"
 	MileageEntryRestored = "mileage_entry.restored"
+
+	InstanceBackupCreated = "instance.backup_created"
+	InstanceRestored      = "instance.restored"
+	OrganizationDeleted   = "organization.deleted"
 )
 
 // Event is one audit row. Never put secrets in Changes.
