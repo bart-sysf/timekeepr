@@ -578,7 +578,7 @@ func TestRouteTable(t *testing.T) {
 		base := "/organizations/{orgId}/" + kind
 		want = append(want, "POST "+base, "GET "+base+"/{id}", "PATCH "+base+"/{id}", "DELETE "+base+"/{id}", "POST "+base+"/{id}/restore")
 	}
-	want = append(want, "GET /organizations/{orgId}/entries", "GET /organizations/{orgId}/entries/{kind}/{id}/history",
+	want = append(want, "GET /organizations/{orgId}/week", "GET /organizations/{orgId}/entries", "GET /organizations/{orgId}/entries/{kind}/{id}/history",
 		"GET /organizations/{orgId}/exports/entries.csv", "POST /organizations/{orgId}/registrations")
 	sort.Strings(want)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {

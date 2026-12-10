@@ -525,6 +525,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/{orgId}/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One member's week
+         * @description Time rows per project and work type and mileage rows per project and journey, with the entries of each day from Monday to Sunday, the totals and the rows of the previous week that can be carried over. Deleted entries are excluded, as in the entry list. start defaults to the current week in the organization's timezone and must be a Monday from 2000-01-03 to 2099-12-21; user_id defaults to the current user. A malformed parameter returns 400, and a user_id without a current membership 404.
+         */
+        get: operations["getWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations/{orgId}/entries": {
         parameters: {
             query?: never;
@@ -1268,6 +1288,85 @@ export interface components {
         EntryHistory: {
             items: components["schemas"]["HistoryItem"][];
         };
+        WeekUser: {
+            /** Format: uuid */
+            id: string;
+            display_name: string;
+            disabled: boolean;
+        };
+        WeekTimeRow: {
+            project: components["schemas"]["ProjectRef"];
+            customer: components["schemas"]["CustomerRef"] | null;
+            work_type: components["schemas"]["WorkTypeRef"];
+            /** @description Monday to Sunday; each day lists its entries by creation time. */
+            cells: components["schemas"]["TimeEntry"][][];
+            /** Format: int64 */
+            total_minutes: number;
+            /** @description Distinct texts of this row from this and the previous week, newest first. */
+            descriptions: string[];
+        };
+        WeekMileageRow: {
+            project: components["schemas"]["ProjectRef"];
+            customer: components["schemas"]["CustomerRef"] | null;
+            origin: string;
+            destination: string;
+            return_trip: boolean;
+            /** @description Monday to Sunday; each day lists its entries by creation time. */
+            cells: components["schemas"]["MileageEntry"][][];
+            /** Format: int64 */
+            total_meters: number;
+            /** @description Distinct texts of this row from this and the previous week, newest first. */
+            descriptions: string[];
+        };
+        WeekPreviousTimeRow: {
+            project: components["schemas"]["ProjectRef"];
+            customer: components["schemas"]["CustomerRef"] | null;
+            work_type: components["schemas"]["WorkTypeRef"];
+            /** @description Distinct texts of this row from this and the previous week, newest first. */
+            descriptions: string[];
+        };
+        WeekPreviousMileageRow: {
+            project: components["schemas"]["ProjectRef"];
+            customer: components["schemas"]["CustomerRef"] | null;
+            origin: string;
+            destination: string;
+            return_trip: boolean;
+            /** @description Distinct texts of this row from this and the previous week, newest first. */
+            descriptions: string[];
+        };
+        WeekDayTotal: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            time_minutes: number;
+            /** Format: int64 */
+            mileage_meters: number;
+        };
+        WeekTotals: {
+            /** Format: int64 */
+            time_minutes: number;
+            /** Format: int64 */
+            mileage_meters: number;
+            days: components["schemas"]["WeekDayTotal"][];
+        };
+        Week: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** Format: date */
+            today: string;
+            days: string[];
+            user: components["schemas"]["WeekUser"];
+            time_rows: components["schemas"]["WeekTimeRow"][];
+            mileage_rows: components["schemas"]["WeekMileageRow"][];
+            totals: components["schemas"]["WeekTotals"];
+            /** @description Rows of the previous week that this week lacks and that are not archived. */
+            previous_rows: {
+                time: components["schemas"]["WeekPreviousTimeRow"][];
+                mileage: components["schemas"]["WeekPreviousMileageRow"][];
+            };
+        };
     };
     responses: {
         /** @description Authentication is required, or an Authorization header was sent (code unauthenticated). */
@@ -1390,6 +1489,8 @@ export interface components {
         DateFrom: string;
         /** @description The last work date to include. */
         DateTo: string;
+        /** @description The Monday of the week. */
+        WeekStart: string;
         /** @description Only entries of this member. */
         UserFilter: string;
         /** @description Only entries of this project. */
@@ -2596,6 +2697,38 @@ export interface operations {
             413: components["responses"]["RequestTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getWeek: {
+        parameters: {
+            query?: {
+                /** @description The Monday of the week. */
+                start?: components["parameters"]["WeekStart"];
+                /** @description Only entries of this member. */
+                user_id?: components["parameters"]["UserFilter"];
+            };
+            header?: never;
+            path: {
+                /** @description The organization ID (a lowercase UUID). */
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The week. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Week"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
