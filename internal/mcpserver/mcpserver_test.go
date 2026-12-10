@@ -99,6 +99,10 @@ func TestMCPAuth(t *testing.T) {
 		if res.StatusCode != 200 || res.Header.Get("Mcp-Session-Id") != "" || !strings.HasPrefix(res.Header.Get("Content-Type"), "application/json") {
 			t.Errorf("%d %q %s", res.StatusCode, res.Header.Get("Mcp-Session-Id"), got)
 		}
+		// Without an initialize first, as in the integration guide's example.
+		if body == list && !strings.Contains(got, `"name":"register_work"`) {
+			t.Error(got)
+		}
 	}
 
 	header := auth1(e.agent)
