@@ -128,7 +128,7 @@ func (c *cli) backupRestore(args []string) error {
 	if res.Previous != "" {
 		previous = "previous database kept as " + res.Previous
 	}
-	fmt.Fprintf(c.stdout, "restored %s; %s; %d sessions revoked\n", res.Input, previous, res.SessionsRevoked)
+	fmt.Fprintf(c.stdout, "restored %s; %s; %d sessions and %s revoked\n", res.Input, previous, res.SessionsRevoked, apiTokens(res.TokensRevoked))
 	return nil
 }
 

@@ -105,7 +105,7 @@ func TestRestore(t *testing.T) {
 	}
 	if n := count(t, live, `SELECT count(*) FROM audit_events WHERE action = 'instance.restored' AND actor_kind = 'operator'
 		AND source = 'cli' AND resource_type = 'instance' AND organization_id IS NULL
-		AND changes = '{"backup_schema_version":5,"file":"b.sqlite","schema_version":5,"sessions_revoked":1}'`); n != 1 {
+		AND changes = '{"backup_schema_version":5,"file":"b.sqlite","schema_version":5,"sessions_revoked":1,"tokens_revoked":0}'`); n != 1 {
 		t.Errorf("restore event %d", n)
 	}
 

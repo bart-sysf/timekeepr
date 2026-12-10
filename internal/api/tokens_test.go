@@ -273,7 +273,8 @@ func TestTokenReplayAfterAuthorization(t *testing.T) {
 	expectStatus(t, send(), 201, "")
 	forBob := `{"user_id":"` + e.bobID + `",` + e.timeBody[1:]
 	expectStatus(t, e.bearer("POST", e.base+"/time-entries", forBob, e.agent, "Idempotency-Key", "k"), 403, "forbidden")
-	e.must(e.admin.RemoveMember(context.Background(), "example", "alice"))
+	_, err := e.admin.RemoveMember(context.Background(), "example", "alice")
+	e.must(err)
 	rec := send()
 	expectStatus(t, rec, 401, "unauthenticated")
 	if rec.Header().Get("Idempotency-Replayed") != "" {
@@ -363,4 +364,49 @@ func TestRouteRuleRefusesTokens(t *testing.T) {
 	if served != 0 {
 		t.Fatal("handler ran", served)
 	}
+}
+
+func TestTokenRevocationHooks(t *testing.T) {
+	e := newTokenEnv(t)
+	ctx := context.Background()
+	sample := "/organizations/" + e.orgB
+	elsewhere := decode(t, e.send("POST", sample+"/api-tokens", `{"label":"s","preset":"agent","expires_in_days":30}`, e.alice))["secret"].(string)
+	status := func(secret string, want int) {
+		t.Helper()
+		if rec := e.bearer("GET", "/me", "", secret); rec.Code != want {
+			t.Errorf("%d %s, want %d", rec.Code, rec.Body, want)
+		}
+	}
+	// Removing a membership revokes that organization's tokens only, for good.
+	res, err := e.admin.RemoveMember(ctx, "example", "alice")
+	e.must(err)
+	if !res.Changed || res.TokensRevoked != 2 {
+		t.Errorf("%+v", res)
+	}
+	status(e.agent, 401)
+	status(e.reports, 401)
+	status(elsewhere, 200)
+	e.add("example", "alice")
+	status(e.agent, 401)
+
+	res, err = e.admin.SetPassword(ctx, "alice", "another-password-example")
+	e.must(err)
+	if res.TokensRevoked != 1 {
+		t.Errorf("%+v", res)
+	}
+	status(elsewhere, 401)
+
+	rec := e.do(req{method: "POST", path: "/auth/login", body: `{"username":"alice","password":"another-password-example"}`})
+	cookie := rec.Result().Cookies()[0].Value
+	fresh := decode(t, e.send("POST", sample+"/api-tokens", `{"label":"s","preset":"agent","expires_in_days":30}`, cookie))["secret"].(string)
+	status(fresh, 200)
+	res, err = e.admin.SetDisabled(ctx, "alice", true)
+	e.must(err)
+	if res.TokensRevoked != 1 {
+		t.Errorf("%+v", res)
+	}
+	status(fresh, 401)
+	_, err = e.admin.SetDisabled(ctx, "alice", false)
+	e.must(err)
+	status(fresh, 401)
 }

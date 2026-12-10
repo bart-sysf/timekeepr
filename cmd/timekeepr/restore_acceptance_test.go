@@ -19,6 +19,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/logging"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/server"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 // running is a server on a data directory, as a browser sees it.
@@ -46,7 +47,7 @@ func start(t *testing.T, dir string) running {
 	}
 	ts.Config.Handler = server.New(server.Deps{Version: "test", DB: db, Logger: log, API: api.Deps{
 		Auth: auth.NewService(db, cfg.SessionMaxAge, cfg.SessionIdleTimeout), Orgs: &organization.Service{DB: db},
-		Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: cfg.ExternalOrigin,
+		Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, Tokens: &tokens.Service{DB: db}, ExternalOrigin: cfg.ExternalOrigin,
 	}}).Handler()
 	ts.Start()
 	stop := func() { ts.Close(); _ = db.Close() }
@@ -70,6 +71,21 @@ func (r running) get(path, cookie string) (int, string) {
 	return resp.StatusCode, string(raw)
 }
 
+func (r running) bearer(path, secret string) int {
+	r.t.Helper()
+	req, err := http.NewRequest("GET", r.url+"/api/v1"+path, nil)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+secret)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode
+}
+
 func (r running) login(user string) string {
 	r.t.Helper()
 	resp, err := http.Post(r.url+"/api/v1/auth/login", "application/json",
@@ -90,6 +106,9 @@ func (r running) login(user string) string {
 func TestRestoreEndsEverySession(t *testing.T) {
 	dir := t.TempDir()
 	mustCLI(t, dir, pw, "user", "create", "--username", "alice", "--display-name", "Alice Example", "--password-stdin")
+	mustCLI(t, dir, "", "org", "create", "--name", "Example", "--slug", "example", "--timezone", "UTC")
+	mustCLI(t, dir, "", "org", "add-user", "example", "alice")
+	secret := withToken(t, dir, "example", "alice")
 	file := filepath.Join(t.TempDir(), "b.sqlite")
 
 	srv := start(t, dir)
@@ -98,6 +117,9 @@ func TestRestoreEndsEverySession(t *testing.T) {
 	later := srv.login("alice")
 	if status, _ := srv.get("/me", earlier); status != 200 {
 		t.Fatalf("before restore: %d", status)
+	}
+	if status := srv.bearer("/me", secret); status != 200 {
+		t.Fatalf("token before restore: %d", status)
 	}
 	srv.stop()
 
@@ -108,6 +130,9 @@ func TestRestoreEndsEverySession(t *testing.T) {
 		if status, _ := srv.get("/me", cookie); status != 401 {
 			t.Errorf("session from %s: %d", name, status)
 		}
+	}
+	if status := srv.bearer("/me", secret); status != 401 {
+		t.Errorf("token after restore: %d", status)
 	}
 	if status, _ := srv.get("/me", srv.login("alice")); status != 200 {
 		t.Errorf("fresh login: %d", status)

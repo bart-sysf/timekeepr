@@ -16,6 +16,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/database/dbq"
 	"github.com/bart-sysf/timekeepr/internal/lock"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 // ErrCancelled means the operator did not confirm the restore.
@@ -27,6 +28,7 @@ type RestoreResult struct {
 	Input           string
 	Previous        string
 	SessionsRevoked int64
+	TokensRevoked   int64
 	BackupSchema    int64
 	Schema          int64
 }
@@ -104,7 +106,7 @@ func Restore(ctx context.Context, dataDir, in string, stdin io.Reader, now time.
 		return res, ErrCancelled
 	}
 
-	if res.SessionsRevoked, err = prepare(ctx, res, restoring, now); err != nil {
+	if res.SessionsRevoked, res.TokensRevoked, err = prepare(ctx, res, restoring, now); err != nil {
 		removeDatabase(restoring)
 		return res, err
 	}
@@ -173,25 +175,25 @@ func removeDatabase(path string) {
 }
 
 // prepare copies the backup to restoring, migrates it, revokes every session
-// and records the restore, leaving everything in the one file.
-func prepare(ctx context.Context, res RestoreResult, restoring string, now time.Time) (revoked int64, err error) {
+// and API token and records the restore, leaving everything in the one file.
+func prepare(ctx context.Context, res RestoreResult, restoring string, now time.Time) (sessions, apiTokens int64, err error) {
 	removeDatabase(restoring)
 	if err := createEmpty(restoring); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	source, err := openReadOnly(res.Input)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	err = vacuumInto(ctx, source, restoring)
 	_ = source.Close()
 	if err != nil {
-		return 0, fmt.Errorf("copy backup: %w", err)
+		return 0, 0, fmt.Errorf("copy backup: %w", err)
 	}
 
 	db, err := sql.Open("sqlite", database.DSN(restoring))
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	db.SetMaxOpenConns(1)
 	defer func() {
@@ -200,29 +202,32 @@ func prepare(ctx context.Context, res RestoreResult, restoring string, now time.
 		}
 	}()
 	if err := database.Migrate(ctx, db); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	q := dbq.New(tx)
 	at := sql.NullString{String: now.UTC().Format(database.TimeLayout), Valid: true}
-	if revoked, err = q.RevokeAllSessions(ctx, at); err != nil {
-		return 0, fmt.Errorf("revoke sessions: %w", err)
+	if sessions, err = q.RevokeAllSessions(ctx, at); err != nil {
+		return 0, 0, fmt.Errorf("revoke sessions: %w", err)
+	}
+	if apiTokens, err = tokens.RevokeAll(ctx, q, at.String); err != nil {
+		return 0, 0, fmt.Errorf("revoke API tokens: %w", err)
 	}
 	if err := audit.Record(ctx, q, now, audit.Event{
 		ActorKind: audit.ActorOperator, Source: audit.SourceCLI, Action: audit.InstanceRestored, ResourceType: "instance",
 		Changes: map[string]any{"file": filepath.Base(res.Input), "backup_schema_version": res.BackupSchema,
-			"schema_version": res.Schema, "sessions_revoked": revoked},
+			"schema_version": res.Schema, "sessions_revoked": sessions, "tokens_revoked": apiTokens},
 	}); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if err := tx.Commit(); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return revoked, checkpoint(ctx, db)
+	return sessions, apiTokens, checkpoint(ctx, db)
 }
 
 var errBusy = errors.New("the database is in use by another process")

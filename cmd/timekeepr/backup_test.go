@@ -94,7 +94,7 @@ func TestBackupRestoreCommand(t *testing.T) {
 	expect(t, dir, "yes\n", 1, summary, "Type restore to continue: timekeepr: restore cancelled\n", "backup", "restore", "--input", file)
 	code, out, errs := cliRun(t, dir, "restore\n", "backup", "restore", "--input", file)
 	done := regexp.MustCompile(`^` + regexp.QuoteMeta(summary+"restored "+file+"; previous database kept as "+live) +
-		`\.before-restore-\d{8}T\d{6}Z; 0 sessions revoked\n$`)
+		`\.before-restore-\d{8}T\d{6}Z; 0 sessions and 0 API tokens revoked\n$`)
 	if code != 0 || errs != "Type restore to continue: " || !done.MatchString(out) {
 		t.Errorf("%d %q %q", code, out, errs)
 	}
@@ -114,7 +114,7 @@ func TestBackupRestoreCommand(t *testing.T) {
 	host := filepath.Join(t.TempDir(), "data")
 	incoming := filepath.Join(host, "timekeepr.db.incoming")
 	expect(t, host, string(raw), 0, "Restore "+incoming+" (schema version 5, organizations: example, sample) over "+
-		filepath.Join(host, "timekeepr.db")+"?\nrestored "+incoming+"; no previous database; 0 sessions revoked\n", "",
+		filepath.Join(host, "timekeepr.db")+"?\nrestored "+incoming+"; no previous database; 0 sessions and 0 API tokens revoked\n", "",
 		"backup", "restore", "--input", "-", "--yes")
 	if _, err := os.Stat(incoming); !os.IsNotExist(err) {
 		t.Error("incoming kept")
@@ -315,7 +315,7 @@ func TestBackupRestoreDemonstration(t *testing.T) {
 	check(db.Close())
 
 	out := mustCLI(t, dir, "", "backup", "restore", "--input", file, "--yes")
-	if !strings.HasSuffix(out, "; 1 sessions revoked\n") {
+	if !strings.HasSuffix(out, "; 1 sessions and 0 API tokens revoked\n") {
 		t.Fatalf("%q", out)
 	}
 

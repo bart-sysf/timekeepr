@@ -1,4 +1,4 @@
-package tokens
+package tokens_test
 
 import (
 	"context"
@@ -16,6 +16,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/auth"
 	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/database"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 var ctx = context.Background()
@@ -28,7 +29,7 @@ func TestMain(m *testing.M) {
 type env struct {
 	t                      *testing.T
 	db                     *database.DB
-	svc                    *Service
+	svc                    *tokens.Service
 	admin                  *admin.Service
 	now                    time.Time
 	org, other, alice, bob string
@@ -43,7 +44,7 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { _ = db.Close() })
 	e := &env{t: t, db: db, now: time.Date(2027, 3, 1, 12, 0, 0, 0, time.UTC)}
 	clock := func() time.Time { return e.now }
-	e.svc = &Service{DB: db, Now: clock}
+	e.svc = &tokens.Service{DB: db, Now: clock}
 	e.admin = admin.New(db)
 	e.admin.Now = clock
 	for _, name := range []string{"alice", "bob"} {
@@ -84,9 +85,9 @@ func (e *env) exec(query string, args ...any) {
 	e.must(err)
 }
 
-func (e *env) create(label string) Created {
+func (e *env) create(label string) tokens.Created {
 	e.t.Helper()
-	out, err := e.svc.Create(ctx, e.org, e.alice, label, PresetAgent, 90)
+	out, err := e.svc.Create(ctx, e.org, e.alice, label, tokens.PresetAgent, 90)
 	e.must(err)
 	return out
 }
@@ -99,7 +100,7 @@ func TestTokenFormatAndDigest(t *testing.T) {
 	}
 	sum := sha256.Sum256([]byte(got.Secret))
 	want := hex.EncodeToString(sum[:])
-	if Digest(got.Secret) != want || e.value("SELECT token_digest FROM api_tokens") != want {
+	if tokens.Digest(got.Secret) != want || e.value("SELECT token_digest FROM api_tokens") != want {
 		t.Error("the digest is not the SHA-256 of the whole secret")
 	}
 	if got.Token.Hint != got.Secret[:8] || e.value("SELECT token_hint FROM api_tokens") != got.Secret[:8] {
@@ -120,9 +121,9 @@ func TestTokenFormatAndDigest(t *testing.T) {
 
 func TestTokenCreate(t *testing.T) {
 	e := newEnv(t)
-	got, err := e.svc.Create(ctx, e.org, e.alice, "  Agent  ", PresetReports, 30)
+	got, err := e.svc.Create(ctx, e.org, e.alice, "  Agent  ", tokens.PresetReports, 30)
 	e.must(err)
-	want := Token{ID: got.Token.ID, Label: "Agent", Preset: "agent-reports", Hint: got.Secret[:8],
+	want := tokens.Token{ID: got.Token.ID, Label: "Agent", Preset: "agent-reports", Hint: got.Secret[:8],
 		CreatedAt: "2027-03-01T12:00:00.000Z", ExpiresAt: "2027-03-31T12:00:00.000Z"}
 	if got.Token != want {
 		t.Fatalf("%+v", got.Token)
@@ -146,14 +147,14 @@ func TestTokenCreate(t *testing.T) {
 		days          int
 		field, code   string
 	}{
-		"empty label":       {"   ", PresetAgent, 90, "label", "required"},
-		"long label":        {strings.Repeat("é", 101), PresetAgent, 90, "label", "invalid"},
-		"control character": {"a\nb", PresetAgent, 90, "label", "invalid"},
+		"empty label":       {"   ", tokens.PresetAgent, 90, "label", "required"},
+		"long label":        {strings.Repeat("é", 101), tokens.PresetAgent, 90, "label", "invalid"},
+		"control character": {"a\nb", tokens.PresetAgent, 90, "label", "invalid"},
 		"unknown preset":    {"a", "admin", 90, "preset", "invalid"},
 		"missing preset":    {"a", "", 90, "preset", "invalid"},
-		"missing days":      {"a", PresetAgent, 0, "expires_in_days", "required"},
-		"other days":        {"a", PresetAgent, 31, "expires_in_days", "invalid"},
-		"negative days":     {"a", PresetAgent, -1, "expires_in_days", "invalid"},
+		"missing days":      {"a", tokens.PresetAgent, 0, "expires_in_days", "required"},
+		"other days":        {"a", tokens.PresetAgent, 31, "expires_in_days", "invalid"},
+		"negative days":     {"a", tokens.PresetAgent, -1, "expires_in_days", "invalid"},
 	} {
 		_, err := e.svc.Create(ctx, e.org, e.alice, tc.label, tc.preset, tc.days)
 		var fe *catalog.FieldError
@@ -161,27 +162,27 @@ func TestTokenCreate(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	_, err = e.svc.Create(ctx, e.org, e.alice, strings.Repeat("é", 100), PresetAgent, 365)
+	_, err = e.svc.Create(ctx, e.org, e.alice, strings.Repeat("é", 100), tokens.PresetAgent, 365)
 	e.must(err)
 }
 
 func TestTokenLimit(t *testing.T) {
 	e := newEnv(t)
-	var first Created
+	var first tokens.Created
 	for i := range 20 {
 		got := e.create(fmt.Sprint("t", i))
 		if i == 0 {
 			first = got
 		}
 	}
-	_, err := e.svc.Create(ctx, e.org, e.alice, "one more", PresetAgent, 90)
+	_, err := e.svc.Create(ctx, e.org, e.alice, "one more", tokens.PresetAgent, 90)
 	var fe *catalog.FieldError
 	if !errors.As(err, &fe) || fe.Field != "label" || fe.Code != "limit" {
 		t.Fatalf("%v", err)
 	}
 	// Another member and another organization have their own limit.
 	for _, owner := range [][2]string{{e.org, e.bob}, {e.other, e.alice}} {
-		_, err := e.svc.Create(ctx, owner[0], owner[1], "x", PresetAgent, 90)
+		_, err := e.svc.Create(ctx, owner[0], owner[1], "x", tokens.PresetAgent, 90)
 		e.must(err)
 	}
 	// Revoked and expired tokens don't count.
@@ -194,7 +195,7 @@ func TestTokenLimit(t *testing.T) {
 
 func TestTokenList(t *testing.T) {
 	e := newEnv(t)
-	short, err := e.svc.Create(ctx, e.org, e.alice, "short", PresetAgent, 30)
+	short, err := e.svc.Create(ctx, e.org, e.alice, "short", tokens.PresetAgent, 30)
 	e.must(err)
 	e.now = e.now.Add(time.Hour)
 	long := e.create("long")
@@ -202,9 +203,9 @@ func TestTokenList(t *testing.T) {
 	gone := e.create("gone")
 	_, err = e.svc.Revoke(ctx, e.org, e.alice, gone.Token.ID)
 	e.must(err)
-	_, err = e.svc.Create(ctx, e.org, e.bob, "bob's", PresetAgent, 90)
+	_, err = e.svc.Create(ctx, e.org, e.bob, "bob's", tokens.PresetAgent, 90)
 	e.must(err)
-	_, err = e.svc.Create(ctx, e.other, e.alice, "elsewhere", PresetAgent, 90)
+	_, err = e.svc.Create(ctx, e.other, e.alice, "elsewhere", tokens.PresetAgent, 90)
 	e.must(err)
 	e.now = e.now.Add(31 * 24 * time.Hour)
 	got, err := e.svc.List(ctx, e.org, e.alice)
@@ -227,7 +228,7 @@ func TestTokenRevoke(t *testing.T) {
 		"another organization": {e.other, e.alice, got.Token.ID},
 		"unknown":              {e.org, e.alice, "0193b6a2-7c1e-7d3a-9f00-2b6d8e4a1c55"},
 	} {
-		if _, err := e.svc.Revoke(ctx, args[0], args[1], args[2]); !errors.Is(err, ErrNotFound) {
+		if _, err := e.svc.Revoke(ctx, args[0], args[1], args[2]); !errors.Is(err, tokens.ErrNotFound) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -236,7 +237,7 @@ func TestTokenRevoke(t *testing.T) {
 	if out != got.Token {
 		t.Errorf("%+v", out)
 	}
-	if _, err := e.svc.Revoke(ctx, e.org, e.alice, got.Token.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := e.svc.Revoke(ctx, e.org, e.alice, got.Token.ID); !errors.Is(err, tokens.ErrNotFound) {
 		t.Errorf("second revoke: %v", err)
 	}
 	if n := e.value("SELECT count(*) FROM api_tokens WHERE revoked_at IS NOT NULL"); n != "1" {
@@ -255,7 +256,7 @@ func TestTokenAuthenticate(t *testing.T) {
 	p, err := e.svc.Authenticate(ctx, got.Secret)
 	e.must(err)
 	want := auth.Principal{UserID: e.alice, Username: "alice", DisplayName: "alice Example", TokenID: got.Token.ID,
-		TokenOrgID: e.org, Preset: PresetAgent}
+		TokenOrgID: e.org, Preset: tokens.PresetAgent}
 	if p != want || !p.IsToken() || p.Source() != "api" {
 		t.Fatalf("%+v", p)
 	}

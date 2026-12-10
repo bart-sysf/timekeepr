@@ -515,7 +515,8 @@ func TestAccessEndsOnTheNextRequest(t *testing.T) {
 	ctx := context.Background()
 
 	// Removing a membership 404s that organization only; the session lives on.
-	e.must(e.admin.RemoveMember(ctx, "example", "alice"))
+	_, err := e.admin.RemoveMember(ctx, "example", "alice")
+	e.must(err)
 	expectStatus(t, e.get("/organizations/"+ids["example"], alice), 404, "not_found")
 	expectStatus(t, e.get("/organizations/"+ids["sample"], alice), 200, "")
 	expectStatus(t, e.get("/me", alice), 200, "")
@@ -524,7 +525,7 @@ func TestAccessEndsOnTheNextRequest(t *testing.T) {
 	}
 
 	// Disabling ends the session.
-	_, err := e.admin.SetDisabled(ctx, "bob", true)
+	_, err = e.admin.SetDisabled(ctx, "bob", true)
 	e.must(err)
 	expectStatus(t, e.get("/me", bob), 401, "unauthenticated")
 	expectStatus(t, e.get("/organizations/"+ids["example"], bob), 401, "unauthenticated")
