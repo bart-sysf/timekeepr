@@ -54,7 +54,7 @@ import {
   readLocalRows,
   rowQuantity,
   rowTitle,
-  serverRows as serverRowsOf,
+  serverRows,
   weekRangeLabel,
   writeLocalRows,
   type CellRef,
@@ -127,7 +127,7 @@ function rebuild() {
 function show() {
   const shown = week.value
   if (!shown || !options.value) return
-  rows.value = mergeOrder(order, serverRowsOf(shown), localRows(local, options.value, shown))
+  rows.value = mergeOrder(order, serverRows(shown), localRows(local, options.value, shown))
   order = orderOf(rows.value)
 }
 

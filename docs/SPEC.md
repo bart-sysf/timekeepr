@@ -189,7 +189,7 @@ The quick-entry form handles time only, mileage only or both. It defaults the da
 
 ### 4.3 Week view
 
-The week view gives the speed of the spreadsheet it replaces. On desktop it shows one week as a grid: rows are project and work type combinations (plus a mileage row), columns are days, cells show the total minutes or kilometers, with row, day and week totals. Users move through cells with the keyboard. Entering a value in an empty cell creates an entry for that day and row; editing a cell with exactly one unprocessed entry changes that entry; a cell with several entries opens them in a list. Descriptions are required, so the grid asks for one when it creates an entry. Rows from the previous week can be carried over empty. On mobile the week view shows one day at a time with the week's totals and easy day-to-day navigation. The exact interaction is designed with Impeccable in its milestone.
+The week view gives the speed of the spreadsheet it replaces. On desktop it shows one week as a grid: rows are project and work type combinations (plus mileage rows per project and journey (origin, destination, return trip)), columns are days, cells show the total minutes or kilometers, with row, day and week totals. Users move through cells with the keyboard. Entering a value in an empty cell creates an entry for that day and row; editing a cell with exactly one unprocessed entry changes that entry; a cell with several entries opens them in a list. Typing a quantity into an empty cell asks only for the description or purpose; a cell holding one entry registered by start and end times opens the entry form; clearing a cell with one unprocessed entry deletes it with Undo. Rows without entries are remembered per browser. Descriptions are required, so the grid asks for one when it creates an entry. Rows from the previous week can be carried over empty. On mobile the week view shows one day at a time with the week's totals and easy day-to-day navigation. From 60rem the grid is shown; below that the day view.
 
 ### 4.4 Search
 
@@ -329,7 +329,7 @@ Base `/api/v1`; `{org}` means `/organizations/{orgId}`.
 | `{org}/entries` | Unified time and mileage list with search, filters and totals |
 | `{org}/registrations` | Atomic combined time and mileage registration |
 | `{org}/entries/{kind}/{id}/history` | Entry audit history |
-| `{org}/week` | Week grid data for a user and week |
+| `{org}/week` | One user's week: rows, cells with entries, totals and last week's rows |
 | `{org}/billing`, `{org}/billing/process`, `{org}/billing/reopen` | Outstanding and processed work; process and reopen by explicit IDs and versions |
 | `{org}/reports/...` | Summary, grouped reports and mileage trip log |
 | `{org}/annual-hours-targets` | Get, set and remove targets per member and year |

@@ -9,11 +9,17 @@ const { t } = useI18n()
 const id = useId()
 const text = ref('')
 const input = ref<HTMLInputElement>()
-onMounted(() => input.value?.focus())
+const root = ref<HTMLElement>()
+onMounted(() => {
+  input.value?.focus()
+  // On a phone the buttons would otherwise open below the fold.
+  root.value?.scrollIntoView?.({ block: 'nearest' })
+})
 </script>
 
 <template>
   <div
+    ref="root"
     class="week-prompt"
     role="dialog"
     data-testid="week-prompt"
