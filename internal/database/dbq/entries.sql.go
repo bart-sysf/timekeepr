@@ -208,6 +208,30 @@ func (q *Queries) GetTimeEntry(ctx context.Context, arg GetTimeEntryParams) (Get
 	return i, err
 }
 
+const getWeekMember = `-- name: GetWeekMember :one
+SELECT u.id, u.display_name, u.disabled_at FROM organization_memberships m
+JOIN users u ON u.id = m.user_id
+WHERE m.organization_id = ?1 AND m.user_id = ?2 AND m.removed_at IS NULL
+`
+
+type GetWeekMemberParams struct {
+	OrganizationID string
+	UserID         string
+}
+
+type GetWeekMemberRow struct {
+	ID          string
+	DisplayName string
+	DisabledAt  sql.NullString
+}
+
+func (q *Queries) GetWeekMember(ctx context.Context, arg GetWeekMemberParams) (GetWeekMemberRow, error) {
+	row := q.db.QueryRowContext(ctx, getWeekMember, arg.OrganizationID, arg.UserID)
+	var i GetWeekMemberRow
+	err := row.Scan(&i.ID, &i.DisplayName, &i.DisabledAt)
+	return i, err
+}
+
 const insertMileageEntry = `-- name: InsertMileageEntry :exec
 INSERT INTO mileage_entries (id, organization_id, user_id, project_id, work_date, distance_meters, origin, destination,
                              return_trip, purpose, search_key, billable_override, is_billable,
