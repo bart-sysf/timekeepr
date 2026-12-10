@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useId, watch } from 'vue'
+import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useModalDialog } from '@/composables/useModalDialog'
 import FormAlert from './FormAlert.vue'
 
 const props = defineProps<{
@@ -13,34 +14,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; submit: []; reload: [] }>()
 const { t } = useI18n()
-const dialog = ref<HTMLDialogElement>()
 const titleId = useId()
-let trigger: HTMLElement | null = null
-
-async function sync(open: boolean) {
-  const el = dialog.value
-  if (!el) return
-  if (open && !el.open) {
-    trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    if (typeof el.showModal === 'function') el.showModal()
-    else el.setAttribute('open', '')
-    await nextTick()
-    el.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
-  } else if (!open && el.open) {
-    if (typeof el.close === 'function') el.close()
-    else el.removeAttribute('open')
-    trigger?.focus()
-    trigger = null
-  }
-}
-
-watch(() => props.open, (open) => void sync(open), { flush: 'post' })
-onMounted(() => void sync(props.open))
-
-// Escape and a click on the backdrop ask the owner to close; it decides.
-function onClick(event: MouseEvent) {
-  if (event.target === dialog.value) emit('close')
-}
+const { dialog, onClick } = useModalDialog(() => props.open, () => emit('close'))
 </script>
 
 <template>

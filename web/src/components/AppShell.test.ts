@@ -46,6 +46,7 @@ describe('AppShell', () => {
     expect(wrapper.find('nav[aria-label="Main"]').exists()).toBe(true)
     expect(wrapper.findAll('nav a').map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['Overview', '/o/example'],
+      ['Entries', '/o/example/entries'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
     ])

@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
 import { createRecord, updateRecord, type Project, type Route } from '@/lib/catalog'
-import { parseKilometers } from '@/lib/distance'
+import { kilometersText, parseKilometers } from '@/lib/distance'
 import type { Organization } from '@/lib/session'
 import FormField from './FormField.vue'
 import RecordDialog from './RecordDialog.vue'
@@ -14,6 +14,8 @@ const props = defineProps<{
   /** The active projects to choose from. */
   projects: Project[]
   route?: Route
+  /** Starting values for a new route. */
+  prefill?: { name: string; origin: string; destination: string; distance_meters: number | null; default_project_id: string | null }
 }>()
 const emit = defineEmits<{ close: []; saved: [Route]; reload: [] }>()
 const { t, locale } = useI18n()
@@ -36,20 +38,17 @@ const options = computed(() => {
   return list
 })
 
-function kilometersText(meters: number): string {
-  const text = String(meters / 1000)
-  return locale.value === 'nl' ? text.replace('.', ',') : text
-}
-
 watch(
   () => [props.open, props.route] as const,
   ([open]) => {
     if (!open) return
-    name.value = props.route?.name ?? ''
-    origin.value = props.route?.origin ?? ''
-    destination.value = props.route?.destination ?? ''
-    distance.value = props.route ? kilometersText(props.route.distance_meters) : ''
-    projectId.value = props.route?.default_project?.id ?? ''
+    const start = props.route ?? props.prefill
+    const meters = start?.distance_meters
+    name.value = start?.name ?? ''
+    origin.value = start?.origin ?? ''
+    destination.value = start?.destination ?? ''
+    distance.value = meters ? kilometersText(meters, locale.value) : ''
+    projectId.value = props.route ? (props.route.default_project?.id ?? '') : (props.prefill?.default_project_id ?? '')
     distanceError.value = ''
     form.reset()
   },
