@@ -16,6 +16,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/logging"
 	"github.com/bart-sysf/timekeepr/internal/organization"
 	"github.com/bart-sysf/timekeepr/internal/server"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 // serve runs the server until ctx is cancelled and returns the exit code.
@@ -51,6 +52,7 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		Orgs:           &organization.Service{DB: db},
 		Catalog:        &catalog.Service{DB: db},
 		Entries:        &entries.Service{DB: db},
+		Tokens:         &tokens.Service{DB: db},
 		ExternalOrigin: cfg.ExternalOrigin,
 		Dev:            cfg.Dev,
 		Trusted:        cfg.TrustedProxies,

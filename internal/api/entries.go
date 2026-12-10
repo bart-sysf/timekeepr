@@ -102,8 +102,13 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 	if !decodeJSON(w, r, dst) {
 		return nil, false
 	}
+	caller := principal(r)
 	keys := r.Header.Values(idempotencyHeader)
 	if len(keys) == 0 {
+		if caller.IsToken() {
+			WriteError(w, http.StatusBadRequest, "idempotency_key_required", "Idempotency-Key is required for token requests.", nil)
+			return nil, false
+		}
 		return nil, true
 	}
 	if len(keys) != 1 || !validKey(keys[0]) {
@@ -111,8 +116,12 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, orgID, operation strin
 		return nil, false
 	}
 	digest := sha256.Sum256(raw)
+	scope := "user:" + caller.UserID
+	if caller.IsToken() {
+		scope = "token:" + caller.TokenID
+	}
 	return &entries.Idempotency{
-		Scope:  idempotency.Scope{OrgID: orgID, Principal: "user:" + principal(r).UserID, Operation: operation, Key: keys[0]},
+		Scope:  idempotency.Scope{OrgID: orgID, Principal: scope, Operation: operation, Key: keys[0]},
 		Digest: hex.EncodeToString(digest[:]),
 		Render: renderJSON,
 	}, true

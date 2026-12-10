@@ -4,29 +4,21 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"strings"
+
+	"github.com/bart-sysf/timekeepr/internal/auth"
 )
 
 const (
 	maxBodyBytes  = 64 << 10
 	cookieName    = "timekeepr_session"
 	msgUnauth     = "Authentication required."
+	msgBothAuth   = "Send either a session cookie or a bearer token, not both."
 	msgCrossOrig  = "Cross-origin request rejected."
 	msgNeedJSON   = "Content-Type must be application/json."
 	msgTooLarge   = "Request body too large."
 	msgValidation = "Validation failed."
 )
-
-// rejectAuthorization refuses any request that carries an Authorization
-// header: M1 has no bearer authentication.
-func rejectAuthorization(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, present := r.Header["Authorization"]; present {
-			WriteError(w, http.StatusUnauthorized, "unauthenticated", "API tokens are not supported yet.", nil)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
 
 func unsafeMethod(m string) bool {
 	switch m {
@@ -70,16 +62,24 @@ func (h *handlers) originChecks(next http.Handler) http.Handler {
 	})
 }
 
-// requireSession authenticates the session cookie and stores the principal;
-// any failure to authenticate is a 401.
-func (h *handlers) requireSession(next http.Handler) http.Handler {
+// requireAuth authenticates a bearer token or else the session cookie and
+// stores the principal; any failure to authenticate is a 401. A request that
+// carries both is refused.
+func (h *handlers) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie(cookieName)
-		if err != nil {
-			WriteError(w, http.StatusUnauthorized, "unauthenticated", msgUnauth, nil)
-			return
+		var p auth.Principal
+		err := errUnauth
+		if values, present := r.Header["Authorization"]; present {
+			if hasSessionCookie(r) {
+				WriteError(w, http.StatusBadRequest, "invalid_request", msgBothAuth, nil)
+				return
+			}
+			if secret, ok := bearerSecret(values); ok && h.Tokens != nil {
+				p, err = h.Tokens.Authenticate(r.Context(), secret)
+			}
+		} else if c, cerr := r.Cookie(cookieName); cerr == nil {
+			p, err = h.Auth.Authenticate(r.Context(), c.Value)
 		}
-		p, err := h.Auth.Authenticate(r.Context(), c.Value)
 		switch {
 		case errors.Is(err, errUnauth):
 			WriteError(w, http.StatusUnauthorized, "unauthenticated", msgUnauth, nil)
@@ -89,6 +89,29 @@ func (h *handlers) requireSession(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(withPrincipal(r.Context(), p)))
 		}
 	})
+}
+
+// bearerSecret reads the one "Bearer <secret>" Authorization header. The
+// scheme compares without case (RFC 6750).
+func bearerSecret(values []string) (string, bool) {
+	if len(values) != 1 {
+		return "", false
+	}
+	scheme, secret, found := strings.Cut(values[0], " ")
+	return secret, found && strings.EqualFold(scheme, "Bearer")
+}
+
+// hasSessionCookie reports whether a session cookie was sent at all, also one
+// whose value net/http would drop as malformed.
+func hasSessionCookie(r *http.Request) bool {
+	for _, line := range r.Header.Values("Cookie") {
+		for part := range strings.SplitSeq(line, ";") {
+			if name, _, _ := strings.Cut(strings.TrimSpace(part), "="); name == cookieName {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (h *handlers) internalError(w http.ResponseWriter, r *http.Request, err error) {

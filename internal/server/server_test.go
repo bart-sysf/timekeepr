@@ -200,8 +200,8 @@ func TestSlowShutdownStillExitsCleanly(t *testing.T) {
 
 func TestRequestLog(t *testing.T) {
 	s, logs := newTestServer(t, &fakeDB{})
-	req := httptest.NewRequest("GET", "/api/v1/meta?token=secret", nil)
-	req.Header.Set("Authorization", "Bearer secret") // answered 401: M1 has no bearer authentication
+	req := httptest.NewRequest("GET", "/api/v1/me?token=secret", nil)
+	req.Header.Set("Authorization", "Bearer secret") // answered 401: not a token
 	req.AddCookie(&http.Cookie{Name: "session", Value: "secret"})
 	s.Handler().ServeHTTP(httptest.NewRecorder(), req)
 	request(s, "GET", "/healthz")
@@ -218,7 +218,7 @@ func TestRequestLog(t *testing.T) {
 		t.Fatalf("want 2 log lines, got %d: %s", len(entries), logs)
 	}
 	e := entries[0]
-	if e["level"] != "INFO" || e["method"] != "GET" || e["path"] != "/api/v1/meta" || e["status"] != float64(401) || e["request_id"] == "" || e["request_id"] == nil {
+	if e["level"] != "INFO" || e["method"] != "GET" || e["path"] != "/api/v1/me" || e["status"] != float64(401) || e["request_id"] == "" || e["request_id"] == nil {
 		t.Errorf("bad entry %v", e)
 	}
 	if _, ok := e["duration_ms"]; !ok {

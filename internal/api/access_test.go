@@ -20,6 +20,7 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/database"
 	"github.com/bart-sysf/timekeepr/internal/entries"
 	"github.com/bart-sysf/timekeepr/internal/organization"
+	"github.com/bart-sysf/timekeepr/internal/tokens"
 )
 
 const (
@@ -55,7 +56,8 @@ func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
 	e.auth.Limiter = auth.NewLimiter(clock)
 	e.admin = admin.New(db)
 	e.admin.Now = clock
-	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted})
+	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted,
+		Tokens: &tokens.Service{DB: db, Now: clock}})
 	return e
 }
 
@@ -311,22 +313,6 @@ func TestDevWithoutAnOriginSkipsTheExactOriginMatch(t *testing.T) {
 	}
 }
 
-func TestAuthorizationHeaderIsRejectedFirst(t *testing.T) {
-	e := newEnv(t, origin)
-	for _, r := range []req{
-		{method: "GET", path: "/meta"}, {method: "GET", path: "/me"}, {method: "GET", path: "/nothing"},
-		{method: "POST", path: "/auth/login", body: `{}`, header: map[string]string{"Origin": "https://other.example.org"}},
-		{method: "POST", path: "/auth/login", body: `{}`, header: map[string]string{"Content-Type": "text/plain"}},
-	} {
-		r.header = map[string]string{"Authorization": "Bearer example-token", "Origin": origin}
-		rec := e.do(r)
-		expectStatus(t, rec, 401, "unauthenticated")
-		if !strings.Contains(rec.Body.String(), "API tokens are not supported yet.") {
-			t.Errorf("%s %s: %s", r.method, r.path, rec.Body)
-		}
-	}
-}
-
 func TestMeAndPreferences(t *testing.T) {
 	e := newEnv(t, origin)
 	e.user("alice")
@@ -579,7 +565,8 @@ func TestRouteTable(t *testing.T) {
 		want = append(want, "POST "+base, "GET "+base+"/{id}", "PATCH "+base+"/{id}", "DELETE "+base+"/{id}", "POST "+base+"/{id}/restore")
 	}
 	want = append(want, "GET /organizations/{orgId}/week", "GET /organizations/{orgId}/entries", "GET /organizations/{orgId}/entries/{kind}/{id}/history",
-		"GET /organizations/{orgId}/exports/entries.csv", "POST /organizations/{orgId}/registrations")
+		"GET /organizations/{orgId}/exports/entries.csv", "POST /organizations/{orgId}/registrations",
+		"GET /organizations/{orgId}/api-tokens", "POST /organizations/{orgId}/api-tokens", "POST /organizations/{orgId}/api-tokens/{id}/revoke")
 	sort.Strings(want)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("routes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
