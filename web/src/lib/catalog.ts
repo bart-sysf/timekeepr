@@ -27,7 +27,7 @@ interface ErrorBody {
   error?: { code?: string; fields?: { field: string; code: string }[] }
 }
 type Raw = (path: string, init?: unknown) => Promise<{ data?: unknown; error?: unknown; response: { status: number } }>
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT'
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 function failure(status: number, error: unknown): Failure {
   const body = (error ?? {}) as ErrorBody
@@ -43,11 +43,12 @@ function failure(status: number, error: unknown): Failure {
 }
 
 /** One API call. It never throws: a network failure is a failure of kind `error`. */
-export async function call<T>(method: Method, path: string, init: { body?: unknown; query?: Query } = {}): Promise<Outcome<T>> {
+export async function call<T>(method: Method, path: string, init: { body?: unknown; query?: Query; headers?: Record<string, string> } = {}): Promise<Outcome<T>> {
   try {
-    const options: { body?: unknown; params?: { query: Query } } = {}
+    const options: { body?: unknown; params?: { query: Query }; headers?: Record<string, string> } = {}
     if (init.body !== undefined) options.body = init.body
     if (init.query) options.params = { query: init.query }
+    if (init.headers) options.headers = init.headers
     const result = await (api[method] as unknown as Raw)(path, options)
     const status = result.response.status
     if (status >= 200 && status < 300 && result.data !== undefined) return { ok: true, data: result.data as T }

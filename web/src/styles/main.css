@@ -115,6 +115,7 @@
 }
 .primary-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 .primary-nav a {
@@ -130,6 +131,16 @@
 .primary-nav a[aria-current='page'],
 .primary-nav a.router-link-active:not([data-overview]) {
   background: var(--color-shell-active);
+}
+@media (max-width: 39.99rem) {
+  /* Four destinations fit one row at 360px, Dutch labels included. */
+  .primary-nav {
+    gap: 0.125rem;
+  }
+  .primary-nav a {
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
+  }
 }
 .shell-header :focus-visible {
   outline-color: var(--color-shell-text);
@@ -590,6 +601,8 @@ table.records select {
 .record-dialog {
   inline-size: min(100% - 2rem, 28rem);
   max-block-size: calc(100dvh - 2rem);
+  /* Tailwind's reset clears the margin that centers a modal dialog. */
+  margin: auto;
   padding: 1.25rem;
   border: 1px solid var(--color-border);
   border-radius: 0.25rem;
@@ -661,5 +674,320 @@ table.records select {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Entries: quick entry, filters, list and history. */
+.entries-page {
+  display: grid;
+  gap: 1rem;
+  /* A grid item may not push the page wider than the viewport. */
+  grid-template-columns: minmax(0, 1fr);
+}
+.entries-page h1 {
+  margin: 0;
+}
+.entry-form,
+.entry-fields {
+  display: grid;
+  gap: 0.75rem;
+}
+.entry-new {
+  inline-size: 100%;
+}
+.entry-mode {
+  justify-self: start;
+  max-inline-size: 100%;
+}
+.entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.entry-row > .field {
+  flex: 1 1 10rem;
+}
+.entry-row > .field-narrow {
+  flex: 0 1 10rem;
+}
+.entry-row > .field-wide {
+  flex: 2 1 14rem;
+}
+.entry-row > .field-grow {
+  flex: 1 1 18rem;
+}
+.entry-row > .segmented {
+  gap: 0.25rem;
+}
+.entry-row > .segmented legend {
+  margin-block-end: 0.25rem;
+}
+.entry-row .segmented label {
+  padding-block: 0.5rem;
+}
+.entry-row textarea {
+  min-block-size: 2.5rem;
+}
+/* Checkboxes and buttons line up with the inputs, below the label line. */
+.entry-row > .field-check {
+  flex: 0 1 auto;
+  padding-block-start: 1.5rem;
+}
+.field-check .check {
+  min-block-size: 2.5rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--color-text);
+}
+.field .check input {
+  inline-size: auto;
+}
+.entry-row > .button {
+  margin-block-start: 1.5rem;
+  min-block-size: 2.5rem;
+}
+.entry-save {
+  min-inline-size: 7rem;
+}
+
+.entry-filters summary {
+  padding-block: 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.entry-filters[open] summary {
+  margin-block-end: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .entry-filters summary {
+    display: none;
+  }
+}
+.entry-filters > p {
+  margin-block-start: 0.5rem;
+}
+.entry-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--color-border-subtle);
+  font-weight: 600;
+}
+.entry-list > .form-alert {
+  margin-block-start: 0.75rem;
+}
+.entry-paging {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+}
+.entry-paging .button:disabled {
+  cursor: default;
+}
+
+table.entries-table th,
+table.entries-table td {
+  padding-inline: 0.5rem;
+}
+table.entries-table .nowrap {
+  white-space: nowrap;
+}
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sort-button svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+.entry-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.entry-kind svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+.cell {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.cell-sub {
+  display: block;
+  font-size: 0.8125rem;
+}
+.entry-text {
+  white-space: pre-line;
+}
+
+.row-menu {
+  position: relative;
+}
+/* A closed disclosure takes no layout space for its contents. */
+.row-menu:not([open]) > .row-menu-panel,
+.entry-filters:not([open]) > :not(summary) {
+  display: none;
+}
+.row-menu summary {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.125rem;
+  background: var(--color-surface-raised);
+  font-size: 0.875rem;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.row-menu summary::-webkit-details-marker {
+  display: none;
+}
+.row-menu summary:hover,
+.row-menu[open] summary {
+  background: var(--color-surface);
+}
+.row-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 0.25rem);
+  z-index: 20;
+  display: grid;
+  inline-size: max-content;
+  max-inline-size: 14rem;
+  padding: 0.25rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  text-align: start;
+}
+.row-menu-panel button {
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: 0.125rem;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row-menu-panel button:hover {
+  background: var(--color-surface);
+}
+.row-menu-panel p {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.history-list,
+.history-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-list > li {
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--color-border-subtle);
+  overflow-wrap: anywhere;
+}
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.toast-region {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--color-shell);
+  color: var(--color-shell-text);
+  border: 1px solid var(--color-shell-border);
+  border-radius: 0.25rem;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.toast :focus-visible {
+  outline-color: var(--color-shell-text);
+}
+
+.record-dialog .entry-row > .field-wide {
+  flex-basis: 100%;
+}
+table.entries-table .actions-cell {
+  text-align: end;
+}
+
+@media (max-width: 39.99rem) {
+  .entry-mode {
+    justify-self: stretch;
+  }
+  .entry-mode label {
+    white-space: normal;
+  }
+  table.entries-table td.actions-cell {
+    justify-content: flex-start;
+  }
+  table.entries-table td.actions-cell::before {
+    content: none;
+  }
+  .entry-row > .field,
+  .entry-row > .field-narrow,
+  .entry-row > .field-wide,
+  .entry-row > .field-grow,
+  .entry-row > .segmented {
+    flex: 1 1 100%;
+  }
+  .entry-row > .field-check {
+    padding-block-start: 0;
+  }
+  .entry-row > .button {
+    flex: 1 1 100%;
+    margin-block-start: 0;
+  }
+  /* The header row stays for its sort button only. */
+  table.entries-table thead,
+  table.entries-table thead tr {
+    display: block;
+  }
+  table.entries-table thead th {
+    display: none;
+  }
+  table.entries-table thead th.sort-column {
+    display: block;
+    padding-inline: 0;
+    border: 0;
+  }
+  table.entries-table td {
+    padding-inline: 0;
+  }
+  .row-menu-panel {
+    inset-inline: 0 auto;
   }
 }

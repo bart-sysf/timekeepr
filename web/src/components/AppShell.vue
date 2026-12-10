@@ -6,6 +6,7 @@ import { api } from '@/lib/api/client'
 import { session } from '@/lib/session'
 import OrganizationSwitcher from './OrganizationSwitcher.vue'
 import SettingsMenu from './SettingsMenu.vue'
+import ToastHost from './ToastHost.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -43,6 +44,7 @@ onMounted(async () => {
           :to="`/o/${currentOrg.slug}`"
           data-overview
         >{{ t('nav.overview') }}</RouterLink>
+        <RouterLink :to="`/o/${currentOrg.slug}/entries`">{{ t('nav.entries') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/customers`">{{ t('nav.customers') }}</RouterLink>
         <RouterLink :to="`/o/${currentOrg.slug}/projects`">{{ t('nav.projects') }}</RouterLink>
       </nav>
@@ -55,6 +57,7 @@ onMounted(async () => {
     >
       <slot />
     </main>
+    <ToastHost />
     <footer class="shell-footer">
       <p
         v-if="version"

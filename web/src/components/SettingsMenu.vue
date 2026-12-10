@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisclosure } from '@/composables/useDisclosure'
 import { logout, session } from '@/lib/session'
 import LanguageSwitch from './LanguageSwitch.vue'
 import ThemeSwitch from './ThemeSwitch.vue'
@@ -11,6 +12,7 @@ const router = useRouter()
 const route = useRoute()
 const orgSlug = computed(() => (typeof route.params.orgSlug === 'string' ? route.params.orgSlug : ''))
 const menu = ref<HTMLDetailsElement>()
+const { close, onToggle, onFocusOut } = useDisclosure(menu)
 
 async function onLogout() {
   close()
@@ -18,23 +20,6 @@ async function onLogout() {
   await router.push('/login')
 }
 
-function close(restoreFocus = false) {
-  if (!menu.value?.open) return
-  menu.value.open = false
-  if (restoreFocus) menu.value.querySelector('summary')?.focus()
-}
-function onOutside(event: Event) {
-  if (!menu.value?.contains(event.target as Node)) close()
-}
-function onToggle() {
-  if (menu.value?.open) document.addEventListener('pointerdown', onOutside)
-  else document.removeEventListener('pointerdown', onOutside)
-}
-function onFocusOut(event: FocusEvent) {
-  const next = event.relatedTarget as Node | null
-  if (next && !menu.value?.contains(next)) close()
-}
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
 </script>
 
 <template>

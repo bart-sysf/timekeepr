@@ -46,6 +46,7 @@ describe('AppShell', () => {
     expect(wrapper.find('nav[aria-label="Main"]').exists()).toBe(true)
     expect(wrapper.findAll('nav a').map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['Overview', '/o/example'],
+      ['Entries', '/o/example/entries'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
     ])
@@ -171,7 +172,7 @@ describe('organization header', () => {
 describe('routes', () => {
   it('shows the overview placeholder at /o/<slug> and sets the title', async () => {
     const { wrapper } = await mountApp('/o/example')
-    expect(wrapper.find('main').text()).toContain('Time and mileage registration comes in a later release.')
+    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries. Totals and reports come in a later release.')
     expect(document.title).toBe('Overview · TimeKeepr')
     expect(localStorage.getItem('timekeepr.lastOrganization')).toBe('example')
   })
@@ -215,7 +216,7 @@ describe('routes', () => {
     await router.push('/o/sample')
     const wrapper = track(mount(App, { global: { plugins: [router, i18n] }, attachTo: document.body }))
     await flushPromises()
-    expect(wrapper.find('main').text()).toContain('Time and mileage registration')
+    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
   })
 
   it('shows the not-found view for unknown pages with a link back', async () => {
@@ -237,7 +238,7 @@ describe('unavailable state', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="unavailable"]').exists()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/o/example')
-    expect(wrapper.find('main').text()).toContain('Time and mileage registration')
+    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
   })
 
   it('is shown in Dutch', async () => {

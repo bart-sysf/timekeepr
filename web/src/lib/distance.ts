@@ -27,3 +27,9 @@ export function parseKilometers(input: string): KilometerResult {
 export function formatKilometers(meters: number, locale: string): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 3 }).format(meters / 1000)
 }
+
+/** Meters as kilometers for an input field: no grouping, the locale's decimal mark. */
+export function kilometersText(meters: number, locale: string): string {
+  const text = String(meters / 1000)
+  return locale === 'nl' ? text.replace('.', ',') : text
+}
