@@ -5,6 +5,7 @@ export const get = vi.fn()
 export const post = vi.fn()
 export const patch = vi.fn()
 export const put = vi.fn()
+export const del = vi.fn()
 export const setUnauthorizedHandler = vi.fn()
 
 /** The module that replaces '@/lib/api/client' in component tests. */
@@ -14,6 +15,7 @@ export const clientModule = {
     POST: (...args: unknown[]) => post(...args),
     PATCH: (...args: unknown[]) => patch(...args),
     PUT: (...args: unknown[]) => put(...args),
+    DELETE: (...args: unknown[]) => del(...args),
   },
   setUnauthorizedHandler: (...args: unknown[]) => setUnauthorizedHandler(...args),
 }
@@ -46,6 +48,7 @@ export function backend(state: Backend): Backend {
   post.mockReset()
   patch.mockReset()
   put.mockReset()
+  del.mockReset()
   get.mockImplementation(async (path: string) => {
     if (path === '/meta') return ok({ api_version: 'v1', version: '1.2.3' })
     if (path === '/me') {

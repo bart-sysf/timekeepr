@@ -7,6 +7,10 @@ const FIELD_KEYS: Record<string, string> = {
   unavailable: 'errors.unavailable',
   invalid: 'errors.invalid',
   required: 'errors.required',
+  exclusive: 'errors.exclusive',
+  nonexistent: 'errors.nonexistent',
+  not_after_start: 'errors.notAfterStart',
+  range: 'errors.range',
 }
 
 /** Server errors of one write form: messages next to fields and one alert. */
@@ -37,9 +41,12 @@ export function useFormState() {
     alertKind.value = failure.kind === 'fields' ? 'error' : failure.code === 'customer_has_active_projects' ? 'conflict' : failure.kind
   }
 
-  /** The dictionary message for a field's server error, or '' when it has none. */
-  function fieldError(field: string): string {
-    const code = fields.value[field]
+  /**
+   * The dictionary message for the first of these fields with a server error, or
+   * ''. A registration prefixes its fields, such as `mileage.purpose`.
+   */
+  function fieldError(...names: string[]): string {
+    const code = names.map((name) => fields.value[name]).find(Boolean)
     return code ? t(FIELD_KEYS[code] ?? 'errors.invalid') : ''
   }
 
@@ -52,6 +59,7 @@ export function useFormState() {
       case 'notfound':
       case 'error':
         if (alertCode.value === 'name_taken') return t('errors.taken')
+        if (alertCode.value === 'entry_processed') return t('errors.entryProcessed')
         return alertCode.value === 'customer_archived' ? t('errors.customerArchived') : t('errors.generic')
       default:
         return ''
