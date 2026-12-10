@@ -1,3 +1,14 @@
+# [1.11.0](https://github.com/bart-sysf/timekeepr/compare/v1.10.0...v1.11.0) (2026-12-10)
+
+
+### Features
+
+* breakdown, trip log, CSV export and annual hours target routes ([cc00ab2](https://github.com/bart-sysf/timekeepr/commit/cc00ab265e5f0526e4c64b06ec7d7420b4f9a947))
+* describe the reports API and annual targets in the docs ([215df5c](https://github.com/bart-sysf/timekeepr/commit/215df5cc658b0187d39243a1fbf84e04039447f7))
+* document the report and annual target routes in OpenAPI ([a7fa72e](https://github.com/bart-sysf/timekeepr/commit/a7fa72ecf988b4ab6a0f63d3cde9eb58df5e6149))
+* report breakdown, trip log and annual hours target services ([925a160](https://github.com/bart-sysf/timekeepr/commit/925a1604ad4acd568874a23dbbd071c03dd67633))
+* state the utilization formula and its no-data case ([60d47e6](https://github.com/bart-sysf/timekeepr/commit/60d47e62973969c51ca76362144b02707e7d5e3f))
+
 # [1.10.0](https://github.com/bart-sysf/timekeepr/compare/v1.9.0...v1.10.0) (2026-12-10)
 
 
