@@ -1,3 +1,16 @@
+## [1.11.1](https://github.com/bart-sysf/timekeepr/compare/v1.11.0...v1.11.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* check every required entry field before saving ([c057a36](https://github.com/bart-sysf/timekeepr/commit/c057a366ff212e3fbc7fcb86049ad1af3a8a4518))
+* compact phone entry cards, keep Save in reach and stop project detail scrolling sideways ([d5560d6](https://github.com/bart-sysf/timekeepr/commit/d5560d6e92fef3033989f5457fa854cc965ba351))
+* give the toast dismiss button a hover state ([2eea7e0](https://github.com/bart-sysf/timekeepr/commit/2eea7e0a0204f1408236541ac5edb55eb71e48d2))
+* keep the Clear filters layout and trim entry text as the server does ([55d1b59](https://github.com/bart-sysf/timekeepr/commit/55d1b59c03941da0abf40e2a592a75d1b76fe4c8))
+* mark optional entry fields and focus the first problem after a refused save ([6129fb5](https://github.com/bart-sysf/timekeepr/commit/6129fb5de36f4153c316ff10ac3967da05dc925b))
+* restore week grid deletions with Ctrl+Z ([dcba90f](https://github.com/bart-sysf/timekeepr/commit/dcba90f7faba0639edf3152e1b66f3cd456495a6))
+* stack toasts, pause them while in use and let them be dismissed ([c161763](https://github.com/bart-sysf/timekeepr/commit/c16176387ec1a72c165194ee135c1e321d32598f))
+
 # [1.11.0](https://github.com/bart-sysf/timekeepr/compare/v1.10.0...v1.11.0) (2026-12-10)
 
 
