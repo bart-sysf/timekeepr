@@ -29,7 +29,7 @@ FROM (
       AND (?6 IS NULL OR (?6 = 'none' AND p.customer_id IS NULL) OR p.customer_id = ?6)
       AND (?7 IS NULL OR e.project_id = ?7)
       AND (?8 IS NULL OR e.work_type_id = ?8)
-      AND (?9 IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?9)
+      AND (?9 IS NULL OR (?9 = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?9)
       AND (?10 IS NULL OR instr(e.search_key, ?10) > 0 OR instr(p.name_key, ?10) > 0
            OR instr(COALESCE(c.name_key, ''), ?10) > 0)
     UNION ALL
@@ -46,7 +46,7 @@ FROM (
       AND (?6 IS NULL OR (?6 = 'none' AND p.customer_id IS NULL) OR p.customer_id = ?6)
       AND (?7 IS NULL OR e.project_id = ?7)
       AND ?8 IS NULL
-      AND (?9 IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?9)
+      AND (?9 IS NULL OR (?9 = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?9)
       AND (?10 IS NULL OR instr(e.search_key, ?10) > 0 OR instr(p.name_key, ?10) > 0
            OR instr(COALESCE(c.name_key, ''), ?10) > 0)
 ) x
@@ -114,7 +114,7 @@ FROM (
       AND (?7 IS NULL OR (?7 = 'none' AND p.customer_id IS NULL) OR p.customer_id = ?7)
       AND (?8 IS NULL OR e.project_id = ?8)
       AND (?9 IS NULL OR e.work_type_id = ?9)
-      AND (?10 IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?10)
+      AND (?10 IS NULL OR (?10 = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?10)
       AND (?11 IS NULL OR instr(e.search_key, ?11) > 0 OR instr(p.name_key, ?11) > 0
            OR instr(COALESCE(c.name_key, ''), ?11) > 0)
     UNION ALL
@@ -136,7 +136,7 @@ FROM (
       AND (?7 IS NULL OR (?7 = 'none' AND p.customer_id IS NULL) OR p.customer_id = ?7)
       AND (?8 IS NULL OR e.project_id = ?8)
       AND ?9 IS NULL
-      AND (?10 IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?10)
+      AND (?10 IS NULL OR (?10 = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = ?10)
       AND (?11 IS NULL OR instr(e.search_key, ?11) > 0 OR instr(p.name_key, ?11) > 0
            OR instr(COALESCE(c.name_key, ''), ?11) > 0)
 ) x

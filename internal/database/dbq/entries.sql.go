@@ -54,7 +54,7 @@ const getMileageEntry = `-- name: GetMileageEntry :one
 SELECT e.id, e.user_id, u.display_name AS user_name, e.project_id, p.name AS project_name, p.archived_at AS project_archived_at,
        p.customer_id, c.name AS customer_name, c.archived_at AS customer_archived_at,
        e.work_date, e.distance_meters, e.origin, e.destination, e.return_trip, e.purpose,
-       e.billable_override, e.is_billable, e.processed_at, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
+       e.billable_override, e.is_billable, e.processed_at, e.processed_by, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
 FROM mileage_entries e
 JOIN users u ON u.id = e.user_id
 JOIN projects p ON p.organization_id = e.organization_id AND p.id = e.project_id
@@ -86,6 +86,7 @@ type GetMileageEntryRow struct {
 	BillableOverride   sql.NullInt64
 	IsBillable         int64
 	ProcessedAt        sql.NullString
+	ProcessedBy        sql.NullString
 	DeletedAt          sql.NullString
 	Version            int64
 	CreatedAt          string
@@ -115,6 +116,7 @@ func (q *Queries) GetMileageEntry(ctx context.Context, arg GetMileageEntryParams
 		&i.BillableOverride,
 		&i.IsBillable,
 		&i.ProcessedAt,
+		&i.ProcessedBy,
 		&i.DeletedAt,
 		&i.Version,
 		&i.CreatedAt,
@@ -129,7 +131,7 @@ SELECT e.id, e.user_id, u.display_name AS user_name, e.project_id, p.name AS pro
        p.customer_id, c.name AS customer_name, c.archived_at AS customer_archived_at,
        e.work_type_id, w.name AS work_type_name, w.archived_at AS work_type_archived_at,
        e.work_date, e.duration_minutes, e.start_time, e.end_time, e.end_next_day, e.timezone, e.description,
-       e.billable_override, e.is_billable, e.processed_at, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
+       e.billable_override, e.is_billable, e.processed_at, e.processed_by, e.deleted_at, e.version, e.created_at, e.created_source, e.updated_at
 FROM time_entries e
 JOIN users u ON u.id = e.user_id
 JOIN projects p ON p.organization_id = e.organization_id AND p.id = e.project_id
@@ -166,6 +168,7 @@ type GetTimeEntryRow struct {
 	BillableOverride   sql.NullInt64
 	IsBillable         int64
 	ProcessedAt        sql.NullString
+	ProcessedBy        sql.NullString
 	DeletedAt          sql.NullString
 	Version            int64
 	CreatedAt          string
@@ -199,6 +202,7 @@ func (q *Queries) GetTimeEntry(ctx context.Context, arg GetTimeEntryParams) (Get
 		&i.BillableOverride,
 		&i.IsBillable,
 		&i.ProcessedAt,
+		&i.ProcessedBy,
 		&i.DeletedAt,
 		&i.Version,
 		&i.CreatedAt,
@@ -425,6 +429,35 @@ func (q *Queries) SetMileageEntryDeleted(ctx context.Context, arg SetMileageEntr
 	return err
 }
 
+const setMileageEntryProcessed = `-- name: SetMileageEntryProcessed :exec
+UPDATE mileage_entries SET processed_at = ?1, processed_by = ?2, version = version + 1,
+       updated_at = ?3, updated_by = ?4, updated_source = ?5
+WHERE organization_id = ?6 AND id = ?7
+`
+
+type SetMileageEntryProcessedParams struct {
+	ProcessedAt    sql.NullString
+	ProcessedBy    sql.NullString
+	At             string
+	Actor          string
+	Source         string
+	OrganizationID string
+	ID             string
+}
+
+func (q *Queries) SetMileageEntryProcessed(ctx context.Context, arg SetMileageEntryProcessedParams) error {
+	_, err := q.db.ExecContext(ctx, setMileageEntryProcessed,
+		arg.ProcessedAt,
+		arg.ProcessedBy,
+		arg.At,
+		arg.Actor,
+		arg.Source,
+		arg.OrganizationID,
+		arg.ID,
+	)
+	return err
+}
+
 const setTimeEntryDeleted = `-- name: SetTimeEntryDeleted :exec
 UPDATE time_entries SET deleted_at = ?1, deleted_by = ?2, version = version + 1,
        updated_at = ?3, updated_by = ?4, updated_source = ?5
@@ -445,6 +478,35 @@ func (q *Queries) SetTimeEntryDeleted(ctx context.Context, arg SetTimeEntryDelet
 	_, err := q.db.ExecContext(ctx, setTimeEntryDeleted,
 		arg.DeletedAt,
 		arg.DeletedBy,
+		arg.At,
+		arg.Actor,
+		arg.Source,
+		arg.OrganizationID,
+		arg.ID,
+	)
+	return err
+}
+
+const setTimeEntryProcessed = `-- name: SetTimeEntryProcessed :exec
+UPDATE time_entries SET processed_at = ?1, processed_by = ?2, version = version + 1,
+       updated_at = ?3, updated_by = ?4, updated_source = ?5
+WHERE organization_id = ?6 AND id = ?7
+`
+
+type SetTimeEntryProcessedParams struct {
+	ProcessedAt    sql.NullString
+	ProcessedBy    sql.NullString
+	At             string
+	Actor          string
+	Source         string
+	OrganizationID string
+	ID             string
+}
+
+func (q *Queries) SetTimeEntryProcessed(ctx context.Context, arg SetTimeEntryProcessedParams) error {
+	_, err := q.db.ExecContext(ctx, setTimeEntryProcessed,
+		arg.ProcessedAt,
+		arg.ProcessedBy,
 		arg.At,
 		arg.Actor,
 		arg.Source,

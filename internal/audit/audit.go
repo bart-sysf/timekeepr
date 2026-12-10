@@ -66,6 +66,11 @@ const (
 	RouteRestored            = "route.restored"
 	OrganizationUpdated      = "organization.updated"
 
+	TimeEntryProcessed    = "time_entry.processed"
+	TimeEntryReopened     = "time_entry.reopened"
+	MileageEntryProcessed = "mileage_entry.processed"
+	MileageEntryReopened  = "mileage_entry.reopened"
+
 	TimeEntryCreated     = "time_entry.created"
 	TimeEntryUpdated     = "time_entry.updated"
 	TimeEntryDeleted     = "time_entry.deleted"

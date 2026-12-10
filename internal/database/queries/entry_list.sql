@@ -25,7 +25,7 @@ FROM (
       AND (sqlc.narg(customer) IS NULL OR (sqlc.narg(customer) = 'none' AND p.customer_id IS NULL) OR p.customer_id = sqlc.narg(customer))
       AND (sqlc.narg(project_id) IS NULL OR e.project_id = sqlc.narg(project_id))
       AND (sqlc.narg(work_type_id) IS NULL OR e.work_type_id = sqlc.narg(work_type_id))
-      AND (sqlc.narg(state) IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
+      AND (sqlc.narg(state) IS NULL OR (sqlc.narg(state) = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
       AND (sqlc.narg(search) IS NULL OR instr(e.search_key, sqlc.narg(search)) > 0 OR instr(p.name_key, sqlc.narg(search)) > 0
            OR instr(COALESCE(c.name_key, ''), sqlc.narg(search)) > 0)
     UNION ALL
@@ -47,7 +47,7 @@ FROM (
       AND (sqlc.narg(customer) IS NULL OR (sqlc.narg(customer) = 'none' AND p.customer_id IS NULL) OR p.customer_id = sqlc.narg(customer))
       AND (sqlc.narg(project_id) IS NULL OR e.project_id = sqlc.narg(project_id))
       AND sqlc.narg(work_type_id) IS NULL
-      AND (sqlc.narg(state) IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
+      AND (sqlc.narg(state) IS NULL OR (sqlc.narg(state) = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
       AND (sqlc.narg(search) IS NULL OR instr(e.search_key, sqlc.narg(search)) > 0 OR instr(p.name_key, sqlc.narg(search)) > 0
            OR instr(COALESCE(c.name_key, ''), sqlc.narg(search)) > 0)
 ) x
@@ -73,7 +73,7 @@ FROM (
       AND (sqlc.narg(customer) IS NULL OR (sqlc.narg(customer) = 'none' AND p.customer_id IS NULL) OR p.customer_id = sqlc.narg(customer))
       AND (sqlc.narg(project_id) IS NULL OR e.project_id = sqlc.narg(project_id))
       AND (sqlc.narg(work_type_id) IS NULL OR e.work_type_id = sqlc.narg(work_type_id))
-      AND (sqlc.narg(state) IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
+      AND (sqlc.narg(state) IS NULL OR (sqlc.narg(state) = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
       AND (sqlc.narg(search) IS NULL OR instr(e.search_key, sqlc.narg(search)) > 0 OR instr(p.name_key, sqlc.narg(search)) > 0
            OR instr(COALESCE(c.name_key, ''), sqlc.narg(search)) > 0)
     UNION ALL
@@ -90,7 +90,7 @@ FROM (
       AND (sqlc.narg(customer) IS NULL OR (sqlc.narg(customer) = 'none' AND p.customer_id IS NULL) OR p.customer_id = sqlc.narg(customer))
       AND (sqlc.narg(project_id) IS NULL OR e.project_id = sqlc.narg(project_id))
       AND sqlc.narg(work_type_id) IS NULL
-      AND (sqlc.narg(state) IS NULL OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
+      AND (sqlc.narg(state) IS NULL OR (sqlc.narg(state) = 'billable' AND e.is_billable = 1) OR CASE WHEN e.is_billable = 0 THEN 'non_billable' WHEN e.processed_at IS NULL THEN 'unprocessed' ELSE 'processed' END = sqlc.narg(state))
       AND (sqlc.narg(search) IS NULL OR instr(e.search_key, sqlc.narg(search)) > 0 OR instr(p.name_key, sqlc.narg(search)) > 0
            OR instr(COALESCE(c.name_key, ''), sqlc.narg(search)) > 0)
 ) x;
