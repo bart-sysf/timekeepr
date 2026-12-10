@@ -2141,6 +2141,12 @@ body:has(.billing-bar) .toast-region {
 .report-head h1 {
   margin: 0;
 }
+/* As tall as the period field, so the tabs stay put on Targets, which has none. */
+@media (min-width: 40rem) {
+  .report-head {
+    min-block-size: 4rem;
+  }
+}
 .report-period {
   display: flex;
   flex-wrap: wrap;
@@ -2201,6 +2207,11 @@ body:has(.billing-bar) .toast-region {
 .shell-main .reports-page section.report-filters {
   padding: 0.75rem 1rem;
 }
+/* The button sits level with the fields, also when it wraps to its own line. */
+.report-filters .entry-row > .button {
+  align-self: flex-end;
+  margin-block-start: 0;
+}
 .shell-main .reports-page section.report-ledger {
   max-inline-size: 56rem;
 }
@@ -2255,6 +2266,17 @@ table.report-trips .report-state {
   color: var(--color-text-muted);
 }
 
+.report-targets .report-toolbar {
+  align-items: center;
+}
+.report-targets .report-note {
+  padding: 0;
+}
+/* The panel's border closes the table. */
+.report-targets table.report-table tbody tr:last-child,
+.report-targets table.report-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
 .report-year {
   display: flex;
   align-items: center;
@@ -2419,9 +2441,16 @@ table.report-trips .report-state {
 }
 .overview-table th,
 .overview-table td {
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem 0.75rem;
   border-block-end: 1px solid var(--color-border-subtle);
   text-align: start;
+}
+/* The outer cells line up with the panels' headings. */
+.overview-table tr > :first-child {
+  padding-inline-start: 1.25rem;
+}
+.overview-table tr > :last-child {
+  padding-inline-end: 1.25rem;
 }
 .overview-table thead th {
   color: var(--color-text-muted);
@@ -2454,6 +2483,7 @@ table.report-trips .report-state {
 }
 .overview-grid .facts {
   grid-template-columns: max-content 1fr;
+  align-items: baseline;
   margin: 0 0 0.5rem;
 }
 .overview-recent ul {
@@ -2510,10 +2540,6 @@ table.report-trips .report-state {
   }
 }
 @media (max-width: 39.99rem) {
-  .overview-table th,
-  .overview-table td {
-    padding-inline: 0.75rem;
-  }
   .overview-recent li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
