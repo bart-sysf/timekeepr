@@ -1,3 +1,13 @@
+# [1.8.0](https://github.com/bart-sysf/timekeepr/compare/v1.7.0...v1.8.0) (2026-12-10)
+
+
+### Features
+
+* add summary and outstanding work services ([5c5bb93](https://github.com/bart-sysf/timekeepr/commit/5c5bb93a132b790357cc17268d2425aff90821b3))
+* add the MCP server and its tools ([df4fef5](https://github.com/bart-sysf/timekeepr/commit/df4fef53c656a04536e081fc295f62401ebd6f5c))
+* serve MCP at /mcp ([f0e8a4b](https://github.com/bart-sysf/timekeepr/commit/f0e8a4bbf484e101e8846ccd21ee72821108840f))
+* serve summary and outstanding work over REST ([0fa797a](https://github.com/bart-sysf/timekeepr/commit/0fa797adfc54098b1bc818eb6da54754673e2ede))
+
 # [1.7.0](https://github.com/bart-sysf/timekeepr/compare/v1.6.0...v1.7.0) (2026-12-10)
 
 
