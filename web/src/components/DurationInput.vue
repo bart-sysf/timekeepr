@@ -34,6 +34,7 @@ function onBlur() {
         autocomplete="off"
         :aria-invalid="message ? 'true' : undefined"
         :aria-describedby="describedBy"
+        aria-required="true"
         data-testid="entry-duration"
         @blur="onBlur"
       >

@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
-import { useSlotErrors } from '@/composables/useSlotErrors'
+import { focusProblem, useSlotErrors } from '@/composables/useSlotErrors'
 import type { RulesCache } from '@/composables/useWorkTypeRules'
 import { getEntry, updateEntry, type Entry } from '@/lib/entries'
 import { emptyForm, formFromEntry, localErrors, patchBody, type EntryForm, type SlotErrors } from '@/lib/entryForm'
@@ -19,6 +19,8 @@ const current = ref<Entry>()
 const form = ref<EntryForm>(emptyForm())
 const local = ref<SlotErrors>({})
 let before: EntryForm = emptyForm()
+const fields = ref<InstanceType<typeof EntryFields>>()
+const focusDialog = () => void focusProblem((fields.value?.$el as Element | undefined)?.closest('dialog'))
 
 function load(entry: Entry) {
   current.value = entry
@@ -39,8 +41,11 @@ async function submit() {
   const entry = current.value
   if (!entry || state.busy.value) return
   state.reset()
-  local.value = localErrors(entry.kind, form.value)
-  if (Object.keys(local.value).length > 0) return
+  local.value = localErrors(entry.kind, form.value, { showPerson: showsPerson(props.options.members) })
+  if (Object.keys(local.value).length > 0) {
+    focusDialog()
+    return
+  }
   const patch = patchBody(entry.kind, before, form.value)
   if (Object.keys(patch).length === 0) {
     emit('close')
@@ -54,6 +59,7 @@ async function submit() {
     return
   }
   state.fail(result)
+  if (result.status === 422) focusDialog()
   if (result.status === 409 || result.status === 422) void props.rules.refresh(props.org.id, form.value.projectId)
 }
 
@@ -81,6 +87,7 @@ async function reload() {
   >
     <EntryFields
       v-if="entry && current"
+      ref="fields"
       v-model:model="form"
       :org="org"
       :mode="current.kind"

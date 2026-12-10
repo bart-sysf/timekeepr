@@ -317,3 +317,12 @@ export interface Editing extends CellRef {
   left: boolean
   prompt: { value: number; error: string } | null
 }
+
+/** The undo shortcut as this platform names it. */
+export const undoKeys = (): string => (navigator.platform.includes('Mac') ? 'Cmd+Z' : 'Ctrl+Z')
+
+/** Ctrl+Z or Cmd+Z, except where it undoes typing. */
+export function isUndoKey({ ctrlKey, metaKey, shiftKey, altKey, key, target }: KeyboardEvent): boolean {
+  if (!(ctrlKey || metaKey) || shiftKey || altKey || key.toLowerCase() !== 'z') return false
+  return !(target instanceof Element && target.closest('input, textarea, select, [contenteditable]'))
+}

@@ -176,6 +176,12 @@ const act = async (wrapper: VueWrapper, action: string) => {
   await flushPromises()
 }
 const created = () => ok({}, 201)
+async function fillTime(scope: Omit<DOMWrapper<Element>, 'exists'>, duration = '1') {
+  await field(scope, 'entry-project').setValue(WEBSITE)
+  await field(scope, 'entry-work-type').setValue(DEVELOPMENT)
+  await field(scope, 'entry-duration').setValue(duration)
+  await field(scope, 'entry-description').setValue('Work')
+}
 
 describe('quick entry', () => {
   it('creates time from decimal hours with exactly the expected body and an idempotency key', async () => {
@@ -206,7 +212,7 @@ describe('quick entry', () => {
   it('keeps the key for an unchanged retry and renews it after a change', async () => {
     const { wrapper } = await open()
     const form = panel(wrapper)
-    await field(form, 'entry-duration').setValue('1')
+    await fillTime(form)
     post.mockResolvedValue({ error: {}, response: { status: 500 } })
     await submit(form)
     await submit(form)
@@ -236,6 +242,9 @@ describe('quick entry', () => {
     await field(form, 'entry-start').setValue('01:30')
     await field(form, 'entry-end').setValue('03:30')
     expect(form.text()).toContain('= 1:00')
+    await field(form, 'entry-project').setValue(WEBSITE)
+    await field(form, 'entry-work-type').setValue(DEVELOPMENT)
+    await field(form, 'entry-description').setValue('Work')
     post.mockResolvedValue(created())
     await submit(form)
     const body = (post.mock.calls.at(-1)?.[1] as { body: Record<string, unknown> }).body
@@ -309,6 +318,8 @@ describe('quick entry', () => {
     const { wrapper } = await open()
     const form = panel(wrapper)
     await field(form, 'mode-both').setValue()
+    await field(form, 'entry-project').setValue(WEBSITE)
+    await field(form, 'entry-work-type').setValue(DEVELOPMENT)
     await field(form, 'entry-description').setValue('Workshop')
     expect(field(form, 'entry-purpose').element.value).toBe('Workshop')
     await field(form, 'entry-purpose').setValue('Drive to workshop')
@@ -316,14 +327,16 @@ describe('quick entry', () => {
     expect(field(form, 'entry-purpose').element.value).toBe('Drive to workshop')
     await field(form, 'entry-duration').setValue('8')
     await field(form, 'entry-distance').setValue('12')
+    await field(form, 'entry-origin').setValue('Office')
+    await field(form, 'entry-destination').setValue('Workshop hall')
     expect(form.text()).toContain('Billable (time)')
     expect(form.text()).toContain('Billable (mileage)')
-    post.mockResolvedValue({ error: { error: { code: 'validation_failed', fields: [{ field: 'mileage.origin', code: 'required' }] } }, response: { status: 422 } })
+    post.mockResolvedValue({ error: { error: { code: 'validation_failed', fields: [{ field: 'mileage.origin', code: 'unavailable' }] } }, response: { status: 422 } })
     await submit(form)
     expect(post).toHaveBeenCalledWith(`${orgBase}/registrations`, expect.objectContaining({ body: expect.objectContaining({ time: expect.any(Object), mileage: expect.any(Object) }) }))
     const origin = field(form, 'entry-origin')
     expect(origin.attributes('aria-invalid')).toBe('true')
-    expect(form.get(`#${origin.attributes('aria-describedby')}`).text()).toBe('This field is required.')
+    expect(form.get(`#${origin.attributes('aria-describedby')}`).text()).toBe("This choice isn't available.")
   })
 
   it('preselects the last project and work type only while they are active', async () => {
@@ -607,10 +620,95 @@ describe('errors and states', () => {
 
   it('raises an alert for a field the form does not show', async () => {
     const { wrapper } = await open()
-    await field(panel(wrapper), 'entry-duration').setValue('1')
+    await fillTime(panel(wrapper))
     post.mockResolvedValue(rejected('user_id', 'unavailable'))
     await submit(panel(wrapper))
     expect(panel(wrapper).get('[data-testid="form-alert"]').text()).toContain("This value isn't valid.")
+  })
+
+  const invalid = (scope: Omit<DOMWrapper<Element>, 'exists'>) => scope.findAll('[aria-invalid="true"]').map((c) => c.attributes('data-testid'))
+
+  it('reports every missing field at once', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await field(form, 'mode-both').setValue()
+    await field(form, 'entry-project').setValue(WEBSITE)
+    await field(form, 'entry-work-type').setValue('')
+    await submit(form)
+    expect(post).not.toHaveBeenCalled()
+    expect(invalid(form)).toEqual(['entry-work-type', 'entry-duration', 'entry-description', 'entry-origin', 'entry-destination', 'entry-distance', 'entry-purpose'])
+    expect(form.get('[data-testid="form-alert"]').text()).toBe('7 fields need attention.')
+    expect(document.activeElement).toBe(field(form, 'entry-work-type').element)
+  })
+
+  it('focuses the first invalid field after a server error', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await fillTime(form)
+    post.mockResolvedValue(rejected('description', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(field(form, 'entry-description').element)
+    expect(form.find('[data-testid="form-alert"]').exists()).toBe(false)
+    post.mockResolvedValue(rejected('billable_override', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(field(form, 'entry-time-billable').element)
+  })
+
+  it('focuses the alert for an error without a field', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await fillTime(form)
+    post.mockResolvedValue(rejected('user_id', 'unavailable'))
+    await submit(form)
+    expect(document.activeElement).toBe(form.get('[data-testid="form-alert"]').element)
+  })
+
+  it('marks optional fields', async () => {
+    const { wrapper } = await open()
+    const form = panel(wrapper)
+    await field(form, 'mode-both').setValue()
+    await field(form, 'timing-start-end').setValue()
+    expect(form.get('[data-testid="required-note"]').text()).toBe('All fields are required unless marked optional.')
+    expect(form.findAll('label').filter((l) => l.find('.optional').exists()).map((l) => l.text().replace(/\s+/g, ' '))).toEqual([
+      'Ends the next day (optional)',
+      'Billable (time) (optional)',
+      'Route (optional)',
+      'Return trip (optional)',
+      'Billable (mileage) (optional)',
+    ])
+    expect(form.findAll('[aria-required="true"]').map((c) => c.attributes('data-testid'))).toEqual([
+      'entry-date',
+      'entry-project',
+      'entry-work-type',
+      'entry-start',
+      'entry-end',
+      'entry-description',
+      'entry-origin',
+      'entry-destination',
+      'entry-distance',
+      'entry-purpose',
+    ])
+    await field(form, 'timing-duration').setValue()
+    expect(field(form, 'entry-duration').attributes('aria-required')).toBe('true')
+  })
+
+  it('validates the edit dialog in one pass', async () => {
+    const { wrapper } = await open({ entries: () => page([timeEntry()]) })
+    await act(wrapper, 'edit')
+    const dialog = editDialog(wrapper)
+    expect(dialog.find('[data-testid="required-note"]').exists()).toBe(true)
+    await field(dialog, 'entry-duration').setValue('')
+    await field(dialog, 'entry-description').setValue(' ')
+    await submit(dialog)
+    expect(patch).not.toHaveBeenCalled()
+    expect(invalid(dialog)).toEqual(['entry-duration', 'entry-description'])
+    expect(dialog.get('[data-testid="form-alert"]').text()).toBe('2 fields need attention.')
+    expect(document.activeElement).toBe(field(dialog, 'entry-duration').element)
+    await field(dialog, 'entry-duration').setValue('1')
+    await field(dialog, 'entry-description').setValue('New text')
+    patch.mockResolvedValue(rejected('description', 'unavailable'))
+    await submit(dialog)
+    expect(document.activeElement).toBe(field(dialog, 'entry-description').element)
   })
 
   it('shows Person in the form, the table and the filters with two active members', async () => {
@@ -621,7 +719,7 @@ describe('errors and states', () => {
     expect(select.findAll('option').map((o) => o.text())).toEqual(['Alice Example', 'Carol Example'])
     expect(wrapper.get('[data-testid="entries-table"] thead').text()).toContain('Person')
     expect(wrapper.get('[data-testid="filter-person"]').text()).toContain('Bob Example (disabled)')
-    await field(panel(wrapper), 'entry-duration').setValue('1')
+    await fillTime(panel(wrapper))
     post.mockResolvedValue(rejected('user_id', 'unavailable'))
     await submit(panel(wrapper))
     expect(panel(wrapper).text()).toContain("This choice isn't available.")

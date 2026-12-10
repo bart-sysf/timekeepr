@@ -11,6 +11,7 @@ const { t } = useI18n()
     v-if="message"
     class="form-alert"
     role="alert"
+    tabindex="-1"
     data-testid="form-alert"
   >
     <p>{{ message }}</p>

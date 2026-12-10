@@ -2,7 +2,7 @@
 import { nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormState } from '@/composables/useFormState'
-import { useSlotErrors } from '@/composables/useSlotErrors'
+import { focusProblem, useSlotErrors } from '@/composables/useSlotErrors'
 import { useWide } from '@/composables/useWide'
 import type { RulesCache } from '@/composables/useWorkTypeRules'
 import { createMileage, createTime, idempotencyKeys, register, type Entry } from '@/lib/entries'
@@ -76,9 +76,9 @@ function expand() {
 async function submit() {
   if (state.busy.value) return
   state.reset()
-  local.value = localErrors(mode.value, form.value)
+  local.value = localErrors(mode.value, form.value, { showPerson: showsPerson(props.options.members) })
   if (Object.keys(local.value).length > 0) {
-    void focusFirst('[aria-invalid="true"]')
+    void focusProblem(root.value)
     return
   }
   state.busy.value = true
@@ -88,6 +88,7 @@ async function submit() {
   state.busy.value = false
   if (!result.ok) {
     state.fail(result)
+    if (result.status === 422) void focusProblem(root.value)
     if (result.status === 409 || result.status === 422) void props.rules.refresh(props.org.id, projectId)
     return
   }
@@ -190,19 +191,18 @@ defineExpose({ prefill })
         :errors="errors"
         :options="options"
         :rules="rules"
-      >
-        <template #actions>
-          <button
-            type="submit"
-            class="button entry-save"
-            data-testid="entry-save"
-            :disabled="state.busy.value"
-          >
-            {{ t('actions.save') }}
-          </button>
-        </template>
-      </EntryFields>
+      />
       <FormAlert :message="alert" />
+      <div class="entry-actions">
+        <button
+          type="submit"
+          class="button entry-save"
+          data-testid="entry-save"
+          :disabled="state.busy.value"
+        >
+          {{ t('actions.save') }}
+        </button>
+      </div>
     </form>
   </section>
 </template>

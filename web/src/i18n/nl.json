@@ -98,6 +98,14 @@
     "readOnlyArchivedOrg": "Deze organisatie is gearchiveerd. Je kunt kijken, maar niets wijzigen.",
     "none": "Geen"
   },
+  "form": {
+    "optional": "(optioneel)",
+    "requiredNote": "Alle velden zijn verplicht, tenzij ze als optioneel zijn gemarkeerd.",
+    "errorCount": "{n} veld heeft aandacht nodig. | {n} velden hebben aandacht nodig."
+  },
+  "toast": {
+    "dismiss": "Sluiten"
+  },
   "errors": {
     "taken": "Er is al een actief item met deze naam.",
     "unavailable": "Deze keuze is niet beschikbaar.",
@@ -312,6 +320,7 @@
     "range": "Vul tussen 0:01 en 24:00 uur in."
   },
   "week": {
+    "deletedUndo": "Registratie verwijderd. Druk op {keys} om te herstellen.",
     "title": "Week",
     "weekNumber": "Week {n}",
     "previous": "Vorige week",
@@ -341,6 +350,7 @@
     "empty": "leeg",
     "gridLabel": "Week {n}, {name}",
     "keys": {
+      "undo": "herstellen",
       "move": "verplaatsen",
       "enter": "invullen",
       "clear": "wissen"

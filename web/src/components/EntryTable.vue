@@ -86,12 +86,15 @@ const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(en
         :key="entry.id"
       >
         <td
-          class="nowrap"
+          class="nowrap cell-date"
           :data-label="t('entries.date')"
         >
           {{ formatDate(entry.work_date, locale) }}
         </td>
-        <td :data-label="t('entries.kind')">
+        <td
+          class="cell-kind"
+          :data-label="t('entries.kind')"
+        >
           <span class="entry-kind">
             <svg
               viewBox="0 0 16 16"
@@ -118,35 +121,51 @@ const actionsLabel = (entry: Entry) => `${t('entries.actions')}: ${formatDate(en
         </td>
         <td
           v-if="showPerson"
+          class="cell-person"
           :data-label="t('entries.person')"
         >
           {{ entry.user.display_name }}
         </td>
-        <td :data-label="t('entries.project')">
+        <td
+          class="cell-project"
+          :data-label="t('entries.project')"
+        >
           <div class="cell">
             <span>{{ entry.project.name }}<ArchivedBadge v-if="entry.project.archived" /></span>
             <span class="muted cell-sub">{{ entry.customer?.name ?? t('projects.internal') }}</span>
           </div>
         </td>
-        <td :data-label="t('entries.workTypeOrJourney')">
+        <td
+          class="cell-work"
+          :data-label="t('entries.workTypeOrJourney')"
+        >
           <div class="cell">
             <span v-if="entry.kind === 'time'">{{ entry.work_type.name }}<ArchivedBadge v-if="entry.work_type.archived" /></span>
             <span v-else>{{ journeyText(entry) }}</span>
           </div>
         </td>
-        <td :data-label="t('entries.descriptionOrPurpose')">
-          <div class="cell entry-text">
+        <td
+          class="cell-text"
+          :data-label="t('entries.descriptionOrPurpose')"
+        >
+          <div
+            class="cell entry-text"
+            :title="entry.kind === 'time' ? entry.description : entry.purpose"
+          >
             {{ entry.kind === 'time' ? entry.description : entry.purpose }}
           </div>
         </td>
         <td
-          class="num nowrap"
+          class="num nowrap cell-qty"
           :data-label="t('entries.quantity')"
           data-testid="quantity"
         >
           {{ quantity(entry) }}
         </td>
-        <td :data-label="t('entries.billable')">
+        <td
+          class="cell-state"
+          :data-label="t('entries.billable')"
+        >
           {{ stateLabel(entry, t) }}
         </td>
         <td class="actions-cell">

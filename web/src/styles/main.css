@@ -655,6 +655,14 @@ table.records select {
   border-color: var(--color-danger);
   border-width: 2px;
 }
+.optional {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.required-note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
 .field-error {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -809,10 +817,15 @@ table.tokens-table .when {
   table.records td.row-actions {
     justify-content: flex-start;
   }
-  table.records td select {
-    flex: 1;
-    min-inline-size: 0;
-    max-inline-size: 65%;
+  /* A select needs the whole width: its label sits above it. */
+  table.records td:has(select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    text-align: start;
+  }
+  table.records td:has(select) select {
+    inline-size: 100%;
   }
   .facts {
     grid-template-columns: 1fr;
@@ -900,8 +913,13 @@ table.tokens-table .when {
   margin-block-start: 1.5rem;
   min-block-size: 2.5rem;
 }
+.entry-actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .entry-save {
   min-inline-size: 7rem;
+  min-block-size: 2.5rem;
 }
 
 .entry-filters summary {
@@ -1071,7 +1089,9 @@ table.entries-table .nowrap {
   inset-block-end: 1rem;
   z-index: 30;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
   pointer-events: none;
 }
 .toast {
@@ -1089,6 +1109,32 @@ table.entries-table .nowrap {
 .toast :focus-visible {
   outline-color: var(--color-shell-text);
 }
+.toast-dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.125rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.toast-dismiss:hover {
+  background: var(--color-shell-hover);
+}
+.toast-dismiss svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+/* On a phone the bottom of the screen belongs to Save and the action bars. */
+@media (max-width: 39.99rem) {
+  .toast-region {
+    inset-block: 0.5rem auto;
+  }
+}
 
 .record-dialog .entry-row > .field-wide {
   flex-basis: 100%;
@@ -1104,12 +1150,6 @@ table.entries-table .actions-cell {
   .entry-mode label {
     white-space: normal;
   }
-  table.entries-table td.actions-cell {
-    justify-content: flex-start;
-  }
-  table.entries-table td.actions-cell::before {
-    content: none;
-  }
   .entry-row > .field,
   .entry-row > .field-narrow,
   .entry-row > .field-wide,
@@ -1124,6 +1164,21 @@ table.entries-table .actions-cell {
     flex: 1 1 100%;
     margin-block-start: 0;
   }
+  /* Save stays in reach while the open panel is longer than the screen. */
+  .entry-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 10;
+    padding-block: 0.5rem;
+    background: var(--color-surface-raised);
+    border-block-start: 1px solid var(--color-border-subtle);
+  }
+  .entry-save {
+    flex: 1;
+  }
+  .entry-form :is(input, select, textarea) {
+    scroll-margin-block-end: 3.5rem;
+  }
   /* The header row stays for its sort button only. */
   table.entries-table thead,
   table.entries-table thead tr {
@@ -1137,11 +1192,92 @@ table.entries-table .actions-cell {
     padding-inline: 0;
     border: 0;
   }
-  table.entries-table td {
-    padding-inline: 0;
+  /*
+   * Each entry is a compact card: date and quantity; project and work on one
+   * line, customer and person on the next; the text; state with the actions.
+   */
+  table.entries-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.375rem;
+    padding-block: 0.375rem;
   }
-  .row-menu-panel {
-    inset-inline: 0 auto;
+  /* Two zero-height items end the first and the second line. */
+  table.entries-table tbody tr::before,
+  table.entries-table tbody tr::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+  }
+  table.entries-table tbody tr::after {
+    order: 6;
+  }
+  table.entries-table td {
+    justify-content: flex-start;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    padding: 0;
+    text-align: start;
+  }
+  table.entries-table td::before {
+    content: none;
+  }
+  table.entries-table .cell-kind {
+    display: none;
+  }
+  table.entries-table .cell-date {
+    order: 1;
+    flex: 1;
+  }
+  table.entries-table .cell-qty {
+    order: 2;
+    font-weight: 600;
+  }
+  /* The project's name and customer take their own places in the card. */
+  table.entries-table .cell-project,
+  table.entries-table .cell-project > .cell {
+    display: contents;
+  }
+  table.entries-table .cell-project > .cell > span {
+    order: 4;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  table.entries-table .cell-project > .cell > .cell-sub {
+    order: 7;
+  }
+  table.entries-table .cell-work {
+    order: 5;
+  }
+  table.entries-table .cell-person {
+    order: 8;
+  }
+  table.entries-table td.cell-work::before,
+  table.entries-table td.cell-person::before {
+    content: '·';
+    font: inherit;
+    color: var(--color-text-muted);
+  }
+  table.entries-table .cell-text {
+    order: 9;
+    display: block;
+    flex-basis: 100%;
+  }
+  table.entries-table .entry-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  table.entries-table .cell-state {
+    order: 10;
+    flex: 1;
+    align-self: center;
+  }
+  table.entries-table .actions-cell {
+    order: 11;
+    align-self: center;
   }
 }
 
