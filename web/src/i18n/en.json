@@ -103,6 +103,9 @@
     "requiredNote": "All fields are required unless marked optional.",
     "errorCount": "{n} field needs attention. | {n} fields need attention."
   },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
   "errors": {
     "taken": "Another active item already uses this name.",
     "unavailable": "This choice isn't available.",

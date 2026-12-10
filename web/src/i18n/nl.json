@@ -103,6 +103,9 @@
     "requiredNote": "Alle velden zijn verplicht, tenzij ze als optioneel zijn gemarkeerd.",
     "errorCount": "{n} veld heeft aandacht nodig. | {n} velden hebben aandacht nodig."
   },
+  "toast": {
+    "dismiss": "Sluiten"
+  },
   "errors": {
     "taken": "Er is al een actief item met deze naam.",
     "unavailable": "Deze keuze is niet beschikbaar.",

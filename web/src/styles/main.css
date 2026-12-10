@@ -1079,7 +1079,9 @@ table.entries-table .nowrap {
   inset-block-end: 1rem;
   z-index: 30;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
   pointer-events: none;
 }
 .toast {
@@ -1096,6 +1098,29 @@ table.entries-table .nowrap {
 }
 .toast :focus-visible {
   outline-color: var(--color-shell-text);
+}
+.toast-dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.125rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.toast-dismiss svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+/* On a phone the bottom of the screen belongs to Save and the action bars. */
+@media (max-width: 39.99rem) {
+  .toast-region {
+    inset-block: 0.5rem auto;
+  }
 }
 
 .record-dialog .entry-row > .field-wide {
