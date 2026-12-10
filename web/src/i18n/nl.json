@@ -351,5 +351,33 @@
     "hoursValue": "{value} uur",
     "kmValue": "{value} km",
     "sumLine": "{hours} u · {km} km"
+  },
+  "tokens": {
+    "title": "API-tokens",
+    "intro": "Met tokens kunnen tools zoals MCP-clients TimeKeepr als jou gebruiken, alleen in deze organisatie. Behandel een token als een wachtwoord.",
+    "empty": "Nog geen API-tokens. Maak er een om een agent werk voor je te laten registreren.",
+    "new": "Nieuwe token",
+    "label": "Naam",
+    "access": "Toegang",
+    "expires": "Verloopt",
+    "presetAgent": "Eigen registraties",
+    "presetAgentHint": "Projecten en routes lezen; je eigen registraties lezen, registreren en corrigeren.",
+    "presetReports": "Alle registraties",
+    "presetReportsHint": "Lees ook de registraties van iedereen in deze organisatie.",
+    "days": "{n} dagen",
+    "hint": "Token",
+    "created": "Gemaakt",
+    "lastUsed": "Laatst gebruikt",
+    "never": "Nooit",
+    "expired": "Verlopen",
+    "secretWarning": "Kopieer deze token nu. Je kunt hem later niet meer zien.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "done": "Klaar",
+    "revoke": "Intrekken",
+    "revokeConfirm": "{label} intrekken? Tools die hem gebruiken werken meteen niet meer.",
+    "revoked": "Token ingetrokken",
+    "limit": "Je hebt 20 actieve tokens. Trek er eerst een in.",
+    "create": "Token maken"
   }
 }

@@ -351,5 +351,33 @@
     "hoursValue": "{value} hours",
     "kmValue": "{value} km",
     "sumLine": "{hours} h · {km} km"
+  },
+  "tokens": {
+    "title": "API tokens",
+    "intro": "Tokens let tools such as MCP clients use TimeKeepr as you, in this organization only. Treat a token like a password.",
+    "empty": "No API tokens yet. Create one to let an agent register work for you.",
+    "new": "New token",
+    "label": "Label",
+    "access": "Access",
+    "expires": "Expires",
+    "presetAgent": "Own entries",
+    "presetAgentHint": "Read projects and routes; read, register and correct your own entries.",
+    "presetReports": "All entries",
+    "presetReportsHint": "Also read everyone's entries in this organization.",
+    "days": "{n} days",
+    "hint": "Token",
+    "created": "Created",
+    "lastUsed": "Last used",
+    "never": "Never",
+    "expired": "Expired",
+    "secretWarning": "Copy this token now. You won't be able to see it again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "Done",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke {label}? Tools using it stop working immediately.",
+    "revoked": "Token revoked",
+    "limit": "You have 20 active tokens. Revoke one first.",
+    "create": "Create token"
   }
 }

@@ -11,6 +11,7 @@ const FIELD_KEYS: Record<string, string> = {
   nonexistent: 'errors.nonexistent',
   not_after_start: 'errors.notAfterStart',
   range: 'errors.range',
+  limit: 'tokens.limit',
 }
 
 /** Server errors of one write form: messages next to fields and one alert. */
