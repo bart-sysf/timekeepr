@@ -7,7 +7,7 @@ import type { Breakdown, BreakdownGroup, GroupBy, Target, TripLog } from '@/lib/
 import { resetSession } from '@/lib/session'
 import { dismissToast, toast } from '@/lib/toast'
 import { createAppRouter } from '@/router'
-import { alice, backend, del, example, get, ok, put } from '@/test/api-mock'
+import { alice, backend, del, example, get, ok, put, sample } from '@/test/api-mock'
 
 vi.mock('@/lib/api/client', async () => (await import('@/test/api-mock')).clientModule)
 
@@ -334,6 +334,44 @@ describe('the page', () => {
     expect(calls('reports/breakdown')).toHaveLength(1)
   })
 
+  it('drops a typed date the report cannot use (R4)', async () => {
+    const { wrapper } = await open(`/o/example/reports?${march}`)
+    const from = one<HTMLInputElement>(wrapper, 'reports-from')
+    await from.setValue('1999-05-01')
+    await from.trigger('blur')
+    expect(from.element.value).toBe('2026-01-01')
+  })
+
+  it('ignores an answer to an earlier query (R5)', async () => {
+    let release: (value: unknown) => void = () => {}
+    const slow = new Promise((resolve) => (release = resolve))
+    const { wrapper, router } = await open(`/o/example/reports?${march}&group=customer`, {
+      breakdown: (query) => (query.group_by === 'customer' ? slow : byGroup.month),
+    })
+    await router.push(`/o/example/reports?${march}`)
+    await flushPromises()
+    release(ok(byGroup.customer))
+    await flushPromises()
+    expect(text(one(wrapper, 'reports-groups').get('caption'))).toBe('By month')
+  })
+
+  it('reloads everything for another organization (R5)', async () => {
+    const { wrapper, router } = await open('/o/example/reports', { orgs: [example, sample] })
+    const base = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
+    get.mockImplementation(async (p: string, init?: unknown) => {
+      if (p === `/organizations/${sample.id}/reports/breakdown`) return ok(byGroup.customer)
+      if (p === `/organizations/${sample.id}/members`) return ok({ items: members })
+      if (p.startsWith(`/organizations/${sample.id}/`)) return ok({ items: [], next_offset: null })
+      return base(p, init)
+    })
+    get.mockClear()
+    await router.push('/o/sample/reports')
+    await flushPromises()
+    const asked = get.mock.calls.map((c) => String(c[0]).replace(`/organizations/${sample.id}/`, ''))
+    expect(asked.sort()).toEqual(['customers', 'members', 'projects', 'reports/breakdown', 'work-types'])
+    expect(text(one(wrapper, 'reports-groups').get('caption'))).toBe('By customer')
+  })
+
   it('keeps the state in the URL and cleans it (R2)', async () => {
     const { router } = await open('/o/example/reports?view=charts&period=this_year&date_from=2026-02-01&group=work_type&kind=mileage&year=2025&user_id=me')
     expect(router.currentRoute.value.query).toEqual({ group: 'work_type' })
@@ -510,6 +548,25 @@ describe('Targets', () => {
     expect(calls('annual-hours-targets')).toHaveLength(2)
   })
 
+  it("keeps a former member's row after removing the target (R15)", async () => {
+    const { wrapper } = await open('/o/example/reports?view=targets')
+    del.mockResolvedValue({ response: { status: 204 } })
+    await press(wrapper, inRow(bob, 'reports-target-remove'))
+    expect(cells(wrapper, bob)[1]).toBe('No target')
+    expect(document.activeElement).toBe(wrapper.get(inRow(bob, 'reports-target-edit')).element)
+  })
+
+  it('turns read-only when the organization was archived meanwhile (R15)', async () => {
+    const { wrapper, server } = await open('/o/example/reports?view=targets')
+    del.mockResolvedValue({ error: { error: { code: 'organization_archived', message: 'x' } }, response: { status: 409 } })
+    server.orgs[0] = { ...example, archived: true }
+    const base = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
+    get.mockImplementation(async (p: string, init?: unknown) => (p === '/organizations' ? ok({ items: [...server.orgs] }) : base(p, init)))
+    await press(wrapper, inRow(alice.id, 'reports-target-remove'))
+    expect(toast.value?.message).toBe('This organization is archived.')
+    expect(find(wrapper, 'reports-target-edit').exists()).toBe(false)
+  })
+
   it('hides target actions in an archived organization (R15)', async () => {
     const { wrapper } = await open('/o/example/reports?view=targets', { orgs: [{ ...example, archived: true }] })
     expect(find(wrapper, 'reports-targets').exists()).toBe(true)
@@ -531,6 +588,11 @@ describe('Targets', () => {
     await router.push('/o/example/reports?view=targets&year=2099')
     await flushPromises()
     expect(one(wrapper, 'reports-year-next').attributes('disabled')).toBeDefined()
+    await router.push('/o/example/reports?view=targets&year=2098')
+    await flushPromises()
+    await press(wrapper, '[data-testid="reports-year-next"]')
+    // The pressed button is disabled now.
+    expect(document.activeElement).toBe(one(wrapper, 'reports-year-prev').element)
     await router.push('/o/example/reports?view=targets&year=2000')
     await flushPromises()
     expect(one(wrapper, 'reports-year-prev').attributes('disabled')).toBeDefined()

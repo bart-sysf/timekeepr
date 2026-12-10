@@ -25,11 +25,14 @@ const { t } = useI18n()
 const uid = useId()
 const root = ref<HTMLElement>()
 
+/** Members whose target was removed here keep their row, former ones too. */
+const removed = ref(new Set<string>())
+
 const rows = computed(() => {
   if (!props.members || !props.items) return null
   const targets = new Map(props.items.map((item) => [item.user.id, item]))
   return props.members
-    .filter((member) => !member.removed || targets.has(member.id))
+    .filter((member) => !member.removed || targets.has(member.id) || removed.value.has(member.id))
     .sort((a, b) => a.display_name.localeCompare(b.display_name) || a.id.localeCompare(b.id))
     .map((member) => ({ member, name: member.removed ? member.display_name : memberLabel(member, t), target: targets.get(member.id) }))
 })
@@ -40,9 +43,23 @@ const invalid = ref(false)
 const busy = ref(false)
 
 watch(
+  () => [props.orgId, props.year],
+  () => removed.value.clear(),
+)
+watch(
   () => [props.orgId, props.year, props.archived],
   () => (editing.value = null),
 )
+
+const previous = ref<HTMLButtonElement>()
+const next = ref<HTMLButtonElement>()
+/** At either end the pressed button gets disabled, so the other one takes the focus. */
+function step(by: -1 | 1) {
+  const year = props.year + by
+  if (year === FIRST_YEAR) next.value?.focus()
+  if (year === LAST_YEAR) previous.value?.focus()
+  emit('year', year)
+}
 
 async function focus(userId: string, testId: string) {
   await nextTick()
@@ -66,7 +83,9 @@ async function refused(failure: Failure) {
     showToast({ message: t('errors.orgArchived') })
     await refreshOrganizations()
   } else if (failure.status === 404) {
+    const row = editing.value
     editing.value = null
+    if (row) void focus(row, 'reports-target-edit')
     emit('reload')
   } else {
     showToast({ message: t('errors.generic') })
@@ -104,6 +123,7 @@ async function remove(target: Target) {
   const result = await removeTarget(scope.orgId, userId, scope.year)
   busy.value = false
   if (!result.ok) return refused(result)
+  removed.value.add(userId)
   emit('changed', scope, userId, null)
   showToast({ message: t('reports.targets.removed'), action: { label: t('reports.targets.undo'), run: () => void put(scope, userId, target.target_minutes) } })
   // The button that was pressed is gone.
@@ -124,12 +144,13 @@ async function remove(target: Target) {
         data-testid="reports-year"
       >
         <button
+          ref="previous"
           type="button"
           class="button button-secondary"
           :aria-label="t('reports.targets.previous')"
           :disabled="year <= FIRST_YEAR"
           data-testid="reports-year-prev"
-          @click="emit('year', year - 1)"
+          @click="step(-1)"
         >
           <svg
             viewBox="0 0 16 16"
@@ -139,12 +160,13 @@ async function remove(target: Target) {
         </button>
         <strong>{{ year }}</strong>
         <button
+          ref="next"
           type="button"
           class="button button-secondary"
           :aria-label="t('reports.targets.next')"
           :disabled="year >= LAST_YEAR"
           data-testid="reports-year-next"
-          @click="emit('year', year + 1)"
+          @click="step(1)"
         >
           <svg
             viewBox="0 0 16 16"

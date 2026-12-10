@@ -22,6 +22,11 @@ const error = computed(() => (props.range.ok ? '' : t(MESSAGES[props.range.reaso
 function onDate(field: 'date_from' | 'date_to', value: string) {
   if (value === '' || isEntryDate(value)) emit('change', { [field]: value })
 }
+/** A date the report cannot use must not stay on screen as if it applied. */
+function onBlur() {
+  if (from.value && !isEntryDate(from.value)) from.value = props.dateFrom
+  if (to.value && !isEntryDate(to.value)) to.value = props.dateTo
+}
 </script>
 
 <template>
@@ -56,6 +61,7 @@ function onDate(field: 'date_from' | 'date_to', value: string) {
           max="2099-12-31"
           data-testid="reports-from"
           @change="onDate('date_from', from)"
+          @blur="onBlur"
         >
       </div>
       <div class="field">
@@ -70,6 +76,7 @@ function onDate(field: 'date_from' | 'date_to', value: string) {
           :aria-describedby="error ? `${uid}-error` : undefined"
           data-testid="reports-to"
           @change="onDate('date_to', to)"
+          @blur="onBlur"
         >
       </div>
       <p

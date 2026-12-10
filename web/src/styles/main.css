@@ -2367,7 +2367,10 @@ table.report-trips .report-state {
     inline-size: 100%;
   }
   .report-tabs a {
-    padding-inline: 0.5rem;
+    display: flex;
+    align-items: center;
+    min-block-size: 2.5rem;
+    padding: 0 0.5rem;
   }
   .report-export {
     margin-inline-start: 0;

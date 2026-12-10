@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useWide } from '@/composables/useWide'
 import { formatKilometers } from '@/lib/distance'
 import { journeyText, type Member } from '@/lib/entries'
 import { formatDate } from '@/lib/formatDate'
@@ -9,6 +10,8 @@ import { monthLabel, type Trip, type TripLog } from '@/lib/reports'
 const props = defineProps<{ log: TripLog; members: Member[]; showDriver: boolean }>()
 const { t, n, locale } = useI18n()
 const uid = useId()
+// Below 40rem the rows are cards, so there is nothing to scroll or to focus.
+const wide = useWide()
 
 const km = (meters: number) => formatKilometers(meters, locale.value)
 const trips = (count: number) => t('reports.trips.count', { n: n(count, 'decimal') }, count)
@@ -23,9 +26,9 @@ const project = (trip: Trip) => `${trip.customer?.name ?? t('projects.internal')
   <section class="report-panel">
     <div
       class="report-scroll"
-      tabindex="0"
-      role="region"
-      :aria-labelledby="`${uid}-trips`"
+      :tabindex="wide ? 0 : undefined"
+      :role="wide ? 'region' : undefined"
+      :aria-labelledby="wide ? `${uid}-trips` : undefined"
     >
       <table
         class="records report-table report-wide report-trips"

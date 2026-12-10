@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useWide } from '@/composables/useWide'
 import { formatKilometers } from '@/lib/distance'
 import { formatDuration } from '@/lib/duration'
 import { formatPercent, monthLabel, type Breakdown, type BreakdownGroup } from '@/lib/reports'
@@ -9,6 +10,8 @@ import ArchivedBadge from './ArchivedBadge.vue'
 const props = defineProps<{ report: Breakdown }>()
 const { t, locale } = useI18n()
 const uid = useId()
+// Below 40rem the rows are cards, so there is nothing to scroll or to focus.
+const wide = useWide()
 
 const hours = (minutes: number) => formatDuration(minutes)
 const km = (meters: number) => formatKilometers(meters, locale.value)
@@ -108,9 +111,9 @@ const empty = computed(() => props.report.group_by !== 'month' && props.report.t
     <div
       v-else
       class="report-scroll"
-      tabindex="0"
-      role="region"
-      :aria-labelledby="`${uid}-groups`"
+      :tabindex="wide ? 0 : undefined"
+      :role="wide ? 'region' : undefined"
+      :aria-labelledby="wide ? `${uid}-groups` : undefined"
     >
       <table class="records report-table report-wide">
         <caption :id="`${uid}-groups`">
