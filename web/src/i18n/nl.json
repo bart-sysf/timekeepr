@@ -11,7 +11,10 @@
     "week": "Week",
     "entries": "Registraties",
     "customers": "Klanten",
-    "projects": "Projecten"
+    "projects": "Projecten",
+    "billing": "Facturatie",
+    "more": "Meer",
+    "settings": "Instellingen"
   },
   "settings": {
     "label": "Instellingen",
@@ -51,7 +54,8 @@
   },
   "account": {
     "signedInAs": "Ingelogd als {name}",
-    "logout": "Uitloggen"
+    "logout": "Uitloggen",
+    "menu": "Account"
   },
   "organization": {
     "label": "Organisatie",
@@ -125,7 +129,8 @@
     "emptyArchived": "Geen klanten voor dit filter.",
     "noProjects": "Nog geen projecten.",
     "archiveWithProjects": "Deze klant en de {count} actieve projecten archiveren?",
-    "archiveConfirmTitle": "Klant archiveren"
+    "archiveConfirmTitle": "Klant archiveren",
+    "back": "← Klanten"
   },
   "projects": {
     "title": "Projecten",
@@ -147,7 +152,8 @@
     "billability": "Declarabiliteit",
     "effective": "Geldt nu",
     "noWorkTypes": "Nog geen werksoorten. Voeg ze toe in de organisatie-instellingen.",
-    "saved": "Opgeslagen."
+    "saved": "Opgeslagen.",
+    "back": "← Projecten"
   },
   "rules": {
     "projectDefault": "Projectstandaard ({value})",
@@ -381,5 +387,8 @@
     "revoked": "Token ingetrokken",
     "limit": "Je hebt 20 actieve tokens. Trek er eerst een in.",
     "create": "Token maken"
+  },
+  "billing": {
+    "title": "Facturatie"
   }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useDisclosure } from '@/composables/useDisclosure'
 import { logout, session } from '@/lib/session'
 import LanguageSwitch from './LanguageSwitch.vue'
@@ -9,8 +9,8 @@ import ThemeSwitch from './ThemeSwitch.vue'
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
-const orgSlug = computed(() => (typeof route.params.orgSlug === 'string' ? route.params.orgSlug : ''))
+/** Signed out it only holds theme and language, so it is a settings menu there. */
+const signedIn = computed(() => session.status === 'authenticated')
 const menu = ref<HTMLDetailsElement>()
 const { close, onToggle, onFocusOut } = useDisclosure(menu)
 
@@ -33,6 +33,22 @@ async function onLogout() {
   >
     <summary>
       <svg
+        v-if="signedIn"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <circle
+          cx="8"
+          cy="5.5"
+          r="2.75"
+        />
+        <path d="M2.5 14c.8-2.8 3-4.25 5.5-4.25S12.7 11.2 13.5 14" />
+      </svg>
+      <svg
+        v-else
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -59,7 +75,7 @@ async function onLogout() {
           fill="var(--color-shell-hover)"
         />
       </svg>
-      {{ t('settings.label') }}
+      <span class="menu-label">{{ signedIn ? t('account.menu') : t('settings.label') }}</span>
     </summary>
     <div class="settings-panel">
       <div
@@ -79,15 +95,6 @@ async function onLogout() {
           {{ t('account.logout') }}
         </button>
       </div>
-      <RouterLink
-        v-if="orgSlug"
-        :to="`/o/${orgSlug}/settings`"
-        class="settings-link"
-        data-testid="org-settings-link"
-        @click="close()"
-      >
-        {{ t('orgSettings.title') }}
-      </RouterLink>
       <ThemeSwitch />
       <LanguageSwitch />
     </div>

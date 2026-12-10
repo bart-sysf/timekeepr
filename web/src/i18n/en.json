@@ -11,7 +11,10 @@
     "week": "Week",
     "entries": "Entries",
     "customers": "Customers",
-    "projects": "Projects"
+    "projects": "Projects",
+    "billing": "Billing",
+    "more": "More",
+    "settings": "Settings"
   },
   "settings": {
     "label": "Settings",
@@ -51,7 +54,8 @@
   },
   "account": {
     "signedInAs": "Signed in as {name}",
-    "logout": "Log out"
+    "logout": "Log out",
+    "menu": "Account"
   },
   "organization": {
     "label": "Organization",
@@ -125,7 +129,8 @@
     "emptyArchived": "No customers match this filter.",
     "noProjects": "No projects yet.",
     "archiveWithProjects": "Archive this customer and its {count} active projects?",
-    "archiveConfirmTitle": "Archive customer"
+    "archiveConfirmTitle": "Archive customer",
+    "back": "← Customers"
   },
   "projects": {
     "title": "Projects",
@@ -147,7 +152,8 @@
     "billability": "Billability",
     "effective": "Effective",
     "noWorkTypes": "No work types yet. Add them in the organization settings.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "back": "← Projects"
   },
   "rules": {
     "projectDefault": "Project default ({value})",
@@ -381,5 +387,8 @@
     "revoked": "Token revoked",
     "limit": "You have 20 active tokens. Revoke one first.",
     "create": "Create token"
+  },
+  "billing": {
+    "title": "Billing"
   }
 }

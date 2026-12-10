@@ -50,9 +50,10 @@ function onChange(event: Event) {
     <p
       v-else
       class="org-name"
+      :title="current.name"
       data-testid="org-name"
     >
-      <span class="org-label">{{ t('organization.label') }}: </span>{{ current.name }}
+      <span class="org-label">{{ t('organization.label') }}: </span><span class="org-name-text">{{ current.name }}</span>
       <span
         v-if="current.archived"
         class="badge"

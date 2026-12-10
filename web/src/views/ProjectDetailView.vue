@@ -3,6 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import ArchivedBadge from '@/components/ArchivedBadge.vue'
+import BackLink from '@/components/BackLink.vue'
 import FormAlert from '@/components/FormAlert.vue'
 import FormField from '@/components/FormField.vue'
 import { useCurrentOrg } from '@/composables/useCurrentOrg'
@@ -133,6 +134,10 @@ function overrideValue(override: boolean | null): string {
     v-if="org && state !== 'notfound'"
     class="wide"
   >
+    <BackLink
+      :slug="org.slug"
+      list="projects"
+    />
     <p
       v-if="state === 'error'"
       class="form-alert"
@@ -383,5 +388,11 @@ function overrideValue(override: boolean | null): string {
       </table>
     </template>
   </section>
-  <NotFoundView v-else-if="!checking || state === 'notfound'" />
+  <NotFoundView v-else-if="!checking || state === 'notfound'">
+    <BackLink
+      v-if="org"
+      :slug="org.slug"
+      list="projects"
+    />
+  </NotFoundView>
 </template>

@@ -44,12 +44,23 @@ describe('AppShell', () => {
     expect(focusable[0]?.getAttribute('href')).toBe('#main')
     expect(wrapper.find('header').exists()).toBe(true)
     expect(wrapper.find('nav[aria-label="Main"]').exists()).toBe(true)
-    expect(wrapper.findAll('nav a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+    const links = wrapper.findAll('.primary-nav > a')
+    expect(links.map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['Overview', '/o/example'],
       ['Week', '/o/example/week'],
       ['Entries', '/o/example/entries'],
+      ['Billing', '/o/example/billing'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
+      ['Settings', '/o/example/settings'],
+    ])
+    expect(links.filter((a) => a.classes('nav-catalog')).map((a) => a.text())).toEqual(['Customers', 'Projects', 'Settings'])
+    const more = wrapper.find('details[data-testid="nav-more"]')
+    expect(more.find('summary').text()).toBe('More')
+    expect(more.findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Customers', '/o/example/customers'],
+      ['Projects', '/o/example/projects'],
+      ['Settings', '/o/example/settings'],
     ])
     expect(wrapper.find('main#main').exists()).toBe(true)
     expect(wrapper.find('footer').exists()).toBe(true)
@@ -64,26 +75,28 @@ describe('AppShell', () => {
   it('keeps theme and language in a settings menu that closes on Escape', async () => {
     const { wrapper } = await mountApp('/o/example')
     const menu = wrapper.find('details[data-testid="settings-menu"]')
-    expect(menu.find('summary').text()).toBe('Settings')
+    expect(menu.find('summary').text()).toBe('Account')
+    expect(menu.findAll('summary circle')).toHaveLength(1)
     expect((menu.element as HTMLDetailsElement).open).toBe(false)
     ;(menu.element as HTMLDetailsElement).open = true
     await menu.trigger('keydown', { key: 'Escape' })
     expect((menu.element as HTMLDetailsElement).open).toBe(false)
   })
 
-  it('links to the organization settings from the settings menu on organization routes only', async () => {
+  it('links to organization settings from the nav', async () => {
     const { wrapper } = await mountApp('/o/example')
-    const link = wrapper.find('[data-testid="org-settings-link"]')
-    expect(link.text()).toBe('Organization settings')
-    expect(link.attributes('href')).toBe('/o/example/settings')
-    // The link sits above the theme and language groups, and no header control is named "Settings" twice.
-    const panel = wrapper.find('.settings-panel').element
-    expect(panel.querySelector('[data-testid="org-settings-link"]')?.compareDocumentPosition(panel.querySelector('fieldset') as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(wrapper.findAll('header a, header summary').filter((el) => el.text() === 'Settings')).toHaveLength(1)
-    wrapper.unmount()
-    resetSession()
-    const home = await mountApp('/', { orgs: [] })
-    expect(home.wrapper.find('[data-testid="org-settings-link"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="org-settings-link"]').exists()).toBe(false)
+    const named = wrapper.findAll('.primary-nav > a, header summary').filter((el) => el.text() === 'Settings')
+    expect(named).toHaveLength(1)
+    expect(named[0]?.attributes('href')).toBe('/o/example/settings')
+  })
+
+  it('keeps Customers active on a customer page', async () => {
+    const { wrapper } = await mountApp('/o/example/customers/c1')
+    const current = wrapper.findAll('.primary-nav > a.is-section')
+    expect(current.map((a) => a.text())).toEqual(['Customers'])
+    expect(current[0]?.attributes('aria-current')).toBeUndefined()
+    expect(wrapper.findAll('[data-testid="nav-more"] a.is-section').map((a) => a.text())).toEqual(['Customers'])
   })
 
   it('groups theme and language radios in labelled fieldsets', async () => {
@@ -140,6 +153,7 @@ describe('organization header', () => {
     const { wrapper } = await mountApp('/o/example')
     expect(wrapper.find('select').exists()).toBe(false)
     expect(wrapper.find('[data-testid="org-name"]').text()).toContain('Example Company')
+    expect(wrapper.find('[data-testid="org-name"]').attributes('title')).toBe('Example Company')
   })
 
   it('marks an archived organization with text', async () => {
