@@ -243,10 +243,17 @@ func migrate(ctx context.Context, db *sql.DB, hook UpgradeHook) error {
 	if current > newest {
 		return &SchemaTooNewError{Database: current, Supported: newest}
 	}
-	// A new database (version 0) has nothing to back up.
+	// A new database (version 0) has nothing to back up, and neither has one
+	// whose first start stopped before it got its instance row.
 	if hook != nil && current > 0 && current < newest {
-		if err := hook(ctx, db, current, newest); err != nil {
-			return &preUpgradeError{from: current, to: newest, err: err}
+		var instances int
+		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM instance").Scan(&instances); err != nil {
+			return fmt.Errorf("database: read instance: %w", err)
+		}
+		if instances > 0 {
+			if err := hook(ctx, db, current, newest); err != nil {
+				return &preUpgradeError{from: current, to: newest, err: err}
+			}
 		}
 	}
 	if _, err := provider.Up(ctx); err != nil {

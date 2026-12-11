@@ -23,6 +23,31 @@ func schema5(t *testing.T) string {
 	return dir
 }
 
+// A first start that stopped after the migrations, before the instance row,
+// left no data behind.
+func TestNeverStartedDatabaseSkipsPreUpgradeBackup(t *testing.T) {
+	dir := t.TempDir()
+	db := open(t, dir)
+	for _, stmt := range []string{"DROP TABLE annual_hours_targets", "DELETE FROM goose_db_version WHERE version_id = 6", "DELETE FROM instance"} {
+		_, err := db.SQL().Exec(stmt)
+		must(t, err)
+	}
+	must(t, db.Close())
+
+	upgraded, err := Open(context.Background(), dir, BeforeUpgrade(func(context.Context, *sql.DB, int64, int64) error {
+		t.Error("the pre-upgrade hook ran for a database that never started")
+		return nil
+	}))
+	must(t, err)
+	defer upgraded.Close()
+	var version, instances int64
+	must(t, upgraded.SQL().QueryRow("SELECT max(version_id) FROM goose_db_version").Scan(&version))
+	must(t, upgraded.SQL().QueryRow("SELECT count(*) FROM instance").Scan(&instances))
+	if version != 6 || instances != 1 {
+		t.Fatalf("version %d with %d instance rows, want 6 with 1", version, instances)
+	}
+}
+
 func rawSnapshot(t *testing.T, dir string) string {
 	t.Helper()
 	raw, err := sql.Open("sqlite", DSN(filepath.Join(dir, "timekeepr.db")))
