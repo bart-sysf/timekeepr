@@ -54,7 +54,7 @@ Scripts and agents use the REST API as a member, with `Authorization: Bearer <to
 
 ## Development
 
-You need Go 1.27.4, Node 26 and pnpm 12.28.0 (see [AGENTS.md](AGENTS.md) for every check).
+You need Go 1.27.5, Node 26 and pnpm 12.28.0 (see [AGENTS.md](AGENTS.md) for every check).
 
 ```sh
 pnpm --dir web install
