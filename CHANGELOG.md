@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/bart-sysf/timekeepr/compare/v1.13.1...v1.14.0) (2026-12-11)
+
+
+### Features
+
+* group projects by customer, search the catalog and add entries from a week cell ([02fb049](https://github.com/bart-sysf/timekeepr/commit/02fb049db44b6864c89cdaa91a5030d1a6ebfc91))
+
 ## [1.13.1](https://github.com/bart-sysf/timekeepr/compare/v1.13.0...v1.13.1) (2026-12-11)
 
 # [1.13.0](https://github.com/bart-sysf/timekeepr/compare/v1.12.1...v1.13.0) (2026-12-11)
