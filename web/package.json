@@ -12,6 +12,7 @@
     "generate:api": "openapi-typescript ../openapi/openapi.yaml -o src/lib/api/schema.d.ts",
     "check:api-types": "pnpm run generate:api && git diff --exit-code -- src/lib/api/schema.d.ts",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test:dev": "node scripts/dev.smoke.mjs"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@redocly/cli": "^2.88.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",

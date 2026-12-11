@@ -3,6 +3,8 @@
 .impeccable/
 web/node_modules/
 web/dist/
+web/playwright-report/
+web/test-results/
 internal/webassets/dist/*
 !internal/webassets/dist/.gitkeep
 *.test
