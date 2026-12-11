@@ -14,7 +14,7 @@ docker compose exec timekeepr /timekeepr backup create --output /backups/timekee
 
 The command copies the database consistently (`VACUUM INTO`), checks the copy (integrity, foreign keys, TimeKeepr tables) and prints its schema version, size and SHA-256. The file must not exist yet. The copy needs as much free space as the database itself. Never copy `timekeepr.db` yourself while the server runs: recent changes live in a second file and the copy can be unusable.
 
-Backups land in the `timekeepr-backups` volume, mounted at `/backups`. That volume is on the same host as the data, so copy each backup elsewhere:
+In the [deployment layout](deployment.md), `/backups` is the host directory `./backups`. With the root `compose.yaml`, backups land in the `timekeepr-backups` volume, mounted at `/backups`. Either way they are on the same host as the data, so copy each backup elsewhere. From the volume, copy it to the host first:
 
 ```sh
 docker compose cp timekeepr:/backups/timekeepr-2027-01-15.sqlite .
@@ -22,7 +22,59 @@ docker compose cp timekeepr:/backups/timekeepr-2027-01-15.sqlite .
 
 ## Scheduling and retention
 
-Scheduling, off-site storage, encryption and removing old backups are the operator's job. A cron example, run from the directory with `compose.yaml` (`%` must be escaped in a crontab):
+Scheduling, off-site storage, encryption and removing old backups are the operator's job.
+
+### Deployment layout
+
+For an installation in `/srv/timekeepr`, as in [deployment.md](deployment.md). `./backups` belongs to user 65532 with mode 0700, so run these as root.
+
+A cron line, in root's crontab (`%` must be escaped in a crontab):
+
+```cron
+15 2 * * * cd /srv/timekeepr && docker compose exec -T timekeepr /timekeepr backup create --output /backups/timekeepr-$(date +\%F).sqlite
+```
+
+Or a systemd service and timer. `/etc/systemd/system/timekeepr-backup.service` (systemd needs `$$` and `%%` for a literal `$` and `%`):
+
+```ini
+[Unit]
+Description=Back up TimeKeepr
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/timekeepr
+ExecStart=/bin/sh -c 'docker compose exec -T timekeepr /timekeepr backup create --output /backups/timekeepr-$$(date +%%F).sqlite'
+```
+
+`/etc/systemd/system/timekeepr-backup.timer`:
+
+```ini
+[Unit]
+Description=Back up TimeKeepr daily
+
+[Timer]
+OnCalendar=*-*-* 02:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable it with `systemctl daemon-reload && systemctl enable --now timekeepr-backup.timer`.
+
+Delete backups older than 30 days, pre-upgrade backups included, for example daily from cron:
+
+```sh
+find /srv/timekeepr/backups -name 'timekeepr-*.sqlite' -mtime +30 -delete
+```
+
+Copy `./backups` off the host, for example with rsync or restic. A backup that exists only on the server is lost with the server.
+
+### Named-volume layout (root `compose.yaml`)
+
+A cron example, run from the directory with `compose.yaml`:
 
 ```cron
 15 2 * * * cd /srv/timekeepr && docker compose exec -T timekeepr /timekeepr backup create --output /backups/timekeepr-$(date +\%F).sqlite
@@ -39,7 +91,7 @@ docker run --rm -v timekeepr_timekeepr-backups:/backups alpine rm /backups/timek
 
 Restoring replaces the whole instance, every organization included. The server must be stopped.
 
-From a backup still in the volume:
+From a backup still in `/backups`:
 
 ```sh
 docker compose stop timekeepr
@@ -55,7 +107,7 @@ docker compose run --rm -T timekeepr backup restore --input - --yes < timekeepr-
 docker compose start timekeepr
 ```
 
-Send host copies through standard input. A `0600` file copied back into the volume with `docker compose cp` is unreadable for the user TimeKeepr runs as.
+Send host copies through standard input. A `0600` file copied back into the container with `docker compose cp` is unreadable for the user TimeKeepr runs as.
 
 On a new machine, create the container once (`docker compose up -d`) before these commands.
 
@@ -74,16 +126,16 @@ If a restore was interrupted (power loss, a killed container), run it again **be
 
 Everyone has to log in again, and tools need new API tokens. The restored data also restores access as it was at the time of the backup: passwords changed, users disabled and memberships removed since then are undone, and organizations deleted since then are back. Review `user list` and `org list` and repeat those changes.
 
-Once you are sure the restore is what you wanted, remove the replaced database (it is just as sensitive as a backup):
+Once you are sure the restore is what you wanted, remove the replaced database (it is just as sensitive as a backup). The commands below are for the root `compose.yaml`, where the data volume is `<project>_timekeepr-data`; in the [deployment layout](deployment.md) it is `timekeepr_data`:
 
 ```sh
 docker run --rm -v timekeepr_timekeepr-data:/data alpine ls -l /data
 docker run --rm -v timekeepr_timekeepr-data:/data alpine rm /data/timekeepr.db.before-restore-20270115T101500Z
 ```
 
-## Upgrading
+## Pre-upgrade backups
 
-Make a backup **with the version that is running**, before you change the image: a newer TimeKeepr upgrades the database as soon as it opens it. Copy the backup off the host, then pull or build the new version and run `docker compose up -d`. To go back, use the old image and restore that backup; an older TimeKeepr refuses a newer schema.
+The server, and a CLI command that finds no server running, back up an existing database automatically before they upgrade its schema, to `TIMEKEEPR_BACKUP_DIR`. If that backup fails, nothing is upgraded. A manual backup with the running version before you change the image is still a good habit. [upgrade.md](upgrade.md) has the full procedure and the rollback.
 
 ## Deleting an organization
 

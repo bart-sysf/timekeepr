@@ -274,6 +274,7 @@ timekeepr/
 ├── .github/workflows/
 ├── Dockerfile
 ├── compose.yaml
+├── deploy/compose/
 ├── go.mod
 └── sqlc.yaml
 ```
@@ -304,7 +305,7 @@ One SQLite database per installation with shared, organization-scoped tables. St
 
 Entry metadata includes resolved billability, the nullable override, `processed_at`/`processed_by`, created and updated at and by, source, deletion metadata and version. Source (UI, REST API, MCP, CLI) and actor come from the authenticated transport, never from the caller. Composite organization-aware foreign keys (`organization_id`, resource ID) prevent cross-tenant references in the database; the services still validate membership. Never rely on UUID secrecy or a frontend filter for isolation.
 
-Enable foreign keys on every connection, WAL mode, a bounded busy timeout and a controlled write path. Run a single application instance per database and keep transactions short. Test concurrent server and CLI writes, migrations, backup and restore. Index entries for organization/date, organization/project/date, organization/user/date and outstanding processing; tune against real query plans. The database lives on a local volume, never a network filesystem. Migrations run forward in transactions where possible, never concurrently and never reset an incompatible database; upgrades are backup-first.
+Enable foreign keys on every connection, WAL mode, a bounded busy timeout and a controlled write path. Run a single application instance per database and keep transactions short. Test concurrent server and CLI writes, migrations, backup and restore. Index entries for organization/date, organization/project/date, organization/user/date and outstanding processing; tune against real query plans. The database lives on a local volume, never a network filesystem. Migrations run forward in transactions where possible, never concurrently and never reset an incompatible database; upgrades are backup-first. Before migrating an existing database, the server and the CLI write a verified pre-upgrade backup and refuse to migrate when it fails.
 
 ## 7. REST API
 
@@ -398,8 +399,8 @@ Agents may register entries directly; there is no draft or approval step. The in
 
 ## 9. Deployment, operations and security
 
-- `compose.yaml` defines one service with a persistent `/data` volume, configurable port, health check, restart policy and non-root user. It doesn't publish a port on all interfaces by default; document binding to loopback or a private network. No reverse proxy or network product is required; document generic examples for a reverse proxy and for a private overlay network that terminates TLS.
-- Configuration comes from documented environment variables: listen address, data directory, external origin, trusted proxies, session limits, log level. Organization timezones and user preferences live in the database. Configuration is validated at startup; forwarded headers are trusted only from configured proxies. Same-origin only; no wildcard CORS.
+- Two Compose files each define one service (the root `compose.yaml` builds from source; `deploy/compose/compose.yaml` runs a published image) with a persistent `/data` volume, configurable port, health check, restart policy and non-root user. It doesn't publish a port on all interfaces by default; document binding to loopback or a private network. No reverse proxy or network product is required; document generic examples for a reverse proxy and for a private overlay network that terminates TLS.
+- Configuration comes from documented environment variables: listen address, data directory, backup directory, external origin, trusted proxies, session limits, log level. Organization timezones and user preferences live in the database. Configuration is validated at startup; forwarded headers are trusted only from configured proxies. Same-origin only; no wildcard CORS.
 - TLS is terminated in front of the application. Secure cookies work behind that terminator; plain HTTP is allowed only through an explicit development setting or an `http` loopback external origin. Set a CSP compatible with the built SPA, frame protection, `nosniff`, a referrer policy, and HSTS at the HTTPS layer. Bound request sizes, timeouts, pagination and query cost while allowing MCP streaming.
 - Structured logs without work descriptions, database contents, tokens, cookies or passwords. Health endpoints expose minimal state. Graceful shutdown and safe migration on startup.
 - `backup create` uses SQLite's online backup (or `VACUUM INTO`); never copy only the main file of a live WAL database. Backups get restrictive file permissions and include schema version metadata. Restore is an operator procedure with the application stopped: integrity check, schema compatibility, then start. Restore revokes all sessions and tokens by default so revoked credentials don't come back. Off-site storage and scheduling are the operator's responsibility. Backups are sensitive: they contain work records and password hashes. `backup restore` refuses to run while a server holds the data directory and keeps the replaced database next to the restored one.

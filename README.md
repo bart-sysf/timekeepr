@@ -6,6 +6,8 @@ TimeKeepr is under construction. The current build lets an operator create users
 
 ## Quick start
 
+To try TimeKeepr out, build it from source with the `compose.yaml` in this repository. To run a release on a server, follow the [deployment guide](docs/deployment.md) instead.
+
 You need Docker with Compose.
 
 ```sh
@@ -23,7 +25,9 @@ docker compose exec timekeepr /timekeepr org add-user example alice
 
 Open <http://127.0.0.1:8080> and log in. The port is bound to the loopback interface only; put a reverse proxy with TLS in front of it to reach TimeKeepr from other machines. The database lives in the `timekeepr-data` volume, mounted at `/data`; backups go to the `timekeepr-backups` volume at `/backups`.
 
-The container reports health through `timekeepr healthcheck`. Probe it yourself with `GET /healthz` (the process serves HTTP) and `GET /readyz` (the database answers). To run a published release instead of building from source, set the `image` in `compose.yaml` to `ghcr.io/bart-sysf/timekeepr:<version>` and remove the `build` line. Images are published for linux/amd64 only.
+The container reports health through `timekeepr healthcheck`. Probe it yourself with `GET /healthz` (the process serves HTTP) and `GET /readyz` (the database answers).
+
+For a server, `deploy/compose/compose.yaml` runs a published release: see [docs/deployment.md](docs/deployment.md), and [docs/upgrade.md](docs/upgrade.md) for new versions. Images are published for linux/amd64 only.
 
 ## Configuration
 
@@ -33,15 +37,16 @@ The container reports health through `timekeepr healthcheck`. Probe it yourself 
 |---|---|---|
 | `TIMEKEEPR_LISTEN` | `:8080` | Address to listen on, as `host:port` or `:port`. |
 | `TIMEKEEPR_DATA_DIR` | `/data` | Directory for the SQLite database and the instance lock. Created with mode 0700. |
+| `TIMEKEEPR_BACKUP_DIR` | the data directory | Where the automatic pre-upgrade backup is written. The image sets `/backups`. |
 | `TIMEKEEPR_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `TIMEKEEPR_LOG_FORMAT` | `json` | `json` or `text`. Logs go to stderr. |
 | `TIMEKEEPR_DEV` | `false` | `true` or `false`. Local development only: lets the server start without an external origin. |
-| `TIMEKEEPR_EXTERNAL_ORIGIN` | none | Required unless `TIMEKEEPR_DEV=true`. The address people type in the browser: `https://host[:port]`, or `http://` with host `localhost`, `127.0.0.1` or `[::1]`. No path, query or userinfo. `compose.yaml` defaults it to `http://127.0.0.1:8080`. |
+| `TIMEKEEPR_EXTERNAL_ORIGIN` | none | Required unless `TIMEKEEPR_DEV=true`. The address people type in the browser: `https://host[:port]`, or `http://` with host `localhost`, `127.0.0.1` or `[::1]`. No path, query or userinfo. The root `compose.yaml` defaults it to `http://127.0.0.1:8080`; `deploy/compose/compose.yaml` requires it. |
 | `TIMEKEEPR_TRUSTED_PROXIES` | empty | Comma-separated IP addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for login rate limiting. |
 | `TIMEKEEPR_SESSION_MAX_AGE` | `720h` | Absolute session lifetime, a Go duration from `1h` to `8760h`. |
 | `TIMEKEEPR_SESSION_IDLE_TIMEOUT` | `168h` | A session unused for this long ends. A Go duration from `5m` up to the maximum age. |
 
-The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up with `timekeepr backup create`, which works while the server runs; see [backup, restore and organization deletion](docs/backup.md).
+The administration commands read the same variables (they need only `TIMEKEEPR_DATA_DIR`, plus `TIMEKEEPR_BACKUP_DIR` for a pre-upgrade backup, and an invalid variable still stops them). Only one server may use a data directory at a time; the CLI may run next to it. Back up with `timekeepr backup create`, which works while the server runs; see [backup, restore and organization deletion](docs/backup.md).
 
 ## API tokens
 
