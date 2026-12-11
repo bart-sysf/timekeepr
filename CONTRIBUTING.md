@@ -45,14 +45,15 @@ The `make fmt`, `make vet`, `make test` and `make generate` targets cover the Go
 - A new configuration variable goes in the README configuration table in the same change.
 - Update the docs that describe what you changed.
 
-## First public release
+## Repository settings
 
-The maintainer applies these GitHub settings once:
+The maintainer keeps these GitHub settings. Change them only on purpose, and update this list when you do.
 
-1. Repository ruleset "main" on the default branch, with the rules "Restrict deletions" and "Block force pushes" only. Required checks and required pull requests are left out, because semantic-release pushes the release commit to `main`.
-2. Settings › Code security: turn on "Dependabot security updates" (secret scanning, push protection and private vulnerability reporting are already on).
-3. Packages › `timekeepr` › Package settings: set visibility to Public. This is the go-ahead for the first public release; until then pulls need a GitHub login.
-4. Check that the "Upgrade and replacement smoke" CI step still passes after the package is public.
+- Ruleset "main" on the default branch: "Restrict deletions" and "Block force pushes". Required checks and required pull requests are left out, because semantic-release pushes the release commit to `main`. A failing check still stops a release: the `authorize` job needs every check job.
+- Ruleset "release tags" on `refs/tags/v*`: "Restrict deletions", "Block force pushes" and "Restrict updates", so a published version never moves. semantic-release can still create new tags.
+- Pull requests merge with a merge commit only (squash and rebase are off), so semantic-release sees every prefixed commit. Merged branches are deleted.
+- Code security: Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting, and CodeQL default setup for Actions, Go and JavaScript/TypeScript.
+- The `ghcr.io/bart-sysf/timekeepr` package is public, so pulling a release needs no GitHub login.
 
 ## Security issues
 
