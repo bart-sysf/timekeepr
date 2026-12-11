@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"time"
 
 	"github.com/bart-sysf/timekeepr/internal/api"
 	"github.com/bart-sysf/timekeepr/internal/auth"
+	"github.com/bart-sysf/timekeepr/internal/backup"
 	"github.com/bart-sysf/timekeepr/internal/catalog"
 	"github.com/bart-sysf/timekeepr/internal/config"
 	"github.com/bart-sysf/timekeepr/internal/database"
@@ -36,7 +38,11 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	db, err := database.Open(ctx, cfg.DataDir)
+	db, err := database.Open(ctx, cfg.DataDir, database.BeforeUpgrade(preUpgradeBackup(cfg.PreUpgradeBackupDir(), time.Now,
+		func(path string, info backup.Info, from, to int64) {
+			log.Info("pre-upgrade backup written", "path", path, "from_schema", from, "to_schema", to,
+				"bytes", info.Bytes, "sha256", info.SHA256)
+		})))
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

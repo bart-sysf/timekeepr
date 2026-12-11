@@ -16,8 +16,11 @@ const prefix = "TIMEKEEPR_"
 
 // Config is the validated server configuration.
 type Config struct {
-	Listen    string
-	DataDir   string
+	Listen  string
+	DataDir string
+	// BackupDir is where the server and CLI write the automatic pre-upgrade
+	// backup; empty means DataDir.
+	BackupDir string
 	LogLevel  string
 	LogFormat string
 	// Dev allows the server to start without an external origin; it is for
@@ -62,6 +65,11 @@ func Load(environ []string) (Config, error) {
 				return Config{}, fmt.Errorf("config: %s must not be empty", name)
 			}
 			cfg.DataDir = value
+		case prefix + "BACKUP_DIR":
+			if value == "" {
+				return Config{}, fmt.Errorf("config: %s must not be empty", name)
+			}
+			cfg.BackupDir = value
 		case prefix + "LOG_LEVEL":
 			if !oneOf(value, "debug", "info", "warn", "error") {
 				return Config{}, fmt.Errorf("config: %s must be debug, info, warn or error", name)
@@ -114,6 +122,14 @@ func Load(environ []string) (Config, error) {
 			prefix, prefix, cfg.SessionMaxAge)
 	}
 	return cfg, nil
+}
+
+// PreUpgradeBackupDir is the directory for the automatic pre-upgrade backup.
+func (c Config) PreUpgradeBackupDir() string {
+	if c.BackupDir != "" {
+		return c.BackupDir
+	}
+	return c.DataDir
 }
 
 // CheckServe reports whether the configuration can run the server: it needs
