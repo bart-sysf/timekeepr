@@ -2012,7 +2012,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Too many login attempts (code rate_limited). */
+        /** @description Too many login attempts, or too many requests or failed attempts with an API token (code rate_limited). */
         RateLimited: {
             headers: {
                 /** @description Seconds until the limit window resets. */

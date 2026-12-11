@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
+	"time"
 
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -38,11 +40,14 @@ type Deps struct {
 	Entries *entries.Service
 	// ExternalOrigin is empty in development.
 	ExternalOrigin, Version string
-	Logger                  *slog.Logger
+	// Trusted are the proxies whose X-Forwarded-For names the client.
+	Trusted []netip.Prefix
+	Logger  *slog.Logger
 }
 
-// Handler serves /mcp. A request passes the host, origin, cookie and token
-// checks, in that order, before the protocol sees it.
+// Handler serves /mcp. A request passes the host, origin, cookie, failed
+// attempt, token and request limit checks, in that order, before the protocol
+// sees it.
 func Handler(d Deps) http.Handler {
 	if d.Logger == nil {
 		d.Logger = slog.New(slog.DiscardHandler)
@@ -60,8 +65,8 @@ func Handler(d Deps) http.Handler {
 		Logger:                     d.Logger,
 	})
 	// Expiry is enforced by tokens.Authenticate with its own clock.
-	authenticated := sdkauth.RequireBearerToken(d.verify, &sdkauth.RequireBearerTokenOptions{AllowMissingExpiration: true})(protocol)
-	return d.checkHost(d.checkOrigin(refuseCookie(authenticated)))
+	authenticated := sdkauth.RequireBearerToken(d.verify, &sdkauth.RequireBearerTokenOptions{AllowMissingExpiration: true})(d.limitToken(protocol))
+	return d.checkHost(d.checkOrigin(refuseCookie(d.blockFailures(authenticated))))
 }
 
 func (d Deps) newServer() *mcp.Server {
@@ -119,6 +124,48 @@ func refuseCookie(next http.Handler) http.Handler {
 	})
 }
 
+func (d Deps) clientIP(r *http.Request) string { return auth.ClientIP(r, d.Trusted).String() }
+
+// blockFailures refuses a bearer token from an address with too many rejected
+// ones, before the token is checked. The scheme is read as the SDK reads it.
+func (d Deps) blockFailures(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if values := r.Header.Values("Authorization"); len(values) == 1 {
+			if fields := strings.Fields(values[0]); len(fields) > 0 && strings.EqualFold(fields[0], "Bearer") {
+				if blocked, retry := d.Tokens.FailureBlocked(d.clientIP(r)); blocked {
+					tooMany(w, retry, "too many failed token attempts")
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// limitToken counts each authenticated request against its token. It runs
+// after the SDK's check, because verify cannot answer 429.
+func (d Deps) limitToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		info := sdkauth.TokenInfoFromContext(r.Context())
+		if info == nil {
+			// Unreachable behind RequireBearerToken; refuse rather than skip.
+			http.Error(w, "unauthenticated", http.StatusUnauthorized)
+			return
+		}
+		if ok, retry := d.Tokens.AllowRequest(info.UserID); !ok {
+			tooMany(w, retry, "too many requests")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// tooMany answers 429 in the plain-text style of the SDK's 401.
+func tooMany(w http.ResponseWriter, retry time.Duration, message string) {
+	w.Header().Set("Retry-After", api.RetryAfter(retry))
+	http.Error(w, message, http.StatusTooManyRequests)
+}
+
 // verify authenticates the token. The SDK writes the returned error into the
 // response, so an unexpected cause only goes to the log.
 func (d Deps) verify(ctx context.Context, token string, r *http.Request) (*sdkauth.TokenInfo, error) {
@@ -128,6 +175,7 @@ func (d Deps) verify(ctx context.Context, token string, r *http.Request) (*sdkau
 	p, err := d.Tokens.Authenticate(ctx, token)
 	switch {
 	case errors.Is(err, auth.ErrUnauthenticated):
+		d.Tokens.RecordFailure(d.clientIP(r))
 		return nil, fmt.Errorf("token: %w", sdkauth.ErrInvalidToken)
 	case err != nil:
 		d.Logger.Error("mcp authentication", "error", err)

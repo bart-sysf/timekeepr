@@ -88,7 +88,7 @@ func newEnv(t *testing.T, externalOrigin string) *env {
 	e.admin.Now = clock
 	e.cat = &catalog.Service{DB: db, Now: clock}
 	e.svc = &entries.Service{DB: db, Now: clock}
-	e.deps = Deps{Tokens: &tokens.Service{DB: db, Now: clock}, Orgs: &organization.Service{DB: db}, Catalog: e.cat, Entries: e.svc,
+	e.deps = Deps{Tokens: &tokens.Service{DB: db, Now: clock, Limits: auth.NewTokenLimiter(clock)}, Orgs: &organization.Service{DB: db}, Catalog: e.cat, Entries: e.svc,
 		ExternalOrigin: externalOrigin, Version: "1.2.3",
 		Logger: slog.New(slog.NewTextHandler(e.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))}
 	e.server = httptest.NewServer(Handler(e.deps))

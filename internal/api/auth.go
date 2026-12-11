@@ -2,9 +2,7 @@ package api
 
 import (
 	"errors"
-	"math"
 	"net/http"
-	"strconv"
 
 	"github.com/bart-sysf/timekeepr/internal/auth"
 )
@@ -39,8 +37,7 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		WriteError(w, http.StatusUnauthorized, "invalid_credentials", "Incorrect username or password.", nil)
 	case errors.As(err, &limited):
-		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(limited.RetryAfter.Seconds()))))
-		WriteError(w, http.StatusTooManyRequests, "rate_limited", "Too many login attempts. Try again later.", nil)
+		writeRateLimited(w, limited.RetryAfter, "Too many login attempts. Try again later.")
 	case err != nil:
 		h.internalError(w, r, err)
 	default:

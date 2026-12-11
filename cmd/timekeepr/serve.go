@@ -68,7 +68,7 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 			Dev:            cfg.Dev,
 			Trusted:        cfg.TrustedProxies,
 		},
-		MCP: mcpserver.Deps{Tokens: toks, Orgs: orgs, Catalog: cat, Entries: ent, ExternalOrigin: cfg.ExternalOrigin},
+		MCP: mcpserver.Deps{Tokens: toks, Orgs: orgs, Catalog: cat, Entries: ent, ExternalOrigin: cfg.ExternalOrigin, Trusted: cfg.TrustedProxies},
 	})
 	if err := srv.Run(ctx, ln); err != nil && !errors.Is(err, context.Canceled) {
 		log.Error("server failed", "error", err)

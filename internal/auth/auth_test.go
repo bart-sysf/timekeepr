@@ -169,8 +169,8 @@ func TestLimiterBoundsItsMaps(t *testing.T) {
 		l.RecordFailure(strings.Repeat("x", 1) + time.Duration(i).String())
 		c.advance(time.Millisecond)
 	}
-	if len(l.names) > maxLimiterKeys {
-		t.Fatalf("%d keys", len(l.names))
+	if len(l.names.m) > maxLimiterKeys {
+		t.Fatalf("%d keys", len(l.names.m))
 	}
 }
 

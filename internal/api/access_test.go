@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -57,7 +58,7 @@ func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
 	e.admin = admin.New(db)
 	e.admin.Now = clock
 	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted,
-		Tokens: &tokens.Service{DB: db, Now: clock}})
+		Tokens: &tokens.Service{DB: db, Now: clock, Limits: auth.NewTokenLimiter(clock)}})
 	return e
 }
 
@@ -87,6 +88,7 @@ func (e *env) add(slug, user string) {
 
 type req struct {
 	method, path, body, cookie string
+	remote                     string // overrides the default peer address
 	header                     map[string]string
 }
 
@@ -97,7 +99,7 @@ func (e *env) do(r req) *httptest.ResponseRecorder {
 		body = strings.NewReader(r.body)
 	}
 	hr := httptest.NewRequest(r.method, r.path, body)
-	hr.RemoteAddr = "203.0.113.5:4000"
+	hr.RemoteAddr = cmp.Or(r.remote, "203.0.113.5:4000")
 	if unsafeMethod(r.method) {
 		hr.Header.Set("Origin", origin)
 		hr.Header.Set("Sec-Fetch-Site", "same-origin")

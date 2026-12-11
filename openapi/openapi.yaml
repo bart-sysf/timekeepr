@@ -2267,7 +2267,7 @@ components:
       type: http
       scheme: bearer
       description: >-
-        An API token (tkr_…) that a member created in the organization's settings. It works only in that organization, within its preset: agent reads reference data and reads, creates and corrects its owner's entries; agent-reports also reads everyone's entries and the members. Another preset's request answers 403 forbidden, another organization 404. Never send it together with the session cookie.
+        An API token (tkr_…) that a member created in the organization's settings. It works only in that organization, within its preset: agent reads reference data and reads, creates and corrects its owner's entries; agent-reports also reads everyone's entries and the members. Another preset's request answers 403 forbidden, another organization 404. Never send it together with the session cookie. At most 300 requests per token per minute and 60 failed token attempts per client address per minute; over a limit any operation answers 429 rate_limited with Retry-After.
   parameters:
     OrgId:
       name: orgId
@@ -4279,7 +4279,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     RateLimited:
-      description: Too many login attempts (code rate_limited).
+      description: Too many login attempts, or too many requests or failed attempts with an API token (code rate_limited).
       headers:
         Retry-After:
           description: Seconds until the limit window resets.
