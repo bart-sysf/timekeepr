@@ -67,7 +67,7 @@ Once a reverse proxy or overlay network is in place (below), open your external 
 
 `TIMEKEEPR_EXTERNAL_ORIGIN` must be the public `https` address, exactly as people type it. TimeKeepr compares it with the browser's `Origin` header on every change, marks the session cookie `Secure` because of it, and answers `/mcp` only for its host name. For the same reasons the proxy must pass the `Host` and `Origin` headers through unchanged.
 
-**Trusted proxies.** Login attempts are limited per client address. TimeKeepr reads that address from `X-Forwarded-For` only when the connection comes from an address in `TIMEKEEPR_TRUSTED_PROXIES`. A proxy on the same host connects to the published port and reaches TimeKeepr from the compose network's gateway, so `.env.example` trusts `172.16.240.0/24`. This is safe only while `TIMEKEEPR_BIND` is a loopback address. With any other bind, clear `TIMEKEEPR_TRUSTED_PROXIES` or list only the proxy's own address, because anyone who reaches a trusted address could invent client addresses. See [security.md](security.md#trusted-proxies).
+**Trusted proxies.** Login attempts and failed API token attempts are limited per client address. TimeKeepr reads that address from `X-Forwarded-For` only when the connection comes from an address in `TIMEKEEPR_TRUSTED_PROXIES`. A proxy on the same host connects to the published port and reaches TimeKeepr from the compose network's gateway, so `.env.example` trusts `172.16.240.0/24`. This is safe only while `TIMEKEEPR_BIND` is a loopback address. With any other bind, clear `TIMEKEEPR_TRUSTED_PROXIES` or list only the proxy's own address, because anyone who reaches a trusted address could invent client addresses. See [security.md](security.md#trusted-proxies).
 
 ### Caddy
 

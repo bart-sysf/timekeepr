@@ -58,7 +58,7 @@ The owner can revoke a token at any time. `user disable` and `user set-password`
 
 No token can delete, restore, process or reopen entries, read a billing selection, change the catalog or the organization, manage tokens or preferences, or log in. A route added later is refused to tokens unless it states otherwise. Creates need an `Idempotency-Key`, scoped to the token.
 
-Entries and audit events written with a token have the source `api` through REST and `mcp` through MCP, and the audit events carry the token's ID. Requests with a token are not rate limited yet; that arrives with the hardening milestone. Use HTTPS, and treat a token like a password.
+Entries and audit events written with a token have the source `api` through REST and `mcp` through MCP, and the audit events carry the token's ID. Requests with a token are rate limited; see Token rate limits. Use HTTPS, and treat a token like a password.
 
 ## MCP
 
@@ -74,9 +74,15 @@ Writes through MCP have the source `mcp` in entries and audit events, with the t
 
 Limits are kept in memory in fixed 15-minute windows: 20 login attempts per client address, and 5 failed attempts per username (whether or not the user exists). Over a limit the server answers `429` with a `Retry-After` header before it computes any hash. A successful login clears the username's failures. The limits restart empty when the server restarts, which is acceptable for a single instance.
 
+## Token rate limits
+
+Requests with an API token, over REST and MCP together, are limited to 300 per token per minute, and rejected tokens to 60 per client address per minute. The counts are kept in memory in fixed one-minute windows and restart empty with the server. Only a bearer token that was presented and rejected counts as a failure; a missing or malformed `Authorization` header does not. A blocked address is refused before its token is checked, so a valid token from that address is refused too until the window ends. Over a limit the server answers `429` with a `Retry-After` header. Session requests are not affected.
+
+`TIMEKEEPR_TRUSTED_PROXIES` decides the client address (see [Trusted proxies](#trusted-proxies)). Behind a proxy that is not listed, all clients share the proxy's address, so one client sending bad tokens blocks the others for up to a minute.
+
 ## Trusted proxies
 
-The client address is the TCP peer. Behind a reverse proxy every login would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
+The client address is the TCP peer. Behind a reverse proxy every request would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
 
 In the [deployment layout](deployment.md), a proxy on the same host reaches TimeKeepr from the compose network's gateway, so `.env.example` trusts that network, `172.16.240.0/24`. This is safe only while `TIMEKEEPR_BIND` is a loopback address. With any other bind, clear `TIMEKEEPR_TRUSTED_PROXIES` or list the proxy's own address.
 

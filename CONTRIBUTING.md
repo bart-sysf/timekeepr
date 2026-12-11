@@ -45,6 +45,15 @@ The `make fmt`, `make vet`, `make test` and `make generate` targets cover the Go
 - A new configuration variable goes in the README configuration table in the same change.
 - Update the docs that describe what you changed.
 
+## First public release
+
+The maintainer applies these GitHub settings once:
+
+1. Repository ruleset "main" on the default branch, with the rules "Restrict deletions" and "Block force pushes" only. Required checks and required pull requests are left out, because semantic-release pushes the release commit to `main`.
+2. Settings › Code security: turn on "Dependabot security updates" (secret scanning, push protection and private vulnerability reporting are already on).
+3. Packages › `timekeepr` › Package settings: set visibility to Public. This is the go-ahead for the first public release; until then pulls need a GitHub login.
+4. Check that the "Upgrade and replacement smoke" CI step still passes after the package is public.
+
 ## Security issues
 
 Don't open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).

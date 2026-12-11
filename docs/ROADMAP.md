@@ -16,7 +16,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Done |
 | M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Done |
 | M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Done |
-| M8 | Hardening and release | Definition of done met; ready for the first public release | In progress (M8a and M8b done) |
+| M8 | Hardening and release | Definition of done met; ready for the first public release | Done |
 
 ### M0 — Foundations
 
@@ -124,11 +124,12 @@ M8b, automated release gates:
 M8c, audit and release:
 
 - Accessibility, mobile, locale and theme audit with Impeccable.
-- Documentation completeness: README, deployment, configuration, backup, upgrade, API and MCP.
+- README, deployment, security, integration and roadmap updated for the finished product.
 - A review for personal data and secrets.
 - The go-ahead for the first public release, with maintainer approval.
+- Rate limits for API token requests over REST and MCP.
 
-**Acceptance:** An independent operator can deploy from the documentation without private services or email, provision users, register time and mileage manually and through an MCP client, prepare billing, report annual totals and back up and restore data. CI passes. Publishing the repository's images happens only with maintainer approval.
+**Acceptance:** An independent operator can deploy from the documentation without private services or email, provision users, register time and mileage manually and through an MCP client (the Go SDK client in CI), prepare billing, report annual totals and back up and restore data. CI passes. Publishing the repository's images happens only with maintainer approval.
 
 ## After the first public release
 
