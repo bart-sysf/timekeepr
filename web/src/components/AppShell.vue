@@ -12,7 +12,7 @@ import ToastHost from './ToastHost.vue'
 const { t } = useI18n()
 const route = useRoute()
 const currentOrg = computed(() => session.organizations.find((o) => o.slug === route.params.orgSlug))
-/** Reports, catalog and settings: in the bar from 40rem, behind More below it. */
+/** Reports, catalog and settings: in the bar from 64rem, behind More below it. */
 const catalog = computed(() =>
   (['reports', 'customers', 'projects', 'settings'] as const).map((section) => ({ section, to: `/o/${currentOrg.value?.slug}/${section}`, label: t(`nav.${section}`) })),
 )

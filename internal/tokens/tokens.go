@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -52,7 +53,34 @@ var secretPattern = regexp.MustCompile(`^tkr_[A-Za-z0-9_-]{43}$`)
 type Service struct {
 	DB  *database.DB
 	Now func() time.Time
+	// Limits counts token requests and rejected tokens for every transport
+	// that shares this service. A nil value gets a limiter on first use.
+	Limits *auth.TokenLimiter
+
+	limitsOnce sync.Once
 }
+
+func (s *Service) limits() *auth.TokenLimiter {
+	s.limitsOnce.Do(func() {
+		if s.Limits == nil {
+			s.Limits = auth.NewTokenLimiter(time.Now)
+		}
+	})
+	return s.Limits
+}
+
+// AllowRequest counts one request of a token; see auth.TokenLimiter.
+func (s *Service) AllowRequest(tokenID string) (bool, time.Duration) {
+	return s.limits().AllowRequest(tokenID)
+}
+
+// FailureBlocked reports whether ip has used up its failed token checks.
+func (s *Service) FailureBlocked(ip string) (bool, time.Duration) {
+	return s.limits().FailureBlocked(ip)
+}
+
+// RecordFailure counts one token that Authenticate rejected from ip.
+func (s *Service) RecordFailure(ip string) { s.limits().RecordFailure(ip) }
 
 // Token is a token as its owner sees it. It never holds the secret.
 type Token struct {

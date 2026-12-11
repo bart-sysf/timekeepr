@@ -2,7 +2,7 @@
 
 A small, self-hosted application for registering business time and mileage, preparing billing summaries and reporting business activity. It replaces a spreadsheet; it is not an accounting or workforce management system.
 
-TimeKeepr is under construction. The current build lets an operator create users, organizations and memberships on the command line; members log in and switch between their organizations in a themed, bilingual shell (English and Dutch, light and dark). Members manage customers, projects, work types and routes, and register, search, edit and export time and mileage. External agents do the same through the REST API or MCP with an API token; see the [agent integration guide](docs/integration.md). The operator can back up and restore the instance and delete an archived organization. There is no billing or reporting screen yet. See the [specification](docs/SPEC.md) and the [roadmap](docs/ROADMAP.md).
+TimeKeepr lets a small business register time and business mileage in the browser, through the REST API or through an MCP agent, prepare billing and report period and annual totals, including a mileage trip log. An operator runs it on their own server with Docker Compose, manages users and organizations on the command line, and backs it up with one command. It works in English and Dutch, in light and dark themes, on desktop and phone. See the [specification](docs/SPEC.md), the [roadmap](docs/ROADMAP.md) and the [deployment guide](docs/deployment.md).
 
 ## Quick start
 
@@ -42,7 +42,7 @@ For a server, `deploy/compose/compose.yaml` runs a published release: see [docs/
 | `TIMEKEEPR_LOG_FORMAT` | `json` | `json` or `text`. Logs go to stderr. |
 | `TIMEKEEPR_DEV` | `false` | `true` or `false`. Local development only: lets the server start without an external origin. |
 | `TIMEKEEPR_EXTERNAL_ORIGIN` | none | Required unless `TIMEKEEPR_DEV=true`. The address people type in the browser: `https://host[:port]`, or `http://` with host `localhost`, `127.0.0.1` or `[::1]`. No path, query or userinfo. The root `compose.yaml` defaults it to `http://127.0.0.1:8080`; `deploy/compose/compose.yaml` requires it. |
-| `TIMEKEEPR_TRUSTED_PROXIES` | empty | Comma-separated IP addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for login rate limiting. |
+| `TIMEKEEPR_TRUSTED_PROXIES` | empty | Comma-separated IP addresses or CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for login and API token rate limiting. |
 | `TIMEKEEPR_SESSION_MAX_AGE` | `720h` | Absolute session lifetime, a Go duration from `1h` to `8760h`. |
 | `TIMEKEEPR_SESSION_IDLE_TIMEOUT` | `168h` | A session unused for this long ends. A Go duration from `5m` up to the maximum age. |
 
@@ -71,4 +71,4 @@ Every merge to `main` runs the checks, builds the image and, after the merge of 
 
 ## License
 
-[MIT](LICENSE). The licenses of the software that ships with TimeKeepr are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). The licenses of the software that ships with TimeKeepr are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The image carries `LICENSE` and this file under `/usr/share/doc/timekeepr/`.

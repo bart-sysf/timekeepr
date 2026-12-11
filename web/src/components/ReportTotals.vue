@@ -110,7 +110,7 @@ const empty = computed(() => props.report.group_by !== 'month' && props.report.t
     </p>
     <div
       v-else
-      class="report-scroll"
+      class="table-scroll"
       :tabindex="wide ? 0 : undefined"
       :role="wide ? 'region' : undefined"
       :aria-labelledby="wide ? `${uid}-groups` : undefined"

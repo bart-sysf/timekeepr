@@ -94,6 +94,10 @@ A failed call has `isError` set, and its content holds the same envelope as the 
 
 Arguments that don't fit a tool's schema, such as a missing required field or an unknown one, are refused before the tool runs, with a text that starts `validating "arguments":` and no envelope.
 
+## Rate limits
+
+Each token may make 300 requests per minute, and each client address 60 failed token attempts per minute. Over a limit, `/mcp` answers HTTP 429 with a plain-text body and a `Retry-After` header (seconds), and the REST API answers 429 with the error code `rate_limited` and the same header. Wait that many seconds, then send the same call again: through MCP with the same `idempotency_key` argument, through REST with the same `Idempotency-Key` header, so a create is not duplicated.
+
 ## Idempotency
 
 Every register call needs an `idempotency_key` of 1 to 255 visible ASCII characters, new for each intended registration. Repeating a call with the same key and the same arguments returns the first result with `replayed: true` and creates nothing. The same key with other arguments is refused. Keys belong to the token and the tool, and are kept for 30 days. Two entries with the same content but different keys are two entries.

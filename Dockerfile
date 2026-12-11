@@ -26,6 +26,7 @@ LABEL org.opencontainers.image.source="https://github.com/bart-sysf/timekeepr" \
       org.opencontainers.image.description="Self-hosted time and mileage registration" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/timekeepr /timekeepr
+COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/timekeepr/
 COPY --from=build --chown=65532:65532 /out/data /data
 COPY --from=build --chown=65532:65532 /out/backups /backups
 USER 65532:65532

@@ -3,9 +3,12 @@ package api
 import (
 	"errors"
 	"log/slog"
+	"math"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/bart-sysf/timekeepr/internal/auth"
 )
@@ -19,6 +22,9 @@ const (
 	msgNeedJSON    = "Content-Type must be application/json."
 	msgTooLarge    = "Request body too large."
 	msgValidation  = "Validation failed."
+
+	msgTokenFailures = "Too many failed token attempts. Try again later."
+	msgTokenRequests = "Too many requests with this token. Try again later."
 )
 
 func unsafeMethod(m string) bool {
@@ -75,7 +81,7 @@ func (h *handlers) originChecks(next http.Handler) http.Handler {
 
 // requireAuth authenticates a bearer token or else the session cookie and
 // stores the principal; any failure to authenticate is a 401. A request that
-// carries both is refused.
+// carries both is refused. Token requests are rate limited.
 func (h *handlers) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var p auth.Principal
@@ -86,7 +92,20 @@ func (h *handlers) requireAuth(next http.Handler) http.Handler {
 				return
 			}
 			if secret, ok := bearerSecret(values); ok && h.Tokens != nil {
+				ip := auth.ClientIP(r, h.Trusted).String()
+				if blocked, retry := h.Tokens.FailureBlocked(ip); blocked {
+					writeRateLimited(w, retry, msgTokenFailures)
+					return
+				}
 				p, err = h.Tokens.Authenticate(r.Context(), secret)
+				if errors.Is(err, errUnauth) {
+					h.Tokens.RecordFailure(ip)
+				} else if err == nil {
+					if ok, retry := h.Tokens.AllowRequest(p.TokenID); !ok {
+						writeRateLimited(w, retry, msgTokenRequests)
+						return
+					}
+				}
 			}
 		} else if c, cerr := r.Cookie(cookieName); cerr == nil {
 			p, err = h.Auth.Authenticate(r.Context(), c.Value)
@@ -100,6 +119,17 @@ func (h *handlers) requireAuth(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(withPrincipal(r.Context(), p)))
 		}
 	})
+}
+
+// writeRateLimited answers 429 with the wait in whole seconds, rounded up.
+func writeRateLimited(w http.ResponseWriter, retry time.Duration, message string) {
+	w.Header().Set("Retry-After", RetryAfter(retry))
+	WriteError(w, http.StatusTooManyRequests, "rate_limited", message, nil)
+}
+
+// RetryAfter is the Retry-After header value for a wait.
+func RetryAfter(wait time.Duration) string {
+	return strconv.Itoa(int(math.Ceil(wait.Seconds())))
 }
 
 // bearerSecret reads the one "Bearer <secret>" Authorization header. The

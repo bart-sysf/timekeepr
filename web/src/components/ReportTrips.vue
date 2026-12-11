@@ -25,7 +25,7 @@ const project = (trip: Trip) => `${trip.customer?.name ?? t('projects.internal')
 <template>
   <section class="report-panel">
     <div
-      class="report-scroll"
+      class="table-scroll"
       :tabindex="wide ? 0 : undefined"
       :role="wide ? 'region' : undefined"
       :aria-labelledby="wide ? `${uid}-trips` : undefined"
