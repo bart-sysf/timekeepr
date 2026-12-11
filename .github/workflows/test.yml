@@ -185,6 +185,34 @@ jobs:
           test "$code" = 200 || { echo "login gave $code, want 200" >&2; docker logs smoke; exit 1; }
           docker rm -f smoke
 
+      - name: Smoke the deployment compose file
+        working-directory: deploy/compose
+        run: |
+          # R2: the required variables fail with a message that names them.
+          # Plain if-statements, because errexit ignores a failing "!" pipeline.
+          if TIMEKEEPR_EXTERNAL_ORIGIN=https://timekeepr.example.com docker compose config >/dev/null 2>err; then
+            echo "compose config accepted a missing TIMEKEEPR_VERSION" >&2; exit 1
+          fi
+          grep -q "set TIMEKEEPR_VERSION in .env" err
+          if TIMEKEEPR_VERSION=ci-smoke TIMEKEEPR_EXTERNAL_ORIGIN= docker compose config >/dev/null 2>err; then
+            echo "compose config accepted an empty TIMEKEEPR_EXTERNAL_ORIGIN" >&2; exit 1
+          fi
+          grep -q "set TIMEKEEPR_EXTERNAL_ORIGIN in .env" err
+          rm -f err
+          docker tag timekeepr:verified ghcr.io/bart-sysf/timekeepr:ci-smoke
+          sed -e 's/^TIMEKEEPR_VERSION=.*/TIMEKEEPR_VERSION=ci-smoke/' \
+              -e 's/^TIMEKEEPR_BIND=.*/TIMEKEEPR_BIND=127.0.0.1:18081/' \
+              -e 's|^TIMEKEEPR_EXTERNAL_ORIGIN=.*|TIMEKEEPR_EXTERNAL_ORIGIN=http://127.0.0.1:18081|' \
+              .env.example > .env
+          sudo install -d -m 0700 -o 65532 -g 65532 backups
+          docker compose up -d --pull never --wait --wait-timeout 120 || { docker compose logs; exit 1; }
+          curl -fsS http://127.0.0.1:18081/readyz || { docker compose logs; exit 1; }
+          docker compose exec -T timekeepr /timekeepr backup create --output /backups/ci-smoke.sqlite \
+            || { docker compose logs; exit 1; }
+          sudo test -s backups/ci-smoke.sqlite
+          docker compose down -v
+          sudo rm -rf backups .env
+
       - name: Save verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save timekeepr:verified -o /tmp/timekeepr-image.tar
