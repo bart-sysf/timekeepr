@@ -10,3 +10,4 @@ internal/webassets/dist/*
 docs
 *.md
 !README.md
+deploy

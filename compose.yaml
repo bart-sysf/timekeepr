@@ -1,7 +1,7 @@
 services:
   timekeepr:
-    # Builds from source. To run a release instead, set the image to
-    # ghcr.io/bart-sysf/timekeepr:<version> and remove the build line.
+    # Builds from source, for trying TimeKeepr out. To run a release on a
+    # server, use deploy/compose/compose.yaml (see docs/deployment.md).
     image: timekeepr:local
     build: .
     restart: unless-stopped
@@ -21,6 +21,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
     pids_limit: 128
+    # The server waits up to 15 s for requests in flight when it stops.
+    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "/timekeepr", "healthcheck"]
       interval: 30s

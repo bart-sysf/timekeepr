@@ -1,0 +1,39 @@
+# TimeKeepr on a private server: a published image, SQLite on a local volume.
+# Copy this file and .env.example into one directory, rename .env.example to
+# .env and fill it in. docs/deployment.md walks through every step.
+name: timekeepr
+services:
+  timekeepr:
+    image: ghcr.io/bart-sysf/timekeepr:${TIMEKEEPR_VERSION:?set TIMEKEEPR_VERSION in .env}
+    restart: unless-stopped
+    environment:
+      TIMEKEEPR_EXTERNAL_ORIGIN: ${TIMEKEEPR_EXTERNAL_ORIGIN:?set TIMEKEEPR_EXTERNAL_ORIGIN in .env}
+      TIMEKEEPR_TRUSTED_PROXIES: ${TIMEKEEPR_TRUSTED_PROXIES:-}
+      TIMEKEEPR_LOG_LEVEL: ${TIMEKEEPR_LOG_LEVEL:-info}
+      GOMEMLIMIT: 460MiB
+    volumes:
+      - data:/data
+      # Create it first, owned by uid 65532: install -d -m 0700 -o 65532 -g 65532 backups
+      - ./backups:/backups
+    ports:
+      - "${TIMEKEEPR_BIND:-127.0.0.1:8080}:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    # The server waits up to 15 s for requests in flight when it stops.
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "/timekeepr", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${TIMEKEEPR_SUBNET:-172.16.240.0/24}
+volumes:
+  data:
