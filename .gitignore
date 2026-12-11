@@ -7,3 +7,5 @@ internal/webassets/dist/*
 !internal/webassets/dist/.gitkeep
 *.test
 *.out
+/deploy/compose/.env
+/deploy/compose/backups/

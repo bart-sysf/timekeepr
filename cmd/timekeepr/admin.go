@@ -11,11 +11,13 @@ import (
 	"os"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"golang.org/x/term"
 
 	"github.com/bart-sysf/timekeepr/internal/admin"
 	"github.com/bart-sysf/timekeepr/internal/auth"
+	"github.com/bart-sysf/timekeepr/internal/backup"
 	"github.com/bart-sysf/timekeepr/internal/config"
 	"github.com/bart-sysf/timekeepr/internal/database"
 )
@@ -160,7 +162,11 @@ func (c *cli) service() (*admin.Service, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	db, err := database.OpenCLI(c.ctx, cfg.DataDir)
+	db, err := database.OpenCLI(c.ctx, cfg.DataDir, database.BeforeUpgrade(preUpgradeBackup(cfg.PreUpgradeBackupDir(), time.Now,
+		func(path string, info backup.Info, from, to int64) {
+			fmt.Fprintf(c.stderr, "pre-upgrade backup written to %s (schema %d to %d, %s, sha256 %s)\n",
+				path, from, to, info.Size(), info.SHA256)
+		})))
 	if err != nil {
 		return nil, nil, err
 	}

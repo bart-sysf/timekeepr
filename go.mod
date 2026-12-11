@@ -1,6 +1,6 @@
 module github.com/bart-sysf/timekeepr
 
-go 1.27.4
+go 1.27.5
 
 ignore ./web/node_modules
 
@@ -31,5 +31,5 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	modernc.org/libc v1.83.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
-	modernc.org/memory v1.13.1 // indirect
+	modernc.org/memory v1.13.2 // indirect
 )

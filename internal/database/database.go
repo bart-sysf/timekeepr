@@ -30,7 +30,41 @@ var (
 	ErrLocked = errors.New("database: another TimeKeepr server is using the data directory")
 	// ErrSchemaTooNew means the database was migrated by a newer TimeKeepr.
 	ErrSchemaTooNew = errors.New("database: schema is newer than this TimeKeepr supports")
+	// ErrPreUpgradeBackup means the backup before a schema upgrade failed, so
+	// the database was not migrated.
+	ErrPreUpgradeBackup = errors.New("database: pre-upgrade backup failed")
 )
+
+// UpgradeHook runs before the migrations bring an existing database from
+// schema version from to version to. An error stops the upgrade.
+type UpgradeHook func(ctx context.Context, db *sql.DB, from, to int64) error
+
+// Option changes how Open and OpenCLI open the database.
+type Option func(*options)
+
+type options struct{ beforeUpgrade UpgradeHook }
+
+// BeforeUpgrade runs h before an existing database is migrated.
+func BeforeUpgrade(h UpgradeHook) Option { return func(o *options) { o.beforeUpgrade = h } }
+
+func hookOf(opts []Option) UpgradeHook {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o.beforeUpgrade
+}
+
+type preUpgradeError struct {
+	from, to int64
+	err      error
+}
+
+func (e *preUpgradeError) Error() string {
+	return fmt.Sprintf("%v, schema %d not upgraded to %d: %v", ErrPreUpgradeBackup, e.from, e.to, e.err)
+}
+func (e *preUpgradeError) Is(target error) bool { return target == ErrPreUpgradeBackup }
+func (e *preUpgradeError) Unwrap() error        { return e.err }
 
 type lockedError struct{ dir string }
 
@@ -74,7 +108,7 @@ type DB struct {
 
 // Open creates the data directory (0700), takes the instance lock, creates
 // the database file (0600), applies migrations and ensures the instance row.
-func Open(ctx context.Context, dataDir string) (*DB, error) {
+func Open(ctx context.Context, dataDir string, opts ...Option) (*DB, error) {
 	dir, err := filepath.Abs(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("database: %w", err)
@@ -89,7 +123,7 @@ func Open(ctx context.Context, dataDir string) (*DB, error) {
 		}
 		return nil, fmt.Errorf("database: %w", err)
 	}
-	db, err := openLocked(ctx, filepath.Join(dir, "timekeepr.db"))
+	db, err := openLocked(ctx, filepath.Join(dir, "timekeepr.db"), hookOf(opts))
 	if err != nil {
 		_ = held.Release()
 		return nil, err
@@ -101,7 +135,7 @@ func Open(ctx context.Context, dataDir string) (*DB, error) {
 // free it behaves like Open and holds the lock until Close. When a server
 // holds the lock, it opens the existing database without the lock, and only if
 // the schema version equals this binary's newest migration.
-func OpenCLI(ctx context.Context, dataDir string) (*DB, error) {
+func OpenCLI(ctx context.Context, dataDir string, opts ...Option) (*DB, error) {
 	dir, err := filepath.Abs(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("database: %w", err)
@@ -112,7 +146,7 @@ func OpenCLI(ctx context.Context, dataDir string) (*DB, error) {
 	path := filepath.Join(dir, "timekeepr.db")
 	held, err := lock.Acquire(filepath.Join(dir, "timekeepr.lock"))
 	if err == nil {
-		db, err := openLocked(ctx, path)
+		db, err := openLocked(ctx, path, hookOf(opts))
 		if err != nil {
 			_ = held.Release()
 			return nil, err
@@ -144,7 +178,7 @@ func OpenCLI(ctx context.Context, dataDir string) (*DB, error) {
 	return &DB{sql: db}, nil
 }
 
-func openLocked(ctx context.Context, path string) (*sql.DB, error) {
+func openLocked(ctx context.Context, path string, hook UpgradeHook) (*sql.DB, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("database: create database file: %w", err)
@@ -157,7 +191,7 @@ func openLocked(ctx context.Context, path string) (*sql.DB, error) {
 		return nil, fmt.Errorf("database: %w", err)
 	}
 	db.SetMaxOpenConns(4)
-	if err := migrate(ctx, db); err != nil {
+	if err := migrate(ctx, db, hook); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
@@ -197,7 +231,7 @@ func newProvider(db *sql.DB) (*goose.Provider, int64, error) {
 	return provider, newest, nil
 }
 
-func migrate(ctx context.Context, db *sql.DB) error {
+func migrate(ctx context.Context, db *sql.DB, hook UpgradeHook) error {
 	provider, newest, err := newProvider(db)
 	if err != nil {
 		return err
@@ -208,6 +242,12 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	}
 	if current > newest {
 		return &SchemaTooNewError{Database: current, Supported: newest}
+	}
+	// A new database (version 0) has nothing to back up.
+	if hook != nil && current > 0 && current < newest {
+		if err := hook(ctx, db, current, newest); err != nil {
+			return &preUpgradeError{from: current, to: newest, err: err}
+		}
 	}
 	if _, err := provider.Up(ctx); err != nil {
 		return fmt.Errorf("database: migrate: %w", err)
@@ -232,7 +272,7 @@ func NewestVersion() int64 {
 
 // Migrate applies the embedded migrations to db. It refuses a database with a
 // newer schema.
-func Migrate(ctx context.Context, db *sql.DB) error { return migrate(ctx, db) }
+func Migrate(ctx context.Context, db *sql.DB) error { return migrate(ctx, db, nil) }
 
 // SQL returns the connection pool.
 func (d *DB) SQL() *sql.DB { return d.sql }

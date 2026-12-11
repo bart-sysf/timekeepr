@@ -78,6 +78,8 @@ Limits are kept in memory in fixed 15-minute windows: 20 login attempts per clie
 
 The client address is the TCP peer. Behind a reverse proxy every login would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
 
+In the [deployment layout](deployment.md), a proxy on the same host reaches TimeKeepr from the compose network's gateway, so `.env.example` trusts that network, `172.16.240.0/24`. This is safe only while `TIMEKEEPR_BIND` is a loopback address. With any other bind, clear `TIMEKEEPR_TRUSTED_PROXIES` or list the proxy's own address.
+
 ## Registration data
 
 Every member of an organization may read and write its time and mileage entries, including entries of other members. Each request checks the live membership, and the database ties an entry to a project, work type and member of the same organization. Processed entries cannot be changed until a member reopens them. Processing and reopening need a session and an `Idempotency-Key`, change at most 1,000 entries, all or none, and are audited per entry.

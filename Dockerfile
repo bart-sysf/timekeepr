@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm run build
 
-FROM golang:1.27.4-alpine3.24 AS build
+FROM golang:1.27.5-alpine3.24 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -29,7 +29,7 @@ COPY --from=build /out/timekeepr /timekeepr
 COPY --from=build --chown=65532:65532 /out/data /data
 COPY --from=build --chown=65532:65532 /out/backups /backups
 USER 65532:65532
-ENV TIMEKEEPR_LISTEN=:8080 TIMEKEEPR_DATA_DIR=/data
+ENV TIMEKEEPR_LISTEN=:8080 TIMEKEEPR_DATA_DIR=/data TIMEKEEPR_BACKUP_DIR=/backups
 EXPOSE 8080
 ENTRYPOINT ["/timekeepr"]
 CMD ["serve"]

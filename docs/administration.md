@@ -6,7 +6,9 @@ TimeKeepr has no administration screen and no HTTP route that creates or changes
 docker compose exec timekeepr /timekeepr user list
 ```
 
-All commands read the usual `TIMEKEEPR_*` environment variables (only `TIMEKEEPR_DATA_DIR` matters) and print `timekeepr: <message>` on standard error when they fail. Exit codes: `0` success, `1` a rule or runtime failure, `2` a usage error (unknown command or flag, missing argument).
+All commands read the usual `TIMEKEEPR_*` environment variables (only `TIMEKEEPR_DATA_DIR` and `TIMEKEEPR_BACKUP_DIR` matter) and print `timekeepr: <message>` on standard error when they fail. Exit codes: `0` success, `1` a rule or runtime failure, `2` a usage error (unknown command or flag, missing argument).
+
+A command run while no server is running upgrades an older database first, after writing a [pre-upgrade backup](upgrade.md#the-automatic-pre-upgrade-backup).
 
 Every command that changes data writes an audit event in the same transaction (`backup create` writes its event after the copy). Events are only recorded; there is no way to browse them yet.
 

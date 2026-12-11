@@ -37,7 +37,7 @@ The repository is public. Everything in it must be safe to publish.
 
 ## Development
 
-Go 1.27.4, Node 26 and pnpm 12.28.0 (pinned in `web/package.json`; pnpm install policy in `web/pnpm-workspace.yaml`). Run these before every pull request:
+Go 1.27.5, Node 26 and pnpm 12.28.0 (pinned in `web/package.json`; pnpm install policy in `web/pnpm-workspace.yaml`). Run these before every pull request:
 
 - Go: `go test -race ./...`, `go vet ./...`, `gofmt -l cmd internal` (no output) and `go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff` (sqlc output is up to date).
 - Web: `pnpm --dir web run lint` (ESLint, Redocly on `openapi/openapi.yaml`, generated API types up to date), `pnpm --dir web run type-check`, `pnpm --dir web run test` and `pnpm --dir web run build`.

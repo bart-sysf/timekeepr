@@ -8,7 +8,7 @@ Thanks for helping improve TimeKeepr.
 
 ## Prerequisites
 
-Go 1.27.4 (see `go.mod`), Node 26 and pnpm 12.28.0 (see `web/package.json`).
+Go 1.27.5 (see `go.mod`), Node 26 and pnpm 12.28.0 (see `web/package.json`).
 
 ## Checks
 
