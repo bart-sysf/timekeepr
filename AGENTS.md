@@ -41,6 +41,8 @@ Go 1.27.5, Node 26 and pnpm 12.28.0 (pinned in `web/package.json`; pnpm install 
 
 - Go: `go test -race ./...`, `go vet ./...`, `gofmt -l cmd internal` (no output) and `go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff` (sqlc output is up to date).
 - Web: `pnpm --dir web run lint` (ESLint, Redocly on `openapi/openapi.yaml`, generated API types up to date), `pnpm --dir web run type-check`, `pnpm --dir web run test` and `pnpm --dir web run build`.
+- Notices: run `make notices` after any dependency change and `make notices-check` before every pull request. A Dependabot pull request whose license texts changed needs `make notices` on its branch.
+- Browser smoke test: `make build`, `pnpm --dir web exec playwright install chromium`, then `pnpm --dir web run test:e2e`.
 - Development server: `pnpm --dir web dev` runs Vite and the Go server together (`web/scripts/dev.mjs`).
 - The container image builds with `docker build .`; CI also smoke-tests it.
 - Makefile targets: `make fmt`, `make vet`, `make test`, `make generate` (sqlc and API types), `make web` (build and embed the SPA), `make build`, `make image` and `make dev`.
