@@ -37,7 +37,7 @@ When the backup fails, the server stops with
 database: pre-upgrade backup failed, schema 5 not upgraded to 6: <cause>
 ```
 
-and Compose keeps restarting it. Your data is unchanged. Fix the cause: `./backups` must exist, be writable for user 65532 and have free space for a copy of the database.
+and Compose keeps restarting it. Your data is unchanged. Fix the cause: `./backups` must be writable for user 65532 and have free space for a copy of the database. A cause ending in `permission denied` usually means the directory belongs to root, as when Docker created it itself.
 
 ```sh
 install -d -m 0700 -o 65532 -g 65532 backups

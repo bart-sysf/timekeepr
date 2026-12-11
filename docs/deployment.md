@@ -11,7 +11,7 @@ Run a released TimeKeepr image on your own server with Docker Compose and SQLite
 
 ## Install
 
-The commands in this guide run as root, or with `sudo`.
+Run the commands in this guide as root, for example in a `sudo -i` shell. Putting `sudo` in front of a single command is not enough where it redirects a file.
 
 Create a directory for the installation and download the two files for the release you run:
 
