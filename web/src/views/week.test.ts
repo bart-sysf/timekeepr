@@ -757,6 +757,20 @@ describe('dialogs', () => {
     expect(focused()).toEqual([DEV_ROW, 0])
   })
 
+  it('opens the list on a click on a cell with one entry, to change it or add another', async () => {
+    await open()
+    await click(cell(DEV_ROW, 0))
+    expect(byId('week-editor')).toBeNull()
+    expect(dialog().open).toBe(true)
+    expect(all('week-entry')).toHaveLength(1)
+    expect(byId('week-entry-edit')).not.toBeNull()
+    expect(byId('week-add-entry')).not.toBeNull()
+    await click(need('week-list-close'))
+    await click(cell(DEV_ROW, 3))
+    expect(dialog().open).toBe(false)
+    expect(byId('week-editor')).not.toBeNull()
+  })
+
   it('offers nothing for a processed entry and does nothing on a closed cell', async () => {
     const old = { id: OLD, name: 'Old work', archived: true }
     await open({ state: world({ time: [time(0, 60, { processed_at: stamp }), time(1, 60, { project: old })] }) })

@@ -121,3 +121,33 @@ export async function saveTimezone(org: Organization, timezone: string): Promise
   }
   return result
 }
+
+/** Text for search: lower case, without accents and surrounding space. */
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim()
+
+/** Whether every word of the search occurs in one of the texts. An empty search matches everything. */
+export function matchesSearch(search: string, ...texts: string[]): boolean {
+  const words = fold(search).split(/\s+/).filter(Boolean)
+  const haystack = texts.map(fold).join('\n')
+  return words.every((word) => haystack.includes(word))
+}
+
+export interface CustomerProjects {
+  /** The customer's ID, or '' for internal projects. */
+  key: string
+  /** The customer's name, or null for internal projects. */
+  name: string | null
+  projects: Project[]
+}
+
+/** Projects per customer, both by name, with internal projects last. */
+export function groupByCustomer(projects: Project[]): CustomerProjects[] {
+  const groups = new Map<string, CustomerProjects>()
+  for (const project of [...projects].sort((a, b) => a.name.localeCompare(b.name))) {
+    const key = project.customer?.id ?? ''
+    const group = groups.get(key) ?? { key, name: project.customer?.name ?? null, projects: [] }
+    group.projects.push(project)
+    groups.set(key, group)
+  }
+  return [...groups.values()].sort((a, b) => Number(a.name === null) - Number(b.name === null) || (a.name ?? '').localeCompare(b.name ?? ''))
+}

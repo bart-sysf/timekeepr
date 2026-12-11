@@ -87,6 +87,53 @@ describe('customer list', () => {
   })
 })
 
+describe('catalog search', () => {
+  const projects = list([
+    project({ id: 'p1', name: 'Website maintenance' }),
+    project({ id: 'p2', name: 'Annual audit', customer: { id: 'c2', name: 'Café Noord', archived: false } }),
+    project({ id: 'p3', name: 'Accounting', customer: { id: 'c2', name: 'Café Noord', archived: false } }),
+    project({ id: 'p4', name: 'Office move', customer: null }),
+  ])
+  const groups = (wrapper: { findAll: (s: string) => { text: () => string }[] }) =>
+    wrapper.findAll('[data-testid="project-group"]').map((g) => g.text())
+
+  it('lists projects under their customer, internal last, and filters by project or customer', async () => {
+    const { wrapper, router } = await mountAt('/o/example/projects', { [`${orgBase}/projects`]: projects, [`${orgBase}/customers`]: list([]) })
+    const names = () => wrapper.findAll('[data-testid="project-group-name"]').map((n) => n.text())
+    expect(names()).toEqual(['Café Noord', 'Example Customer', 'Internal'])
+    expect(groups(wrapper)[0]).toMatch(/Café Noord.*2 projects.*Accounting.*Annual audit/s)
+    expect(wrapper.find('[data-testid="project-group-name"]').attributes('href')).toBe('/o/example/customers/c2')
+
+    await wrapper.find('[data-testid="catalog-search"]').setValue('cafe')
+    await flushPromises()
+    expect(router.currentRoute.value.query.q).toBe('cafe')
+    expect(names()).toEqual(['Café Noord'])
+
+    await wrapper.find('[data-testid="catalog-search"]').setValue('web')
+    await flushPromises()
+    expect(names()).toEqual(['Example Customer'])
+
+    await wrapper.find('[data-testid="catalog-search"]').setValue('nothing here')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="projects-table"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="catalog-no-match"]').text()).toBe('No projects or customers match “nothing here”.')
+
+    await wrapper.find('[data-testid="catalog-search"]').setValue('')
+    await flushPromises()
+    expect(router.currentRoute.value.query.q).toBeUndefined()
+    expect(names()).toHaveLength(3)
+  })
+
+  it('filters customers by name from the URL', async () => {
+    const { wrapper } = await mountAt('/o/example/customers?q=noord', {
+      [`${orgBase}/customers`]: list([customer(), customer({ id: 'c2', name: 'Café Noord' })]),
+    })
+    expect((wrapper.find('[data-testid="catalog-search"]').element as HTMLInputElement).value).toBe('noord')
+    const rows = wrapper.findAll('[data-testid="customers-table"] tbody tr')
+    expect(rows.map((r) => r.text())).toEqual([expect.stringContaining('Café Noord')])
+  })
+})
+
 describe('customer detail', () => {
   const projects = list([project({ id: 'p1' }), project({ id: 'p2', name: 'Old work', archived: true })])
 

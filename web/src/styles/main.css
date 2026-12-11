@@ -454,7 +454,8 @@
 
 .shell-main {
   padding: 1.5rem 1rem 2rem;
-  max-inline-size: 72rem;
+  /* Uses a laptop or desktop screen; only very wide screens leave space on the right. */
+  max-inline-size: 120rem;
   inline-size: 100%;
 }
 .shell-main:focus {
@@ -572,9 +573,52 @@ h2 {
   max-inline-size: 65ch;
 }
 .status-filter {
-  margin-block-end: 0.75rem;
   inline-size: fit-content;
   max-inline-size: 100%;
+}
+/* Catalog lists: the status filter and the search on one row, wrapping on a phone. */
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 0.75rem;
+}
+.catalog-search {
+  flex: 1 1 16rem;
+  max-inline-size: 24rem;
+}
+.catalog-search input {
+  inline-size: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.125rem;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+.catalog-search input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+/* Projects grouped per customer: each customer opens a block with a heading row. */
+table.grouped-records tr.group-head th {
+  padding-block: 1.5rem 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--color-text);
+  border-block-end: 1px solid var(--color-border);
+}
+table.grouped-records tbody:first-of-type tr.group-head th {
+  padding-block-start: 0.75rem;
+}
+table.grouped-records .group-count {
+  margin-inline-start: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+table.grouped-records td:first-child {
+  padding-inline-start: 1.5rem;
 }
 
 table.records {
@@ -800,6 +844,14 @@ table.tokens-table .when {
   }
   table.records thead {
     display: none;
+  }
+  table.grouped-records tr.group-head,
+  table.grouped-records tr.group-head th {
+    display: block;
+    padding-inline: 0;
+  }
+  table.grouped-records td:first-child {
+    padding-inline-start: 0;
   }
   table.records tr {
     padding-block: 0.5rem;
@@ -1298,16 +1350,12 @@ table.entries-table .actions-cell {
 }
 
 /* Week: header, the grid from 60rem and the day view below it. */
-.shell-main:has(> .week-page) {
-  max-inline-size: 83rem;
-}
 .week-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem 1.5rem;
   margin-block-end: 1rem;
-  max-inline-size: 80rem;
 }
 .week-head h1 {
   margin: 0;
@@ -1433,9 +1481,6 @@ table.entries-table .actions-cell {
   color: var(--color-text-muted);
 }
 
-.week-grid-view {
-  max-inline-size: 80rem;
-}
 .week-table {
   inline-size: 100%;
   table-layout: fixed;

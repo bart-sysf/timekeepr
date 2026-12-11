@@ -153,7 +153,9 @@
     "noProjects": "Nog geen projecten.",
     "archiveWithProjects": "Deze klant en de {count} actieve projecten archiveren?",
     "archiveConfirmTitle": "Klant archiveren",
-    "back": "← Klanten"
+    "back": "← Klanten",
+    "search": "Zoek klanten",
+    "noMatch": "Geen klanten gevonden voor “{search}”."
   },
   "projects": {
     "title": "Projecten",
@@ -176,7 +178,10 @@
     "effective": "Geldt nu",
     "noWorkTypes": "Nog geen werksoorten. Voeg ze toe in de organisatie-instellingen.",
     "saved": "Opgeslagen.",
-    "back": "← Projecten"
+    "back": "← Projecten",
+    "search": "Zoek projecten of klanten",
+    "noMatch": "Geen projecten of klanten gevonden voor “{search}”.",
+    "count": "geen projecten | 1 project | {n} projecten"
   },
   "rules": {
     "projectDefault": "Projectstandaard ({value})",

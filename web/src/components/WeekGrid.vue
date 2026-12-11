@@ -28,6 +28,8 @@ import WeekPrompt from './WeekPrompt.vue'
 const props = defineProps<{ week: Week; rows: Sections; context: CellContext; editing: Editing | null; summary: string }>()
 const emit = defineEmits<{
   activate: [cell: CellRef]
+  /** A click: a cell with entries opens its list, so another entry can be added. */
+  open: [cell: CellRef]
   begin: [cell: CellRef, text: string]
   list: [cell: CellRef]
   clear: [cell: CellRef]
@@ -286,7 +288,7 @@ const km = (meters: number) => (meters ? formatKilometers(meters, locale.value) 
               :aria-disabled="cells.action(row, day) === 'closed' ? 'true' : undefined"
               :aria-haspopup="['list', 'dialog'].includes(cells.action(row, day)) ? 'dialog' : undefined"
               @focus="active = { rowKey: row.key, day }"
-              @click="emit('activate', { rowKey: row.key, day })"
+              @click="emit('open', { rowKey: row.key, day })"
               @keydown="(event) => keydown(event, row, day)"
             >
               <WeekCellValue

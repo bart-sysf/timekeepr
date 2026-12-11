@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ArchivedBadge from '@/components/ArchivedBadge.vue'
+import CatalogSearch from '@/components/CatalogSearch.vue'
 import ProjectDialog from '@/components/ProjectDialog.vue'
 import StatusFilter from '@/components/StatusFilter.vue'
 import { useCurrentOrg } from '@/composables/useCurrentOrg'
-import { listAll, type Customer, type Project } from '@/lib/catalog'
-import { statusFromQuery } from '@/lib/status'
+import { groupByCustomer, listAll, matchesSearch, type Customer, type Project } from '@/lib/catalog'
+import { searchFromQuery, statusFromQuery } from '@/lib/status'
 import NotFoundView from './NotFoundView.vue'
 
 const { t } = useI18n()
@@ -16,6 +17,11 @@ const router = useRouter()
 const { org, checking } = useCurrentOrg()
 const status = computed(() => statusFromQuery(route.query))
 const projects = ref<Project[]>([])
+const search = computed(() => searchFromQuery(route.query))
+// A search matches the project's name or its customer's, so typing a customer shows all its projects.
+const groups = computed(() =>
+  groupByCustomer(projects.value.filter((p) => matchesSearch(search.value, p.name, p.customer?.name ?? t('projects.internal')))),
+)
 const customers = ref<Customer[]>([])
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const creating = ref(false)
@@ -64,7 +70,10 @@ function saved(project: Project) {
     >
       {{ t('catalog.readOnlyArchivedOrg') }}
     </p>
-    <StatusFilter />
+    <div class="catalog-tools">
+      <StatusFilter />
+      <CatalogSearch :label="t('projects.search')" />
+    </div>
     <p
       v-if="state === 'error'"
       class="form-alert"
@@ -78,18 +87,22 @@ function saved(project: Project) {
     >
       {{ status === 'active' ? t('projects.empty') : t('projects.emptyArchived') }}
     </p>
+    <p
+      v-else-if="state === 'ready' && groups.length === 0"
+      class="muted empty"
+      data-testid="catalog-no-match"
+    >
+      {{ t('projects.noMatch', { search: search.trim() }) }}
+    </p>
     <table
       v-else-if="state === 'ready'"
-      class="records"
+      class="records grouped-records"
       data-testid="projects-table"
     >
       <thead>
         <tr>
           <th scope="col">
             {{ t('catalog.name') }}
-          </th>
-          <th scope="col">
-            {{ t('projects.customer') }}
           </th>
           <th scope="col">
             {{ t('projects.timeColumn') }}
@@ -99,9 +112,32 @@ function saved(project: Project) {
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody
+        v-for="group in groups"
+        :key="group.key"
+        data-testid="project-group"
+      >
+        <tr class="group-head">
+          <th
+            scope="colgroup"
+            colspan="3"
+          >
+            <RouterLink
+              v-if="group.name !== null"
+              :to="`/o/${org.slug}/customers/${group.key}`"
+              data-testid="project-group-name"
+            >
+              {{ group.name }}
+            </RouterLink>
+            <span
+              v-else
+              data-testid="project-group-name"
+            >{{ t('projects.internal') }}</span>
+            <span class="muted group-count">{{ t('projects.count', { n: group.projects.length }, group.projects.length) }}</span>
+          </th>
+        </tr>
         <tr
-          v-for="project in projects"
+          v-for="project in group.projects"
           :key="project.id"
         >
           <td :data-label="t('catalog.name')">
@@ -109,9 +145,6 @@ function saved(project: Project) {
               {{ project.name }}
             </RouterLink>
             <ArchivedBadge v-if="project.archived" />
-          </td>
-          <td :data-label="t('projects.customer')">
-            {{ project.customer ? project.customer.name : t('projects.internal') }}
           </td>
           <td :data-label="t('projects.timeColumn')">
             {{ project.time_billable_default ? t('catalog.billable') : t('catalog.notBillable') }}
