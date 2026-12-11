@@ -17,7 +17,6 @@ defaults:
 
 jobs:
   test:
-    if: github.actor != 'dependabot[bot]'
     name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -26,6 +25,12 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      - name: Refuse committed databases, backups and env files
+        run: |
+          if found=$(git ls-files | grep -E '(^|/)\.env$|\.(db|sqlite|sqlite3)$|(^|/)backups/'); then
+            echo "These files must not be committed:" >&2; echo "$found" >&2; exit 1
+          fi
 
       - name: Verify actions-lock
         env:
@@ -73,7 +78,6 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   web:
-    if: github.actor != 'dependabot[bot]'
     name: Web
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -103,6 +107,12 @@ jobs:
           cache: false
           package_json_file: web/package.json
 
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
       - name: Verify Safe Chain protects pnpm, then check the web app
         run: |
           export PATH="$HOME/.safe-chain/shims:$HOME/.safe-chain/bin:$PATH"
@@ -114,17 +124,81 @@ jobs:
           pnpm --version
           cd "$GITHUB_WORKSPACE/web"
           pnpm install --frozen-lockfile
+          pnpm audit --prod --audit-level high
           pnpm run lint
           pnpm run type-check
           pnpm run test
           pnpm run build
+          cd "$GITHUB_WORKSPACE"
+          make notices-check
+
+  e2e:
+    name: Browser smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Install Aikido Safe Chain
+        run: |
+          curl -fsSL https://github.com/AikidoSec/safe-chain/releases/download/1.5.27/install-safe-chain.sh -o /tmp/install-safe-chain.sh
+          echo "600ebddcb3aaf1fd53653a8d7985df44528722c0f5ee7eb9fff86f26a1a4e5a8  /tmp/install-safe-chain.sh" | sha256sum -c -
+          sh /tmp/install-safe-chain.sh --ci
+          rm /tmp/install-safe-chain.sh
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+          cache: false
+          package_json_file: web/package.json
+
+      - name: Set up Go
+        uses: actions/setup-go@v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build and run the browser smoke test
+        run: |
+          export PATH="$HOME/.safe-chain/shims:$HOME/.safe-chain/bin:$PATH"
+          cd /tmp
+          pnpm safe-chain-verify
+          cd "$GITHUB_WORKSPACE"
+          pnpm_path="$(command -v pnpm)"
+          test "$pnpm_path" = "$HOME/.safe-chain/shims/pnpm" || { echo "pnpm is not routed through Safe Chain: $pnpm_path" >&2; exit 1; }
+          pnpm --dir web install --frozen-lockfile
+          make build
+          pnpm --dir web exec playwright install --with-deps chromium
+          pnpm --dir web run test:e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+          if-no-files-found: ignore
 
   image:
-    if: github.actor != 'dependabot[bot]'
     name: Build image
     needs: [test, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -212,6 +286,64 @@ jobs:
           sudo test -s backups/ci-smoke.sqlite
           docker compose down -v
           sudo rm -rf backups .env
+
+      - name: Log in to GHCR (read)
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Runs after the deployment smoke, which tags ci-smoke and removes its stack.
+      - name: Upgrade and replacement smoke
+        working-directory: deploy/compose
+        run: |
+          if ! prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null); then
+            echo "::notice::No earlier release tag; upgrade smoke skipped"; exit 0
+          fi
+          origin=http://127.0.0.1:18082
+          sed -e "s/^TIMEKEEPR_VERSION=.*/TIMEKEEPR_VERSION=${prev#v}/" \
+              -e 's/^TIMEKEEPR_BIND=.*/TIMEKEEPR_BIND=127.0.0.1:18082/' \
+              -e "s|^TIMEKEEPR_EXTERNAL_ORIGIN=.*|TIMEKEEPR_EXTERNAL_ORIGIN=$origin|" \
+              .env.example > .env
+          sudo install -d -m 0700 -o 65532 -g 65532 backups
+          fail() { echo "$1" >&2; docker compose logs >&2; exit 1; }
+          docker compose up -d --wait --wait-timeout 120 || fail "previous release ${prev} did not start"
+          printf 'correct-horse-example-1\n' | docker compose exec -T timekeepr /timekeepr user create \
+            --username upgrade --display-name "Upgrade Check" --password-stdin || fail "seed user"
+          docker compose exec -T timekeepr /timekeepr org create --name "Upgrade Example" --slug upgrade \
+            --timezone Europe/Amsterdam || fail "seed org"
+          docker compose exec -T timekeepr /timekeepr org add-user upgrade upgrade || fail "seed membership"
+          login() {
+            rm -f jar
+            curl -fsS -c jar -H "Origin: $origin" -H 'Content-Type: application/json' \
+              -d '{"username":"upgrade","password":"correct-horse-example-1"}' "$origin/api/v1/auth/login" >/dev/null
+          }
+          base() {
+            local id
+            id=$(curl -fsS -b jar "$origin/api/v1/organizations" | jq -r '.items[] | select(.slug=="upgrade") | .id')
+            test -n "$id" || fail "organization upgrade not visible to the upgrade user"
+            echo "$origin/api/v1/organizations/$id"
+          }
+          login || fail "login on ${prev}"
+          curl -fsS -b jar -H "Origin: $origin" -H 'Content-Type: application/json' \
+            -d '{"name":"Upgrade Customer"}' "$(base)/customers" >/dev/null || fail "seed customer"
+          check() {
+            docker compose exec -T timekeepr /timekeepr org list | grep -q upgrade || fail "$1: organization missing"
+            login || fail "$1: login failed"
+            curl -fsS -b jar "$(base)/customers" | grep -q 'Upgrade Customer' || fail "$1: customer missing"
+          }
+          sed -i 's/^TIMEKEEPR_VERSION=.*/TIMEKEEPR_VERSION=ci-smoke/' .env
+          docker compose up -d --wait --wait-timeout 120 || fail "upgrade to the verified image did not start"
+          check "after upgrade"
+          id=$(docker compose ps -q timekeepr)
+          docker compose stop
+          code=$(docker inspect --format '{{.State.ExitCode}}' "$id")
+          test "$code" = 0 || fail "stop exited $code, want 0 (graceful shutdown)"
+          docker compose up -d --force-recreate --wait --wait-timeout 120 || fail "recreate did not start"
+          check "after container replacement"
+          docker compose down -v
+          sudo rm -rf backups .env jar
 
       - name: Save verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
