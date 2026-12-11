@@ -548,12 +548,31 @@ describe('Targets', () => {
     expect(calls('annual-hours-targets')).toHaveLength(2)
   })
 
-  it("keeps a former member's row after removing the target (R15)", async () => {
+  it("keeps a former member's row while the removal can be undone (R14)", async () => {
     const { wrapper } = await open('/o/example/reports?view=targets')
     del.mockResolvedValue({ response: { status: 204 } })
     await press(wrapper, inRow(bob, 'reports-target-remove'))
     expect(cells(wrapper, bob)[1]).toBe('No target')
     expect(document.activeElement).toBe(wrapper.get(inRow(bob, 'reports-target-edit')).element)
+    dismissToast()
+    await flushPromises()
+    expect(wrapper.find(`tr[data-user="${bob}"]`).exists()).toBe(false)
+
+    await press(wrapper, inRow(alice.id, 'reports-target-remove'))
+    dismissToast()
+    await flushPromises()
+    expect(cells(wrapper, alice.id)[1]).toBe('No target')
+  })
+
+  it("restores a former member's target with undo (R15)", async () => {
+    const { wrapper } = await open('/o/example/reports?view=targets')
+    del.mockResolvedValue({ response: { status: 204 } })
+    await press(wrapper, inRow(bob, 'reports-target-remove'))
+    put.mockResolvedValue(ok(target(bob, 'Bob Example', 60_000, 120, 20, true)))
+    toast.value?.action?.run()
+    dismissToast()
+    await flushPromises()
+    expect(cells(wrapper, bob)[1]).toBe('1000:00')
   })
 
   it('turns read-only when the organization was archived meanwhile (R15)', async () => {

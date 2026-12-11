@@ -189,7 +189,7 @@
 .shell-header .nav-more-panel :focus-visible {
   outline-color: var(--color-focus);
 }
-@media (max-width: 39.99rem) {
+@media (max-width: 63.99rem) {
   /* Four destinations and More fit one row of their own at 360px, Dutch labels included. */
   .primary-nav {
     gap: 0;
@@ -479,8 +479,8 @@
   min-block-size: 2.75rem;
 }
 
-/* On a phone the organization and account labels are only for screen readers, so the header stays on two rows. */
-@media (max-width: 39.99rem) {
+/* On a phone or tablet the organization and account labels are only for screen readers, so the header stays on two rows. */
+@media (max-width: 63.99rem) {
   .org-label,
   .menu-label {
     position: absolute;
@@ -599,6 +599,17 @@ table.records .num {
 }
 table.records .row-actions {
   justify-content: flex-end;
+}
+/* A table cell, not the shared flex row: the row divider stays on one line. */
+@media (min-width: 40rem) {
+  table.records td.row-actions {
+    display: table-cell;
+    text-align: end;
+    white-space: nowrap;
+  }
+  table.records td.row-actions > * + * {
+    margin-inline-start: 0.5rem;
+  }
 }
 table.records select {
   max-inline-size: 100%;
@@ -730,11 +741,6 @@ table.tokens-table .when {
   table.tokens-table th,
   table.tokens-table td {
     padding-inline: 0.5rem;
-  }
-  /* A table cell, not the shared flex row: the row divider stays on one line. */
-  table.tokens-table td.row-actions {
-    display: table-cell;
-    text-align: end;
   }
 }
 @media (min-width: 75rem) {
@@ -1010,7 +1016,10 @@ table.entries-table .nowrap {
 }
 
 .row-menu {
-  position: relative;
+  anchor-scope: --row-menu;
+}
+.row-menu summary {
+  anchor-name: --row-menu;
 }
 /* A closed disclosure takes no layout space for its contents. */
 .row-menu:not([open]) > .row-menu-panel,
@@ -1034,10 +1043,13 @@ table.entries-table .nowrap {
 .row-menu[open] summary {
   background: var(--color-surface);
 }
+/* Fixed and anchored, so a scrolling table never clips it. */
 .row-menu-panel {
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: calc(100% + 0.25rem);
+  position: fixed;
+  position-anchor: --row-menu;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin-block: 0.25rem;
   z-index: 20;
   display: grid;
   inline-size: max-content;
@@ -2220,10 +2232,12 @@ body:has(.billing-bar) .toast-region {
   padding: 0.5rem 0.75rem 0.75rem;
   margin: 0;
 }
-.report-scroll {
+/* Positioned, so screen-reader-only text in a wide table scrolls with it instead of widening the page. */
+.table-scroll {
+  position: relative;
   overflow-x: auto;
 }
-.report-scroll:focus-visible {
+.table-scroll:focus-visible {
   outline-offset: -2px;
 }
 
@@ -2352,11 +2366,6 @@ table.report-trips .report-state {
 @media (min-width: 40rem) {
   table.report-wide {
     min-inline-size: 56rem;
-  }
-  table.report-table td.row-actions {
-    display: table-cell;
-    text-align: end;
-    white-space: nowrap;
   }
   table.report-table td.row-actions > * + * {
     margin-inline-start: 0.75rem;

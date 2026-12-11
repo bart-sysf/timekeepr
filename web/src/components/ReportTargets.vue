@@ -7,7 +7,7 @@ import type { Member } from '@/lib/entries'
 import { memberLabel } from '@/lib/entryOptions'
 import { FIRST_YEAR, LAST_YEAR, removeTarget, setTarget, type Target } from '@/lib/reports'
 import { refreshOrganizations } from '@/lib/session'
-import { showToast } from '@/lib/toast'
+import { showToast, toasts } from '@/lib/toast'
 import TargetBar from './TargetBar.vue'
 
 /** The most hours a year holds. */
@@ -25,8 +25,17 @@ const { t } = useI18n()
 const uid = useId()
 const root = ref<HTMLElement>()
 
-/** Members whose target was removed here keep their row, former ones too. */
+/** Members whose target was removed here keep their row, former ones too, while it can be undone. */
 const removed = ref(new Set<string>())
+/** The undo toast of each of those removals. */
+const undoToasts = new Map<string, number>()
+watch(toasts, (shown) => {
+  for (const [userId, id] of undoToasts) {
+    if (shown.some((item) => item.id === id)) continue
+    undoToasts.delete(userId)
+    removed.value.delete(userId)
+  }
+})
 
 const rows = computed(() => {
   if (!props.members || !props.items) return null
@@ -125,7 +134,8 @@ async function remove(target: Target) {
   if (!result.ok) return refused(result)
   removed.value.add(userId)
   emit('changed', scope, userId, null)
-  showToast({ message: t('reports.targets.removed'), action: { label: t('reports.targets.undo'), run: () => void put(scope, userId, target.target_minutes) } })
+  const toastId = showToast({ message: t('reports.targets.removed'), action: { label: t('reports.targets.undo'), run: () => void put(scope, userId, target.target_minutes) } })
+  undoToasts.set(userId, toastId)
   // The button that was pressed is gone.
   void focus(userId, 'reports-target-edit')
 }
