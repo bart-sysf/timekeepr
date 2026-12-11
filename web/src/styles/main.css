@@ -604,8 +604,12 @@ table.records .row-actions {
 @media (min-width: 40rem) {
   table.records td.row-actions {
     display: table-cell;
+    padding-block: 0.25rem;
     text-align: end;
-    white-space: nowrap;
+  }
+  /* Part of the cell's padding, so wrapped buttons keep a gap without taller rows. */
+  table.records td.row-actions > * {
+    margin-block: 0.25rem;
   }
   table.records td.row-actions > * + * {
     margin-inline-start: 0.5rem;
@@ -2366,6 +2370,9 @@ table.report-trips .report-state {
 @media (min-width: 40rem) {
   table.report-wide {
     min-inline-size: 56rem;
+  }
+  table.report-table td.row-actions {
+    white-space: nowrap;
   }
   table.report-table td.row-actions > * + * {
     margin-inline-start: 0.75rem;
