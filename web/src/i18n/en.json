@@ -14,7 +14,8 @@
     "projects": "Projects",
     "billing": "Billing",
     "more": "More",
-    "settings": "Settings"
+    "settings": "Settings",
+    "reports": "Reports"
   },
   "settings": {
     "label": "Settings",
@@ -33,7 +34,21 @@
   },
   "overview": {
     "title": "Overview",
-    "empty": "Register time and mileage under Entries. Totals and reports come in a later release."
+    "yourWork": "Your work",
+    "target": "Your target for {year}",
+    "targetOf": "{actual} of {target}",
+    "toGo": "{hours} to go",
+    "reached": "Target reached",
+    "noTarget": "No target for {year}.",
+    "setTarget": "Set one in Reports",
+    "outstanding": "Outstanding billing",
+    "outstandingNote": "Billable, not processed, for the whole organization.",
+    "oldest": "Oldest from {date}.",
+    "openBilling": "Open Billing",
+    "nothingOutstanding": "Nothing waiting to be billed.",
+    "recent": "Your recent entries",
+    "allEntries": "All entries",
+    "nothingYet": "Nothing registered yet. Add work in the Week or Entries."
   },
   "notFound": {
     "title": "Page not found",
@@ -454,6 +469,103 @@
       "not_billable": "{n} not billable",
       "deleted": "{n} deleted",
       "not_found": "{n} no longer available"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "views": "Report",
+    "view": {
+      "totals": "Totals",
+      "trips": "Trip log",
+      "targets": "Targets"
+    },
+    "period": "Period",
+    "periods": {
+      "this_month": "This month",
+      "last_month": "Last month",
+      "this_year": "This year",
+      "last_year": "Last year",
+      "custom": "Custom"
+    },
+    "periodIncomplete": "Choose both dates.",
+    "periodTooLong": "A period can be at most 366 days.",
+    "groupBy": "Group by",
+    "group": {
+      "month": "Month",
+      "customer": "Customer",
+      "project": "Project",
+      "work_type": "Work type",
+      "user": "Person"
+    },
+    "column": {
+      "project": "Customer › project"
+    },
+    "byGroup": {
+      "month": "By month",
+      "customer": "By customer",
+      "project": "By project",
+      "work_type": "By work type",
+      "user": "By person"
+    },
+    "periodTotals": "Totals for the period",
+    "hours": "Hours",
+    "km": "Km",
+    "total": "Total",
+    "billable": "Billable",
+    "nonBillable": "Non-billable",
+    "processed": "Processed",
+    "unprocessed": "Unprocessed",
+    "utilization": "Utilization",
+    "utilizationNote": "Billable hours as a share of all hours.",
+    "billableKm": "Billable km",
+    "unprocessedKm": "Unprocessed km",
+    "formerMember": "Former member",
+    "formerOption": "{name} (former member)",
+    "timeOnly": "Work types apply to time only; mileage is left out.",
+    "empty": "Nothing registered in this period.",
+    "export": "Export CSV",
+    "trips": {
+      "everyone": "Everyone",
+      "note": "Every registered business trip, billable or not.",
+      "count": "{n} trip | {n} trips",
+      "caption": "Trip log · {trips} · {km} km",
+      "monthSum": "{trips} · {km} km",
+      "none": "No trips",
+      "date": "Date",
+      "driver": "Driver",
+      "route": "Route",
+      "purpose": "Purpose",
+      "status": "Status",
+      "periodTotal": "Period total"
+    },
+    "targets": {
+      "year": "Year",
+      "previous": "Previous year",
+      "next": "Next year",
+      "note": "Optional hours targets per person and year. Actual counts all registered time, billable or not. Not a legal threshold.",
+      "caption": "Targets {year}",
+      "person": "Person",
+      "target": "Target",
+      "actual": "Actual",
+      "remaining": "Remaining",
+      "progress": "Progress",
+      "actions": "Actions",
+      "none": "No target",
+      "set": "Set target",
+      "setFor": "Set target for {name}",
+      "edit": "Edit",
+      "editFor": "Edit target for {name}",
+      "remove": "Remove",
+      "removeFor": "Remove target for {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "input": "Target in hours for {name}",
+      "hoursSuffix": "h",
+      "invalid": "Enter whole hours from 1 to 8,784.",
+      "reached": "Reached",
+      "saved": "Target saved",
+      "removed": "Target removed",
+      "undo": "Undo"
     }
   }
 }

@@ -50,14 +50,16 @@ describe('AppShell', () => {
       ['Week', '/o/example/week'],
       ['Entries', '/o/example/entries'],
       ['Billing', '/o/example/billing'],
+      ['Reports', '/o/example/reports'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
       ['Settings', '/o/example/settings'],
     ])
-    expect(links.filter((a) => a.classes('nav-catalog')).map((a) => a.text())).toEqual(['Customers', 'Projects', 'Settings'])
+    expect(links.filter((a) => a.classes('nav-catalog')).map((a) => a.text())).toEqual(['Reports', 'Customers', 'Projects', 'Settings'])
     const more = wrapper.find('details[data-testid="nav-more"]')
     expect(more.find('summary').text()).toBe('More')
     expect(more.findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Reports', '/o/example/reports'],
       ['Customers', '/o/example/customers'],
       ['Projects', '/o/example/projects'],
       ['Settings', '/o/example/settings'],
@@ -137,10 +139,11 @@ describe('AppShell', () => {
   })
 
   it('shows nothing in the footer when the request fails', async () => {
-    const { wrapper, server } = await mountApp('/o/example')
+    const { wrapper } = await mountApp('/o/example')
+    const answer = get.getMockImplementation() as (path: string) => Promise<unknown>
     get.mockImplementation(async (path: string) => {
       if (path === '/meta') throw new Error('offline')
-      return { data: { items: server.orgs }, response: { status: 200 } }
+      return answer(path)
     })
     const second = track(mount(App, { global: { plugins: [wrapper.vm.$router, i18n] }, attachTo: document.body }))
     await flushPromises()
@@ -185,9 +188,9 @@ describe('organization header', () => {
 })
 
 describe('routes', () => {
-  it('shows the overview placeholder at /o/<slug> and sets the title', async () => {
+  it('shows the overview at /o/<slug> and sets the title', async () => {
     const { wrapper } = await mountApp('/o/example')
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries. Totals and reports come in a later release.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
     expect(document.title).toBe('Overview · TimeKeepr')
     expect(localStorage.getItem('timekeepr.lastOrganization')).toBe('example')
   })
@@ -231,7 +234,7 @@ describe('routes', () => {
     await router.push('/o/sample')
     const wrapper = track(mount(App, { global: { plugins: [router, i18n] }, attachTo: document.body }))
     await flushPromises()
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
   })
 
   it('shows the not-found view for unknown pages with a link back', async () => {
@@ -253,7 +256,7 @@ describe('unavailable state', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="unavailable"]').exists()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/o/example')
-    expect(wrapper.find('main').text()).toContain('Register time and mileage under Entries.')
+    expect(wrapper.find('main h1').text()).toBe('Overview')
   })
 
   it('is shown in Dutch', async () => {

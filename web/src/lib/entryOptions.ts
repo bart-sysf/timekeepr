@@ -29,6 +29,11 @@ export function memberLabel(member: Member, t: Translate): string {
   return member.disabled ? t('entries.disabledOption', { name: member.display_name }) : member.display_name
 }
 
+/** A member in a list that may hold former members. */
+export function memberOption(member: Member, t: Translate): string {
+  return member.removed ? t('reports.formerOption', { name: member.display_name }) : memberLabel(member, t)
+}
+
 /** Person is only a question with more than one member who can still work. */
 export const showsPerson = (members: Member[]): boolean => members.filter((m) => !m.disabled).length > 1
 

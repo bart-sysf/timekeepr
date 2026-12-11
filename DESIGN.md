@@ -96,7 +96,7 @@ One system sans stack, no downloaded fonts. Body 15px, labels 13px, page title 2
 
 ## Layout
 
-A dark top bar (brand, organization, primary navigation, one Account menu) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the header has two rows: brand, organization and the Account menu (icon only), then the daily destinations and a More menu for Customers, Projects and Settings; menus stay inside the viewport and nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
+A dark top bar (brand, organization, primary navigation, one Account menu) over one main region and a footer. Content sits on a 4px rhythm with 16px gutters on phones and 24px from 640px up. At 360px the header has two rows: brand, organization and the Account menu (icon only), then the daily destinations and a More menu for Reports, Customers, Projects and Settings; menus stay inside the viewport and nothing scrolls horizontally. Structure changes at breakpoints; type stays on a fixed rem scale.
 
 ## Elevation & Depth
 
@@ -110,7 +110,8 @@ Tight, consistent radii: 2px for controls, 4px for panels and menus. Segmented c
 
 - **Account menu**: a `details` disclosure in the shell bar. Its panel holds the theme and language groups and Log out (signed out it is labelled Settings), closes on Escape (focus returns to the button), on a click outside and when focus leaves it.
 - **Segmented radio group** (theme, language): native radio inputs in a `fieldset` with a `legend`, drawn as a joined segmented control. Selected = sky fill with contrast text and weight 600; focus = a 2px focus-colored ring inside the segment.
-- **Navigation link**: light text on the shell; hover and the current page use a lighter shell step; below 640px, Customers, Projects and Settings sit in a More disclosure.
+- **Navigation link**: light text on the shell; hover and the current page use a lighter shell step; below 640px, Reports, Customers, Projects and Settings sit in a More disclosure.
+- **Report tables**: a totals table and a group table in plain ruled panels; below 640px they turn into labeled rows.
 - **Toast**: up to three in the status region, newest last; each pauses while hovered or focused and has a dismiss button. Undo actions stay until dismissed or timed out.
 - **Required fields**: forms mark optional fields with '(optional)'; a note above the fields says the rest are required.
 - **Panel**: raised surface, 1px subtle border, 4px radius, used for each block of content.

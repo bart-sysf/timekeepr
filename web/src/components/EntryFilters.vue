@@ -3,10 +3,10 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWide } from '@/composables/useWide'
 import { activeFilters, isEntryDate, MAX_SEARCH_RUNES, type EntryFilters } from '@/lib/entries'
-import { memberLabel, refLabel, showsPerson, type EntryOptions } from '@/lib/entryOptions'
+import { memberOption, refLabel, showsPerson, type EntryOptions } from '@/lib/entryOptions'
 
-/** `hideSearch` and `hideState` serve a screen that has no search and picks the state itself. */
-const props = defineProps<{ filters: EntryFilters; options: EntryOptions; hideSearch?: boolean; hideState?: boolean }>()
+/** `hideSearch`, `hideState` and `hideDates` serve a screen that has no search, or picks the state or period itself. */
+const props = defineProps<{ filters: EntryFilters; options: EntryOptions; hideSearch?: boolean; hideState?: boolean; hideDates?: boolean }>()
 const emit = defineEmits<{ change: [patch: Partial<EntryFilters>, replace?: boolean]; clear: [] }>()
 const { t } = useI18n()
 const uid = useId()
@@ -92,7 +92,10 @@ const dateOrder = computed(() => (props.filters.date_from && props.filters.date_
           @input="onSearch"
         >
       </div>
-      <div class="field field-narrow">
+      <div
+        v-if="!hideDates"
+        class="field field-narrow"
+      >
         <label :for="`${uid}-from`">{{ t('entries.dateFrom') }}</label>
         <input
           :id="`${uid}-from`"
@@ -104,7 +107,10 @@ const dateOrder = computed(() => (props.filters.date_from && props.filters.date_
           @change="onDate('date_from', from)"
         >
       </div>
-      <div class="field field-narrow">
+      <div
+        v-if="!hideDates"
+        class="field field-narrow"
+      >
         <label :for="`${uid}-to`">{{ t('entries.dateTo') }}</label>
         <input
           :id="`${uid}-to`"
@@ -207,7 +213,7 @@ const dateOrder = computed(() => (props.filters.date_from && props.filters.date_
             :key="member.id"
             :value="member.id"
           >
-            {{ memberLabel(member, t) }}
+            {{ memberOption(member, t) }}
           </option>
         </select>
       </div>

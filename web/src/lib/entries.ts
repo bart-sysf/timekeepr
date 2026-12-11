@@ -122,7 +122,8 @@ export const restoreEntry = (orgId: string, kind: EntryKind, id: string, version
 export const history = (orgId: string, kind: EntryKind, id: string) =>
   call<Schemas['EntryHistory']>('GET', `${base(orgId)}/entries/${kind}/${id}/history`)
 
-export const listMembers = (orgId: string) => call<Schemas['MemberList']>('GET', `${base(orgId)}/members`)
+export const listMembers = (orgId: string, includeRemoved = false) =>
+  call<Schemas['MemberList']>('GET', `${base(orgId)}/members`, includeRemoved ? { query: { include_removed: 'true' } } : {})
 
 export const newIdempotencyKey = (): string => crypto.randomUUID()
 
