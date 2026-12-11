@@ -48,7 +48,7 @@ func Router(deps Deps) http.Handler {
 func newRouter(deps Deps) (chi.Router, *handlers) {
 	h := &handlers{Deps: deps, log: deps.logger(), rules: map[string]rule{}}
 	r := chi.NewRouter()
-	r.NotFound(NotFound)
+	r.NotFound(routeNotFound)
 	r.MethodNotAllowed(MethodNotAllowed)
 	r.Use(h.originChecks)
 
