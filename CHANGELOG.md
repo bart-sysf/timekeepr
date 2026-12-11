@@ -1,3 +1,17 @@
+# [1.13.0](https://github.com/bart-sysf/timekeepr/compare/v1.12.1...v1.13.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* keep tablet widths from scrolling sideways and tidy row actions ([c02b45e](https://github.com/bart-sysf/timekeepr/commit/c02b45e05d40837af0c668a3af1b8d1150c1f1cf))
+* let record table actions wrap on narrow screens ([57d9fb6](https://github.com/bart-sysf/timekeepr/commit/57d9fb6a31883220424a18bfcae15ef68d8b1e99))
+* skip the pre-upgrade backup for a database that never started ([17e0270](https://github.com/bart-sysf/timekeepr/commit/17e02703b48fcd8809774fc5b416e9d5aea1b898))
+
+
+### Features
+
+* rate limit API token requests over REST and MCP ([07e9eba](https://github.com/bart-sysf/timekeepr/commit/07e9ebaa0900514f7b3a73a9f2e25d95e5f244a1))
+
 ## [1.12.1](https://github.com/bart-sysf/timekeepr/compare/v1.12.0...v1.12.1) (2026-12-11)
 
 # [1.12.0](https://github.com/bart-sysf/timekeepr/compare/v1.11.1...v1.12.0) (2026-12-11)
