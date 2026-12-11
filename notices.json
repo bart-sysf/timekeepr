@@ -1,0 +1,27 @@
+{
+  "allowed": ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MIT-0"],
+  "go": {
+    "github.com/dustin/go-humanize": "MIT",
+    "github.com/go-chi/chi/v5": "MIT",
+    "github.com/google/jsonschema-go": "MIT",
+    "github.com/google/uuid": "BSD-3-Clause",
+    "github.com/mfridman/interpolate": "MIT",
+    "github.com/modelcontextprotocol/go-sdk": "Apache-2.0 AND MIT",
+    "github.com/pressly/goose/v3": "MIT",
+    "github.com/remyoudompheng/bigfft": "BSD-3-Clause",
+    "github.com/segmentio/asm": "MIT-0",
+    "github.com/segmentio/encoding": "MIT",
+    "github.com/yosida95/uritemplate/v3": "BSD-3-Clause",
+    "go.uber.org/multierr": "MIT",
+    "golang.org/x/crypto": "BSD-3-Clause",
+    "golang.org/x/oauth2": "BSD-3-Clause",
+    "golang.org/x/sync": "BSD-3-Clause",
+    "golang.org/x/sys": "BSD-3-Clause",
+    "golang.org/x/term": "BSD-3-Clause",
+    "golang.org/x/time": "BSD-3-Clause",
+    "modernc.org/libc": "BSD-3-Clause",
+    "modernc.org/mathutil": "BSD-3-Clause",
+    "modernc.org/memory": "BSD-3-Clause",
+    "modernc.org/sqlite": "BSD-3-Clause"
+  }
+}
