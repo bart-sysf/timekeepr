@@ -1,3 +1,22 @@
+# [1.12.0](https://github.com/bart-sysf/timekeepr/compare/v1.11.1...v1.12.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* build with Go 1.27.5 for the standard library security fixes ([612ad0a](https://github.com/bart-sysf/timekeepr/commit/612ad0aad0621a8176762bc0d2d96711babf80d4))
+* keep rows, focus and dates consistent on the Reports screen ([1d3a546](https://github.com/bart-sysf/timekeepr/commit/1d3a546d238593b845c3df110493ca7bf80df7d5))
+* steady the report header and line up the filters and overview ([d1b265f](https://github.com/bart-sysf/timekeepr/commit/d1b265f29fafac49afbddf5e4c6d133799531379))
+
+
+### Features
+
+* add a deployment compose file for private servers ([bc8e726](https://github.com/bart-sysf/timekeepr/commit/bc8e7264d665b544bc48126f7c81d0c9c654fbc0))
+* add report queries, periods and formats ([aecb8be](https://github.com/bart-sysf/timekeepr/commit/aecb8be93fc5b2e72f64d74c3657b5238754fb9e))
+* add Reports to the navigation and filter former members ([d70008b](https://github.com/bart-sysf/timekeepr/commit/d70008b573cb64e02628a2a1beeadd4bb32306c1))
+* add the Reports screen with totals, trip log and targets ([0784b7d](https://github.com/bart-sysf/timekeepr/commit/0784b7d7f4ad7a16ccff4e12589b879c2a521803))
+* back up the database before a schema upgrade ([cc6f9b4](https://github.com/bart-sysf/timekeepr/commit/cc6f9b4ce8e3800032819be778b053b5667da9ee))
+* replace the Overview placeholder with my work, target and billing ([8bfd781](https://github.com/bart-sysf/timekeepr/commit/8bfd781c61e9a8243281212b328b3321374e7f9b))
+
 ## [1.11.1](https://github.com/bart-sysf/timekeepr/compare/v1.11.0...v1.11.1) (2026-12-10)
 
 
