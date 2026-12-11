@@ -24,7 +24,7 @@ import WeekPrompt from './WeekPrompt.vue'
 
 const props = defineProps<{ week: Week; rows: Sections; context: CellContext; editing: Editing | null; summary: string }>()
 const emit = defineEmits<{
-  activate: [cell: CellRef]
+  open: [cell: CellRef]
   text: [value: string]
   commit: [move: number]
   cancel: []
@@ -177,7 +177,7 @@ defineExpose({ focusCell })
             :aria-label="cells.label(row, selected, date)"
             :aria-describedby="cells.entries(row, selected).length ? `${idBase}-${section.kind}-${index}` : undefined"
             :aria-disabled="cells.action(row, selected) === 'closed' ? 'true' : undefined"
-            @click="emit('activate', { rowKey: row.key, day: selected })"
+            @click="emit('open', { rowKey: row.key, day: selected })"
           >
             <WeekCellValue
               v-if="cells.entries(row, selected).length"

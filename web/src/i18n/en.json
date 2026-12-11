@@ -153,7 +153,9 @@
     "noProjects": "No projects yet.",
     "archiveWithProjects": "Archive this customer and its {count} active projects?",
     "archiveConfirmTitle": "Archive customer",
-    "back": "← Customers"
+    "back": "← Customers",
+    "search": "Search customers",
+    "noMatch": "No customers match “{search}”."
   },
   "projects": {
     "title": "Projects",
@@ -176,7 +178,10 @@
     "effective": "Effective",
     "noWorkTypes": "No work types yet. Add them in the organization settings.",
     "saved": "Saved.",
-    "back": "← Projects"
+    "back": "← Projects",
+    "search": "Search projects or customers",
+    "noMatch": "No projects or customers match “{search}”.",
+    "count": "no projects | 1 project | {n} projects"
   },
   "rules": {
     "projectDefault": "Project default ({value})",

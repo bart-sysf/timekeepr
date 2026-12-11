@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { del, post } from '@/test/api-mock'
-import { call } from './catalog'
+import { call, groupByCustomer, matchesSearch, type Project } from './catalog'
 
 vi.mock('@/lib/api/client', async () => (await import('@/test/api-mock')).clientModule)
 
@@ -27,5 +27,34 @@ describe('call', () => {
     post.mockResolvedValue(refuse('organization_archived', [{}]))
     const result = await call('POST', '/x', { body: {} })
     expect(result).not.toHaveProperty('items')
+  })
+})
+
+describe('matchesSearch', () => {
+  it('matches every word in any text, ignoring case and accents', () => {
+    expect(matchesSearch('', 'Anything')).toBe(true)
+    expect(matchesSearch('  ', 'Anything')).toBe(true)
+    expect(matchesSearch('web', 'Website maintenance', 'Example Corp')).toBe(true)
+    expect(matchesSearch('example web', 'Website maintenance', 'Example Corp')).toBe(true)
+    expect(matchesSearch('CAFE', 'Café Noord')).toBe(true)
+    expect(matchesSearch('café', 'Cafe Noord')).toBe(true)
+    expect(matchesSearch('web shop', 'Website maintenance', 'Example Corp')).toBe(false)
+  })
+})
+
+describe('groupByCustomer', () => {
+  const project = (name: string, customer: { id: string; name: string } | null) => ({ id: name, name, customer }) as unknown as Project
+  it('groups by customer name with internal projects last, each sorted by name', () => {
+    const groups = groupByCustomer([
+      project('Zeta', { id: 'c2', name: 'Beta Ltd' }),
+      project('Ops', null),
+      project('Alpha', { id: 'c2', name: 'Beta Ltd' }),
+      project('Site', { id: 'c1', name: 'Acme' }),
+    ])
+    expect(groups.map((g) => [g.key, g.name, g.projects.map((p) => p.name)])).toEqual([
+      ['c1', 'Acme', ['Site']],
+      ['c2', 'Beta Ltd', ['Alpha', 'Zeta']],
+      ['', null, ['Ops']],
+    ])
   })
 })

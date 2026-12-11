@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ArchivedBadge from '@/components/ArchivedBadge.vue'
+import CatalogSearch from '@/components/CatalogSearch.vue'
 import CustomerDialog from '@/components/CustomerDialog.vue'
 import StatusFilter from '@/components/StatusFilter.vue'
 import { useCurrentOrg } from '@/composables/useCurrentOrg'
-import { listAll, type Customer } from '@/lib/catalog'
-import { statusFromQuery } from '@/lib/status'
+import { listAll, matchesSearch, type Customer } from '@/lib/catalog'
+import { searchFromQuery, statusFromQuery } from '@/lib/status'
 import NotFoundView from './NotFoundView.vue'
 
 const { t } = useI18n()
@@ -16,6 +17,8 @@ const router = useRouter()
 const { org, checking } = useCurrentOrg()
 const status = computed(() => statusFromQuery(route.query))
 const customers = ref<Customer[]>([])
+const search = computed(() => searchFromQuery(route.query))
+const shown = computed(() => customers.value.filter((c) => matchesSearch(search.value, c.name)))
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const creating = ref(false)
 
@@ -57,7 +60,10 @@ function saved(customer: Customer) {
     >
       {{ t('catalog.readOnlyArchivedOrg') }}
     </p>
-    <StatusFilter />
+    <div class="catalog-tools">
+      <StatusFilter />
+      <CatalogSearch :label="t('customers.search')" />
+    </div>
     <p
       v-if="state === 'error'"
       class="form-alert"
@@ -70,6 +76,13 @@ function saved(customer: Customer) {
       class="muted empty"
     >
       {{ status === 'active' ? t('customers.empty') : t('customers.emptyArchived') }}
+    </p>
+    <p
+      v-else-if="state === 'ready' && shown.length === 0"
+      class="muted empty"
+      data-testid="catalog-no-match"
+    >
+      {{ t('customers.noMatch', { search: search.trim() }) }}
     </p>
     <table
       v-else-if="state === 'ready'"
@@ -91,7 +104,7 @@ function saved(customer: Customer) {
       </thead>
       <tbody>
         <tr
-          v-for="customer in customers"
+          v-for="customer in shown"
           :key="customer.id"
         >
           <td :data-label="t('customers.name')">

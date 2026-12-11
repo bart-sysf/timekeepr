@@ -262,6 +262,12 @@ function activate(cell: CellRef) {
   else if (action === 'list') openList(cell)
 }
 
+/** A click or tap: a cell with entries opens its list, where an entry can be changed or another added. */
+function openCell(cell: CellRef) {
+  if (entriesAt(cell).length) openList(cell)
+  else activate(cell)
+}
+
 /** Closes the editor and puts focus on a cell of its row. */
 function finish(current: Editing, move: number) {
   editing.value = null
@@ -697,6 +703,7 @@ function removeRow(rowKey: string) {
         :editing="editing"
         :summary="summary"
         @activate="activate"
+        @open="openCell"
         @begin="begin"
         @list="openList"
         @clear="clear"
