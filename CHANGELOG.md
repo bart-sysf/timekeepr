@@ -1,3 +1,5 @@
+## [1.12.1](https://github.com/bart-sysf/timekeepr/compare/v1.12.0...v1.12.1) (2026-12-11)
+
 # [1.12.0](https://github.com/bart-sysf/timekeepr/compare/v1.11.1...v1.12.0) (2026-12-11)
 
 
