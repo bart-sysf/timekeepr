@@ -21,6 +21,13 @@ func NotFound(w http.ResponseWriter, _ *http.Request) {
 	WriteError(w, http.StatusNotFound, "not_found", "Not found.", nil)
 }
 
+// routeNotFound is the router's own 404. The header is a test aid that tells it
+// apart from a handler's 404; it says no more than "no such route".
+func routeNotFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("X-Timekeepr-Route", "none")
+	NotFound(w, r)
+}
+
 // MethodNotAllowed writes the 405 envelope.
 func MethodNotAllowed(w http.ResponseWriter, _ *http.Request) {
 	WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method not allowed.", nil)

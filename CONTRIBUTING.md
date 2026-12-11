@@ -23,9 +23,20 @@ pnpm --dir web run lint
 pnpm --dir web run type-check
 pnpm --dir web run test
 pnpm --dir web run build
+make notices-check
 ```
 
-The `make fmt`, `make vet`, `make test` and `make generate` targets cover the Go side and code generation. CI runs the same checks, plus `govulncheck`, and builds and smoke-tests the container image. Run `make generate` after changing a migration, a query or `openapi/openapi.yaml`, and commit the result.
+The browser smoke test needs the built binary and, once, Playwright's Chromium:
+
+```sh
+make build
+pnpm --dir web exec playwright install chromium
+pnpm --dir web run test:e2e
+```
+
+Run `make notices` after any dependency change and commit `THIRD_PARTY_NOTICES.md`. A Dependabot pull request whose license texts changed fails the notices check until someone runs `make notices` on its branch. A new Go module also needs its reviewed license in `notices.json`.
+
+The `make fmt`, `make vet`, `make test` and `make generate` targets cover the Go side and code generation. CI runs the same checks, plus `govulncheck`, `pnpm audit` and the browser smoke test, builds and smoke-tests the container image, and upgrades the previous release to it. Run `make generate` after changing a migration, a query or `openapi/openapi.yaml`, and commit the result.
 
 ## Commits and pull requests
 

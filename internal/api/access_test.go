@@ -605,3 +605,105 @@ func TestMethodNotAllowedOnSessionRoutes(t *testing.T) {
 	expectStatus(t, e.do(req{method: "DELETE", path: "/me"}), 405, "method_not_allowed")
 	expectStatus(t, e.do(req{method: "GET", path: "/auth/login"}), 405, "method_not_allowed")
 }
+
+// hiddenIDs are the objects a member of the hidden organization owns.
+type hiddenIDs struct {
+	user, customer, project, workType, route, timeEntry, mileageEntry, token string
+}
+
+func seedHidden(t *testing.T, e *env, session, org string) hiddenIDs {
+	t.Helper()
+	create := func(path, body string) string {
+		t.Helper()
+		rec := e.do(req{method: "POST", path: "/organizations/" + org + path, body: body, cookie: session,
+			header: map[string]string{"Idempotency-Key": "seed-" + path}})
+		if rec.Code != 201 {
+			t.Fatalf("POST %s: %d %s", path, rec.Code, rec.Body)
+		}
+		m := decode(t, rec)
+		if token, ok := m["token"].(map[string]any); ok {
+			m = token // a new API token comes with its secret
+		}
+		return m["id"].(string)
+	}
+	ids := hiddenIDs{user: decode(t, e.get("/me", session))["id"].(string)}
+	ids.customer = create("/customers", `{"name":"Example Customer"}`)
+	ids.project = create("/projects", `{"name":"Website maintenance","customer_id":"`+ids.customer+`"}`)
+	ids.workType = create("/work-types", `{"name":"Development"}`)
+	ids.route = create("/routes", `{"name":"Office","origin":"A","destination":"B","distance_meters":5000}`)
+	ids.timeEntry = create("/time-entries", `{"project_id":"`+ids.project+`","work_type_id":"`+ids.workType+`","work_date":"2027-01-15","duration_minutes":60,"description":"Work"}`)
+	ids.mileageEntry = create("/mileage-entries", `{"project_id":"`+ids.project+`","work_date":"2027-01-15","distance_meters":1000,"origin":"Office","destination":"Station","purpose":"Visit"}`)
+	ids.token = create("/api-tokens", `{"label":"agent","preset":"agent","expires_in_days":90}`)
+	return ids
+}
+
+// idFor picks the object that a route's {id} stands for, by the segment before it.
+func (ids hiddenIDs) idFor(t *testing.T, route string) string {
+	t.Helper()
+	before, _, found := strings.Cut(route, "/{id}")
+	if !found {
+		return ""
+	}
+	resource := before[strings.LastIndex(before, "/")+1:]
+	id, ok := map[string]string{
+		"customers": ids.customer, "projects": ids.project, "work-types": ids.workType, "routes": ids.route,
+		"time-entries": ids.timeEntry, "{kind}": ids.timeEntry, "mileage-entries": ids.mileageEntry, "api-tokens": ids.token,
+	}[resource]
+	if !ok {
+		t.Fatalf("%s: no seeded object for {id}; add one to seedHidden", route)
+	}
+	return id
+}
+
+func TestEveryOrganizationRouteRefusesNonMembers(t *testing.T) {
+	e := newEnv(t, origin)
+	e.user("bob")
+	e.user("carol")
+	e.org("Example Company", "example")
+	e.org("Hidden Co", "hidden")
+	e.add("example", "bob")
+	e.add("hidden", "carol")
+	bob, carol := e.login("bob"), e.login("carol")
+	hidden := carolOrg(t, e, carol)
+	ids := seedHidden(t, e, carol, hidden)
+
+	router, _ := newRouter(Deps{Version: "test"})
+	checked := 0
+	err := chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		if !strings.Contains(route, "/organizations/{orgId}") {
+			return nil
+		}
+		path := strings.NewReplacer("{orgId}", hidden, "{id}", ids.idFor(t, route), "{workTypeId}", ids.workType,
+			"{userId}", ids.user, "{kind}", "time", "{year}", "2026").Replace(route)
+		if strings.Contains(path, "{") {
+			t.Fatalf("%s: unfilled parameter in %s", route, path)
+		}
+		r := req{method: method, path: path, header: map[string]string{}}
+		if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch {
+			r.body = "{}"
+		}
+		// Control: a member reaches the handler. Each request has its own
+		// Idempotency-Key, so that a replay cannot hide anything.
+		r.cookie, r.header["Idempotency-Key"] = carol, "control-"+method+route
+		ctl := e.do(r)
+		hasObject := strings.Contains(route, "{id}") || strings.Contains(route, "{workTypeId}") || strings.Contains(route, "{userId}")
+		if ctl.Header().Get("X-Timekeepr-Route") == "none" || ctl.Code == http.StatusMethodNotAllowed || (!hasObject && ctl.Code == http.StatusNotFound) {
+			t.Errorf("%s %s: control request as a member gave %d %s", method, route, ctl.Code, ctl.Body)
+		}
+		r.cookie, r.header["Idempotency-Key"] = bob, "isolation-"+method+route
+		if rec := e.do(r); rec.Code != http.StatusNotFound || errCode(t, rec) != "not_found" {
+			t.Errorf("%s %s: %d %s, want 404 not_found", method, route, rec.Code, rec.Body)
+		}
+		checked++
+		return nil
+	})
+	e.must(err)
+	if checked <= 50 {
+		t.Fatalf("checked %d organization routes, want more than 50", checked)
+	}
+
+	// The control relies on the router marking a path it does not serve.
+	if rec := e.get("/organizations/"+hidden+"/no-such-route", carol); rec.Code != 404 || rec.Header().Get("X-Timekeepr-Route") != "none" {
+		t.Fatalf("unknown path: %d %v", rec.Code, rec.Header())
+	}
+}

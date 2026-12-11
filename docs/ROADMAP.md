@@ -16,7 +16,7 @@ The order puts a working, testable slice first: a running shell, then login, the
 | M5 | Agent access | API tokens and MCP tools let an external agent register and correct work | Done |
 | M6 | Billing | Outstanding billable work is selected, exported, processed and reopened | Done |
 | M7 | Reports | Period reports, mileage trip log, annual targets and the overview page | Done |
-| M8 | Hardening and release | Definition of done met; ready for the first public release | In progress (M8a done) |
+| M8 | Hardening and release | Definition of done met; ready for the first public release | In progress (M8a and M8b done) |
 
 ### M0 — Foundations
 
@@ -104,7 +104,7 @@ Delivered in two parts: M7a reports API, M7b Reports screen and Overview.
 
 ### M8 — Hardening and release
 
-Delivered in two parts: M8a private-server deployment, M8b hardening and release.
+Delivered in three parts: M8a private-server deployment, M8b automated release gates, M8c audit and release.
 
 M8a, private-server deployment:
 
@@ -112,13 +112,21 @@ M8a, private-server deployment:
 - A verified backup before every schema upgrade.
 - Deployment and upgrade guides, and a CI check of the deployment compose file.
 
-M8b, hardening and release:
+M8b, automated release gates:
 
-- Security, authorization and dependency review; fix release blockers.
-- Verify clean install, upgrade with existing data, backup and restore, graceful shutdown and persistence across container replacement.
-- Final accessibility, mobile, locale and theme audit with Impeccable.
-- Complete README, deployment, configuration, backup, upgrade, API and MCP documentation; licensing and third-party notices; a check for personal data and secrets.
-- Image publishing for tagged releases (linux/amd64; arm64 only once tested).
+- A browser smoke test of login and time registration against the real server.
+- A test that every organization-scoped route refuses a non-member.
+- A CI upgrade from the previous release image: existing data, graceful shutdown and container replacement.
+- Dependabot updates with the same CI checks, and `pnpm audit` of the web runtime packages.
+- Generated third-party notices with a license allowlist.
+- A check against committed databases, backups and env files.
+
+M8c, audit and release:
+
+- Accessibility, mobile, locale and theme audit with Impeccable.
+- Documentation completeness: README, deployment, configuration, backup, upgrade, API and MCP.
+- A review for personal data and secrets.
+- The go-ahead for the first public release, with maintainer approval.
 
 **Acceptance:** An independent operator can deploy from the documentation without private services or email, provision users, register time and mileage manually and through an MCP client, prepare billing, report annual totals and back up and restore data. CI passes. Publishing the repository's images happens only with maintainer approval.
 

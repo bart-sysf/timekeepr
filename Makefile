@@ -1,4 +1,4 @@
-.PHONY: fmt vet test generate web build image dev
+.PHONY: fmt vet test generate web build image dev notices notices-check
 
 fmt:
 	gofmt -w cmd internal
@@ -27,3 +27,10 @@ image:
 
 dev:
 	pnpm --dir web dev
+
+# THIRD_PARTY_NOTICES.md: regenerate after a dependency change, or check it.
+notices:
+	tmp=$$(mktemp) && pnpm --dir web licenses list --prod --no-optional --json > $$tmp && go run ./cmd/notices -web-licenses $$tmp; rc=$$?; rm -f $$tmp; exit $$rc
+
+notices-check:
+	tmp=$$(mktemp) && pnpm --dir web licenses list --prod --no-optional --json > $$tmp && go run ./cmd/notices -check -web-licenses $$tmp; rc=$$?; rm -f $$tmp; exit $$rc

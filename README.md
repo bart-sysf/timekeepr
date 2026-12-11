@@ -71,4 +71,4 @@ Every merge to `main` runs the checks, builds the image and, after the merge of 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The licenses of the software that ships with TimeKeepr are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
