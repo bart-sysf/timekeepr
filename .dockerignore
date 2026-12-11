@@ -10,4 +10,5 @@ internal/webassets/dist/*
 docs
 *.md
 !README.md
+!THIRD_PARTY_NOTICES.md
 deploy
