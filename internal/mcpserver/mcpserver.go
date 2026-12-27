@@ -5,9 +5,11 @@
 package mcpserver
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -65,7 +67,7 @@ func Handler(d Deps) http.Handler {
 		Logger:                     d.Logger,
 	})
 	// Expiry is enforced by tokens.Authenticate with its own clock.
-	authenticated := sdkauth.RequireBearerToken(d.verify, &sdkauth.RequireBearerTokenOptions{AllowMissingExpiration: true})(d.limitToken(protocol))
+	authenticated := sdkauth.RequireBearerToken(d.verify, &sdkauth.RequireBearerTokenOptions{AllowMissingExpiration: true})(d.limitToken(singleMessage(protocol)))
 	return d.checkHost(d.checkOrigin(refuseCookie(d.blockFailures(authenticated))))
 }
 
@@ -124,7 +126,7 @@ func refuseCookie(next http.Handler) http.Handler {
 	})
 }
 
-func (d Deps) clientIP(r *http.Request) string { return auth.ClientIP(r, d.Trusted).String() }
+func (d Deps) clientKey(r *http.Request) string { return auth.ClientKey(r, d.Trusted) }
 
 // blockFailures refuses a bearer token from an address with too many rejected
 // ones, before the token is checked. The scheme is read as the SDK reads it.
@@ -132,7 +134,7 @@ func (d Deps) blockFailures(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if values := r.Header.Values("Authorization"); len(values) == 1 {
 			if fields := strings.Fields(values[0]); len(fields) > 0 && strings.EqualFold(fields[0], "Bearer") {
-				if blocked, retry := d.Tokens.FailureBlocked(d.clientIP(r)); blocked {
+				if blocked, retry := d.Tokens.FailureBlocked(d.clientKey(r)); blocked {
 					tooMany(w, retry, "too many failed token attempts")
 					return
 				}
@@ -142,8 +144,9 @@ func (d Deps) blockFailures(next http.Handler) http.Handler {
 	})
 }
 
-// limitToken counts each authenticated request against its token. It runs
-// after the SDK's check, because verify cannot answer 429.
+// limitToken counts each authenticated request against its token and limits
+// how many run at the same time. It runs after the SDK's check, because verify
+// cannot answer 429.
 func (d Deps) limitToken(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		info := sdkauth.TokenInfoFromContext(r.Context())
@@ -156,8 +159,40 @@ func (d Deps) limitToken(next http.Handler) http.Handler {
 			tooMany(w, retry, "too many requests")
 			return
 		}
+		release, ok := d.Tokens.Acquire(info.UserID)
+		if !ok {
+			tooMany(w, time.Second, "too many concurrent requests")
+			return
+		}
+		defer release()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// singleMessage refuses a list of messages: the answers of a list are all held
+// in memory together. The SDK refuses lists only for newer protocol versions.
+func singleMessage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+		var tooLarge *http.MaxBytesError
+		switch {
+		case errors.As(err, &tooLarge):
+			http.Error(w, fmt.Sprintf("request body exceeds %d bytes", maxBodyBytes), http.StatusRequestEntityTooLarge)
+		case err != nil:
+			http.Error(w, "cannot read request body", http.StatusBadRequest)
+		case isBatch(body):
+			http.Error(w, "batch requests are not supported; send one message per request", http.StatusBadRequest)
+		default:
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+// isBatch reports whether body is a JSON array. White space is what JSON allows.
+func isBatch(body []byte) bool {
+	rest := bytes.TrimLeft(body, " \t\r\n")
+	return len(rest) > 0 && rest[0] == '['
 }
 
 // tooMany answers 429 in the plain-text style of the SDK's 401.
@@ -175,7 +210,7 @@ func (d Deps) verify(ctx context.Context, token string, r *http.Request) (*sdkau
 	p, err := d.Tokens.Authenticate(ctx, token)
 	switch {
 	case errors.Is(err, auth.ErrUnauthenticated):
-		d.Tokens.RecordFailure(d.clientIP(r))
+		d.Tokens.RecordFailure(d.clientKey(r))
 		return nil, fmt.Errorf("token: %w", sdkauth.ErrInvalidToken)
 	case err != nil:
 		d.Logger.Error("mcp authentication", "error", err)
