@@ -27,6 +27,8 @@ const (
 	msgTokenRequests = "Too many requests with this token. Try again later."
 
 	msgTokenConcurrent = "Too many requests at the same time with this token. Try again later."
+	msgLargeReads      = "Too many reports or exports at the same time. Try again later."
+	largeReadRetry     = 10 * time.Second
 )
 
 func unsafeMethod(m string) bool {

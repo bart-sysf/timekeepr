@@ -10,6 +10,19 @@ import (
 	"github.com/bart-sysf/timekeepr/internal/organization"
 )
 
+// large runs next while it holds a place for a read that loads many entries.
+func (h *handlers) large(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		release, err := h.Entries.LargeRead(r.Context(), principal(r).IsToken())
+		if err != nil {
+			h.entriesError(w, r, err)
+			return
+		}
+		defer release()
+		next(w, r)
+	}
+}
+
 // getSummary totals a period. Both dates are required; a missing or malformed
 // value is a 400, a period over a year a 422.
 func (h *handlers) getSummary(w http.ResponseWriter, r *http.Request) {
