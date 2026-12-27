@@ -164,3 +164,24 @@ describe('refreshOrganizations', () => {
     expect(session.organizations).toHaveLength(2)
   })
 })
+
+describe('logout and remembered week rows', () => {
+  const rows = ['alice.org-a.2026-11-30', 'alice.org-a.2026-12-07', 'bob.org-b.2026-12-14'].map((k) => `timekeepr.weekRows.${k}`)
+  const kept = ['timekeepr.theme', 'timekeepr.locale', 'timekeepr.lastOrganization', 'timekeepr.lastEntry.alice.org-a']
+  const fill = () => [...rows, ...kept].forEach((key) => localStorage.setItem(key, 'x'))
+  const keys = () => Object.keys(localStorage).sort()
+
+  it.each([false, true])('removes them all (request fails: %s)', async (fails) => {
+    backend({ me: alice, orgs: [] })
+    if (fails) post.mockRejectedValue(new Error('offline'))
+    fill()
+    await logout()
+    expect(keys()).toEqual([...kept].sort())
+  })
+
+  it('keeps them when a session expires', () => {
+    fill()
+    clear()
+    expect(keys()).toEqual([...rows, ...kept].sort())
+  })
+})

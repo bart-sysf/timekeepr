@@ -3,6 +3,7 @@ import { setLocale } from '@/i18n'
 import { setTheme } from '@/composables/useTheme'
 import { api } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { forgetWeekRows } from '@/lib/weekRowsStorage'
 
 export type Me = components['schemas']['Me']
 export type Organization = components['schemas']['Organization']
@@ -113,6 +114,8 @@ export async function logout(): Promise<void> {
     // The cookie may stay, but this visit is over either way.
   }
   clear()
+  // Not in clear(): an expired session keeps the rows.
+  forgetWeekRows()
 }
 
 /** Saves a changed theme or language for the signed-in user. A failure keeps the local choice. */

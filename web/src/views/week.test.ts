@@ -5,7 +5,7 @@ import App from '@/App.vue'
 import { i18n, setLocale } from '@/i18n'
 import type { Project, Route, WorkType } from '@/lib/catalog'
 import type { MileageEntry, TimeEntry } from '@/lib/entries'
-import { resetSession } from '@/lib/session'
+import { login, logout, resetSession } from '@/lib/session'
 import { dismissToast } from '@/lib/toast'
 import { addDays, mileageKey, timeKey, type Week } from '@/lib/week'
 import { createAppRouter } from '@/router'
@@ -1021,5 +1021,88 @@ describe('staying on what was shown', () => {
     await click([...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Cancel') as HTMLElement)
     await click(need('week-add-entry'))
     expect(dialog.textContent).not.toContain("This choice isn't available.")
+  })
+})
+
+describe('after a logout', () => {
+  const stored = () => Object.keys(localStorage).filter((k) => k.startsWith('timekeepr.weekRows.'))
+  const held = () => {
+    let answer: (value: unknown) => void = () => {}
+    return { promise: new Promise((resolve) => (answer = resolve)), answer: async (value: unknown) => { answer(value); await flushPromises() } }
+  }
+  /** A week with one entry, whose delete empties its row. */
+  async function openOne() {
+    const opened = await open({ state: world({ time: [time(0, 360)] }) })
+    return { ...opened, entry: opened.state.time[0] as TimeEntry }
+  }
+  async function press(name: string) {
+    await focus(cell(DEV_ROW, 0))
+    await key(cell(DEV_ROW, 0), name)
+  }
+  async function logoutAndIn(router: Router) {
+    await logout()
+    await router.push('/login')
+    await flushPromises()
+    expect(await login('alice', 'correct-horse-example-1')).toBe('ok')
+    await router.push(WEEK)
+    await flushPromises()
+  }
+
+  it('stores no row for a delete answered after the user went to another week', async () => {
+    const { router, state, entry } = await openOne()
+    const pending = held()
+    del.mockReturnValue(pending.promise)
+    await press('Delete')
+    await click(need('week-next'))
+    await logoutAndIn(router)
+    state.time = []
+    await pending.answer(ok({ ...entry, version: 4 }))
+    expect(stored()).toEqual([])
+  })
+
+  it('stores no row for a delete answered after the user left the week screen', async () => {
+    const { router, state, entry } = await openOne()
+    const pending = held()
+    del.mockReturnValue(pending.promise)
+    await press('Delete')
+    await router.push('/o/example')
+    await flushPromises()
+    await logoutAndIn(router)
+    state.time = []
+    await pending.answer(ok({ ...entry, version: 4 }))
+    expect(stored()).toEqual([])
+  })
+
+  it('stores no row for a week answered after the new login', async () => {
+    const { router, state, entry } = await openOne()
+    const pending = held()
+    const answers = get.getMockImplementation() as (p: string, i?: unknown) => Promise<unknown>
+    del.mockImplementation(async () => {
+      state.time = []
+      // The reload after the delete stays unanswered until after the new login.
+      let holding = true
+      get.mockImplementation(async (p: string, i?: unknown) => {
+        if (p !== `${orgBase}/week` || !holding) return answers(p, i)
+        holding = false
+        return pending.promise
+      })
+      return ok({ ...entry, version: 4 })
+    })
+    await press('Delete')
+    expect(stored()).toHaveLength(1)
+    await logoutAndIn(router)
+    await pending.answer(ok(weekOf(state, START)))
+    expect(stored()).toEqual([])
+  })
+
+  it('stores the rows of the new week screen', async () => {
+    const { router, state, entry } = await openOne()
+    await logoutAndIn(router)
+    del.mockImplementation(async () => {
+      state.time = []
+      return ok({ ...entry, version: 4 })
+    })
+    await press('Delete')
+    expect(stored()).toHaveLength(1)
   })
 })
