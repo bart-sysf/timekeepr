@@ -158,11 +158,16 @@ func prefsOf(u dbq.User) Preferences {
 // cookie token. presentedToken, if it names a session, is revoked.
 func (s *Service) Login(ctx context.Context, username, password, ip, presentedToken string) (string, Me, time.Time, error) {
 	canonical := CanonicalUsername(username)
-	if ok, retry := s.Limiter.AllowAttempt(ip); !ok {
+	// A name that cannot be a username counts for the address only and is not kept.
+	name := canonical
+	if !ValidUsername(name) {
+		name = ""
+	}
+	if ok, retry := s.Limiter.Attempt(ip, name); !ok {
 		return "", Me{}, time.Time{}, ErrRateLimited{RetryAfter: retry}
 	}
-	if blocked, retry := s.Limiter.UsernameBlocked(canonical); blocked {
-		return "", Me{}, time.Time{}, ErrRateLimited{RetryAfter: retry}
+	if name == "" {
+		return "", Me{}, time.Time{}, s.loginFailed(ctx, s.Now(), "invalid_credentials", nil)
 	}
 	if err := s.acquire(ctx); err != nil {
 		return "", Me{}, time.Time{}, err
@@ -192,18 +197,13 @@ func (s *Service) Login(ctx context.Context, username, password, ip, presentedTo
 		reason = "disabled"
 	}
 	if !exists || !user.PasswordHash.Valid || !match || user.DisabledAt.Valid {
-		s.Limiter.RecordFailure(canonical)
-		event := audit.Event{ActorKind: audit.ActorAnonymous, Source: audit.SourceUI, Action: audit.SessionLoginFailed,
-			ResourceType: "user", Changes: map[string]any{"reason": reason}}
+		var userID *string
 		if exists {
-			event.ResourceID = &user.ID
+			userID = &user.ID
 		}
-		if err := s.DB.Tx(ctx, func(q *dbq.Queries) error { return audit.Record(ctx, q, now, event) }); err != nil {
-			return "", Me{}, time.Time{}, err
-		}
-		return "", Me{}, time.Time{}, ErrInvalidCredentials
+		return "", Me{}, time.Time{}, s.loginFailed(ctx, now, reason, userID)
 	}
-	s.Limiter.Reset(canonical)
+	s.Limiter.Succeeded(ip, name)
 
 	raw := make([]byte, tokenBytes)
 	if _, err := rand.Read(raw); err != nil {
@@ -232,6 +232,17 @@ func (s *Service) Login(ctx context.Context, username, password, ip, presentedTo
 		return "", Me{}, time.Time{}, fmt.Errorf("auth: start session: %w", err)
 	}
 	return token, Me{ID: user.ID, Username: user.Username, DisplayName: user.DisplayName, Preferences: prefsOf(user)}, expires, nil
+}
+
+// loginFailed audits a refused login and returns ErrInvalidCredentials, or the
+// database error.
+func (s *Service) loginFailed(ctx context.Context, now time.Time, reason string, userID *string) error {
+	event := audit.Event{ActorKind: audit.ActorAnonymous, Source: audit.SourceUI, Action: audit.SessionLoginFailed,
+		ResourceType: "user", ResourceID: userID, Changes: map[string]any{"reason": reason}}
+	if err := s.DB.Tx(ctx, func(q *dbq.Queries) error { return audit.Record(ctx, q, now, event) }); err != nil {
+		return err
+	}
+	return ErrInvalidCredentials
 }
 
 // dummy returns a valid hash that no password matches, so unknown users cost

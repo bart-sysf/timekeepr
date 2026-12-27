@@ -8,7 +8,8 @@ import (
 const (
 	limiterWindow   = 15 * time.Minute
 	maxIPAttempts   = 20
-	maxUserFailures = 5
+	maxPairFailures = 5
+	maxUserFailures = 100
 	maxLimiterKeys  = 10000
 )
 
@@ -57,7 +58,8 @@ func (c *counter) remaining(w *window) time.Duration {
 }
 
 // touch returns the live window for key, starting a new one when the old one
-// ended. A full map drops the ended windows first, then the oldest one.
+// ended. A full map drops the ended windows first, then the one with the lowest
+// count, and of equal counts the oldest.
 func (c *counter) touch(key string) *window {
 	if w, ok := c.m[key]; ok && !c.expired(w) {
 		return w
@@ -71,14 +73,14 @@ func (c *counter) touch(key string) *window {
 		}
 	}
 	if len(c.m) >= maxLimiterKeys {
-		var oldest string
-		var at time.Time
+		var victim string
+		var low *window
 		for k, w := range c.m {
-			if oldest == "" || w.start.Before(at) {
-				oldest, at = k, w.start
+			if low == nil || w.count < low.count || (w.count == low.count && w.start.Before(low.start)) {
+				victim, low = k, w
 			}
 		}
-		delete(c.m, oldest)
+		delete(c.m, victim)
 	}
 	w := &window{start: c.now()}
 	c.m[key] = w
@@ -86,43 +88,51 @@ func (c *counter) touch(key string) *window {
 }
 
 // Limiter keeps fixed 15-minute login windows in memory: 20 attempts per
-// client IP and 5 failures per canonical username.
+// client address, 5 failures per address and canonical username together, and
+// 100 failures per username.
 type Limiter struct {
 	mu    sync.Mutex
 	ips   counter
+	pairs counter
 	names counter
 }
 
 // NewLimiter returns an empty limiter reading time from now.
 func NewLimiter(now func() time.Time) *Limiter {
-	return &Limiter{ips: newCounter(now, limiterWindow), names: newCounter(now, limiterWindow)}
+	return &Limiter{ips: newCounter(now, limiterWindow), pairs: newCounter(now, limiterWindow), names: newCounter(now, limiterWindow)}
 }
 
-// AllowAttempt counts one login attempt from ip and reports whether it is
-// within the limit; otherwise it returns the time until the window resets.
-func (l *Limiter) AllowAttempt(ip string) (bool, time.Duration) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.ips.allow(ip, maxIPAttempts)
-}
+// pairKey has the name after its last space: a username holds none.
+func pairKey(address, name string) string { return address + " " + name }
 
-// UsernameBlocked reports whether name has used up its failures.
-func (l *Limiter) UsernameBlocked(name string) (bool, time.Duration) {
+// Attempt counts one login attempt from address for name, before the password
+// is checked, and reports whether it may go on; otherwise it returns the time
+// until the window resets. An empty name counts for the address only.
+func (l *Limiter) Attempt(address, name string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.names.reached(name, maxUserFailures)
-}
-
-// RecordFailure counts one failed attempt for name.
-func (l *Limiter) RecordFailure(name string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	if ok, retry := l.ips.allow(address, maxIPAttempts); !ok || name == "" {
+		return ok, retry
+	}
+	pair := pairKey(address, name)
+	if blocked, retry := l.pairs.reached(pair, maxPairFailures); blocked {
+		return false, retry
+	}
+	if blocked, retry := l.names.reached(name, maxUserFailures); blocked {
+		return false, retry
+	}
+	l.pairs.touch(pair).count++
 	l.names.touch(name).count++
+	return true, 0
 }
 
-// Reset clears the failures of name after a successful login.
-func (l *Limiter) Reset(name string) {
+// Succeeded takes back what Attempt counted for a login that succeeded: the
+// failures of address and name together, and one attempt for name.
+func (l *Limiter) Succeeded(address, name string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.names.m, name)
+	delete(l.pairs.m, pairKey(address, name))
+	if w, ok := l.names.m[name]; ok && !l.names.expired(w) && w.count > 0 {
+		w.count--
+	}
 }

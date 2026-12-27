@@ -44,6 +44,18 @@ func ClientIP(r *http.Request, trusted []netip.Prefix) netip.Addr {
 	return entries[0]
 }
 
+// ClientKey is the address the limiters count for r: ClientIP, and for a
+// public IPv6 address its /64 network.
+func ClientKey(r *http.Request, trusted []netip.Prefix) string {
+	a := ClientIP(r, trusted)
+	if a.Is6() && a.IsGlobalUnicast() && !a.IsPrivate() {
+		if p, err := a.Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return a.String()
+}
+
 func isTrusted(a netip.Addr, trusted []netip.Prefix) bool {
 	for _, p := range trusted {
 		if p.Contains(a) {
