@@ -90,6 +90,7 @@ A failed call has `isError` set, and its content holds the same envelope as the 
 | `forbidden` | The token's preset does not allow this |
 | `idempotency_key_reused` | The key was used with different arguments |
 | `organization_archived` | An archived organization is read-only |
+| `rate_limited` | Too many reports or exports run at the same time; wait 10 seconds and send the same call again |
 | `internal_error` | Something went wrong on the server; the cause is in its log |
 
 Arguments that don't fit a tool's schema, such as a missing required field or an unknown one, are refused before the tool runs, with a text that starts `validating "arguments":` and no envelope.
@@ -97,6 +98,10 @@ Arguments that don't fit a tool's schema, such as a missing required field or an
 ## Rate limits
 
 Each token may make 300 requests per minute, and each client address 60 failed token attempts per minute. Over a limit, `/mcp` answers HTTP 429 with a plain-text body and a `Retry-After` header (seconds), and the REST API answers 429 with the error code `rate_limited` and the same header. Wait that many seconds, then send the same call again: through MCP with the same `idempotency_key` argument, through REST with the same `Idempotency-Key` header, so a create is not duplicated.
+
+Each token may have 8 requests open at the same time, and all tokens together 32. One more gets 429 with `Retry-After` as well. At most 2 exports or reports run at the same time, of which tokens use at most one: the exports, the summary, outstanding work, the breakdown, the trip log and the billing totals. One more waits up to 10 seconds and then gets `rate_limited`, over MCP as a tool error.
+
+`/mcp` takes one message per request. A list of messages is refused with 400.
 
 ## Idempotency
 
