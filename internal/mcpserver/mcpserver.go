@@ -169,8 +169,8 @@ func (d Deps) limitToken(next http.Handler) http.Handler {
 	})
 }
 
-// singleMessage refuses a list of messages: the answers of a list are all held
-// in memory together. The SDK refuses lists only for newer protocol versions.
+// singleMessage takes one JSON-RPC message per request and refuses a list, for
+// every protocol version.
 func singleMessage(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))

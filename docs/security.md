@@ -90,11 +90,11 @@ Requests with an API token, over REST and MCP together, are limited to 300 per t
 
 A token also has at most 8 requests at the same time, over REST and MCP together, and all tokens together have at most 32. One more answers `429` with `Retry-After: 1`. A place is free again as soon as a request ends.
 
+`TIMEKEEPR_TRUSTED_PROXIES` decides the client address (see [Trusted proxies](#trusted-proxies)). Behind a proxy that is not listed, all clients share the proxy's address, so one client sending bad tokens blocks the others for up to a minute.
+
 ## Exports and reports
 
 At most 2 large reads run at the same time, over REST and MCP together, and tokens together use at most one of these two places. Large reads are the three CSV exports, the summary, the outstanding work, the breakdown, the trip log, the billing totals and the billing selection. One more waits for a place for at most 10 seconds. After that REST answers `429` with the code `rate_limited` and `Retry-After: 10`, and MCP answers a tool error with the same code.
-
-`TIMEKEEPR_TRUSTED_PROXIES` decides the client address (see [Trusted proxies](#trusted-proxies)). Behind a proxy that is not listed, all clients share the proxy's address, so one client sending bad tokens blocks the others for up to a minute.
 
 ## Trusted proxies
 
