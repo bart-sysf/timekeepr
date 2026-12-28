@@ -1,3 +1,16 @@
+## [1.14.1](https://github.com/bart-sysf/timekeepr/compare/v1.14.0...v1.14.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* document the login, token and report limits ([8a4a363](https://github.com/bart-sysf/timekeepr/commit/8a4a363a7d1ce5aec5ef5ef9d442d26bbf6f6be4))
+* hold login limits per address and name and count IPv6 by network ([a23b084](https://github.com/bart-sysf/timekeepr/commit/a23b08418f8ff2a31dbbe64d0afd26d8674c5cab))
+* keep the proxy note with the token limits ([259ded6](https://github.com/bart-sysf/timekeepr/commit/259ded62afd5585464b8fbb4cfa59c2a33059c05))
+* remove remembered week rows at logout ([df3e370](https://github.com/bart-sysf/timekeepr/commit/df3e3708bb3a74d66a528f634fed987aab20c931))
+* run at most two exports or reports at the same time ([575b6e6](https://github.com/bart-sysf/timekeepr/commit/575b6e6e283541bd43498ad6627814c85d99837e))
+* take one MCP message per request and bound token requests ([335a804](https://github.com/bart-sysf/timekeepr/commit/335a8049b1d742416a3e9e52d84c58c562d8a2b1))
+* warn at the start when an https origin has no trusted proxies ([e4f2476](https://github.com/bart-sysf/timekeepr/commit/e4f2476b002958de8e07b01e6f793aa8ae7e10dd))
+
 # [1.14.0](https://github.com/bart-sysf/timekeepr/compare/v1.13.1...v1.14.0) (2026-12-11)
 
 
