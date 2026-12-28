@@ -64,3 +64,42 @@ func TestTokenLimiterBoundsItsMaps(t *testing.T) {
 		t.Fatalf("%d failures, %d tokens", len(l.failures.m), len(l.tokens.m))
 	}
 }
+
+func TestTokenLimiterAtTheSameTime(t *testing.T) {
+	l := NewTokenLimiter(newClock().now)
+	var releases []func()
+	take := func(id string) {
+		t.Helper()
+		release, ok := l.Acquire(id)
+		if !ok {
+			t.Fatalf("%s refused at %d", id, len(releases))
+		}
+		releases = append(releases, release)
+	}
+	for range 8 {
+		take("tok-a")
+	}
+	if _, ok := l.Acquire("tok-a"); ok {
+		t.Fatal("a ninth place for one token")
+	}
+	releases[0]()
+	releases[0]() // a second release changes nothing
+	take("tok-a")
+	if _, ok := l.Acquire("tok-a"); ok {
+		t.Fatal("a second release freed a place")
+	}
+	for _, id := range []string{"tok-b", "tok-c", "tok-d"} {
+		for range 8 {
+			take(id)
+		}
+	}
+	if _, ok := l.Acquire("tok-e"); ok {
+		t.Fatal("a 33rd place")
+	}
+	for _, release := range releases {
+		release()
+	}
+	if len(l.running) != 0 || l.total != 0 {
+		t.Fatalf("left %d tokens, %d requests", len(l.running), l.total)
+	}
+}

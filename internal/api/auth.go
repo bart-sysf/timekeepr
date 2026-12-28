@@ -30,7 +30,7 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(cookieName); err == nil {
 		presented = c.Value
 	}
-	ip := auth.ClientIP(r, h.Trusted).String()
+	ip := auth.ClientKey(r, h.Trusted)
 	token, me, _, err := h.Auth.Login(r.Context(), in.Username, in.Password, ip, presented)
 	var limited auth.ErrRateLimited
 	switch {

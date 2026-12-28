@@ -25,6 +25,10 @@ const (
 
 	msgTokenFailures = "Too many failed token attempts. Try again later."
 	msgTokenRequests = "Too many requests with this token. Try again later."
+
+	msgTokenConcurrent = "Too many requests at the same time with this token. Try again later."
+	msgLargeReads      = "Too many reports or exports at the same time. Try again later."
+	largeReadRetry     = 10 * time.Second
 )
 
 func unsafeMethod(m string) bool {
@@ -92,7 +96,7 @@ func (h *handlers) requireAuth(next http.Handler) http.Handler {
 				return
 			}
 			if secret, ok := bearerSecret(values); ok && h.Tokens != nil {
-				ip := auth.ClientIP(r, h.Trusted).String()
+				ip := auth.ClientKey(r, h.Trusted)
 				if blocked, retry := h.Tokens.FailureBlocked(ip); blocked {
 					writeRateLimited(w, retry, msgTokenFailures)
 					return
@@ -105,6 +109,13 @@ func (h *handlers) requireAuth(next http.Handler) http.Handler {
 						writeRateLimited(w, retry, msgTokenRequests)
 						return
 					}
+					release, ok := h.Tokens.Acquire(p.TokenID)
+					if !ok {
+						writeRateLimited(w, time.Second, msgTokenConcurrent)
+						return
+					}
+					// Also runs after a crash in the handler.
+					defer release()
 				}
 			}
 		} else if c, cerr := r.Cookie(cookieName); cerr == nil {

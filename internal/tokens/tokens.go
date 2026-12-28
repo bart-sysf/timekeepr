@@ -74,6 +74,12 @@ func (s *Service) AllowRequest(tokenID string) (bool, time.Duration) {
 	return s.limits().AllowRequest(tokenID)
 }
 
+// Acquire takes a place for one running request of a token; see
+// auth.TokenLimiter.
+func (s *Service) Acquire(tokenID string) (release func(), ok bool) {
+	return s.limits().Acquire(tokenID)
+}
+
 // FailureBlocked reports whether ip has used up its failed token checks.
 func (s *Service) FailureBlocked(ip string) (bool, time.Duration) {
 	return s.limits().FailureBlocked(ip)

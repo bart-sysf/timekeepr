@@ -28,6 +28,11 @@ func (d Deps) summary(ctx context.Context, c call, in summaryIn) (entries.Summar
 	if err != nil {
 		return entries.Summary{}, err
 	}
+	release, err := d.Entries.LargeRead(ctx, true)
+	if err != nil {
+		return entries.Summary{}, err
+	}
+	defer release()
 	return d.Entries.Summary(ctx, c.org.ID, c.acc, entries.SummaryParams{DateFrom: in.DateFrom, DateTo: in.DateTo, UserID: userID})
 }
 
@@ -36,5 +41,10 @@ func (d Deps) outstanding(ctx context.Context, c call, in outstandingIn) (entrie
 	if err != nil {
 		return entries.Outstanding{}, err
 	}
+	release, err := d.Entries.LargeRead(ctx, true)
+	if err != nil {
+		return entries.Outstanding{}, err
+	}
+	defer release()
 	return d.Entries.Outstanding(ctx, c.org.ID, c.acc, userID)
 }

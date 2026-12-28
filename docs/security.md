@@ -16,7 +16,7 @@ go test -run '^$' -bench BenchmarkHashPassword ./internal/auth
 
 A login should take a fraction of a second. The parameters are constants in `internal/auth/password.go`; raise them only if the benchmark leaves room and memory allows it.
 
-A password is at least 12 characters and at most 256 bytes. Passwords and hashes are never logged or audited. Unknown users, wrong passwords, disabled users and users without a password all produce the same answer, each after verifying one hash, so neither the response nor its timing shows which accounts exist.
+A password is at least 12 characters and at most 256 bytes. Passwords and hashes are never logged or audited. Unknown users, wrong passwords, disabled users and users without a password all produce the same answer, each after verifying one hash, so neither the response nor its timing shows which accounts exist. A name that cannot be a username is refused with the same answer without a hash, which says nothing about accounts.
 
 ## Sessions
 
@@ -64,7 +64,7 @@ Entries and audit events written with a token have the source `api` through REST
 
 `/mcp` accepts API tokens only. Each request, `initialize` and `tools/list` included, is checked like a REST token request: the token is not revoked or expired, the account is enabled and the membership is active. Each tool call reads the membership again and applies the token's preset. There is no unauthenticated discovery, and a session cookie never authenticates. A request that carries both a cookie and a token is refused.
 
-The endpoint is stateless. It issues no session ID and keeps nothing between requests.
+The endpoint is stateless. It issues no session ID and keeps nothing between requests. It takes one message per request: a list of messages is refused with `400` for every protocol version.
 
 Before the token is looked at, the `Host` header must name the host of `TIMEKEEPR_EXTERNAL_ORIGIN`, or `localhost`, `127.0.0.1` or `[::1]` when none is set. This replaces the SDK's localhost protection against DNS rebinding and still works behind a proxy on the same host that passes the public name on. The REST cross-origin checks apply as well. Bodies are limited to 64 KiB.
 
@@ -72,19 +72,37 @@ Writes through MCP have the source `mcp` in entries and audit events, with the t
 
 ## Login rate limits
 
-Limits are kept in memory in fixed 15-minute windows: 20 login attempts per client address, and 5 failed attempts per username (whether or not the user exists). Over a limit the server answers `429` with a `Retry-After` header before it computes any hash. A successful login clears the username's failures. The limits restart empty when the server restarts, which is acceptable for a single instance.
+Limits are kept in memory in fixed 15-minute windows:
+
+- 20 login attempts per client address;
+- 5 failed attempts per username and client address together;
+- 100 failed attempts per username from all addresses together.
+
+The two username limits hold whether or not the user exists. An attempt counts before the password is checked. So attempts made at the same time cannot pass a limit, and a refused attempt does not count against a username. A successful login clears the failures of that username and address, and takes its own attempt out of the count per username. Over a limit the server answers `429` with a `Retry-After` header before it computes any hash.
+
+Someone who shares your address, or who uses 20 addresses, can still block your name for up to 15 minutes. Open sessions and API tokens keep working. A name that cannot be a username counts for the address only.
+
+The limits restart empty when the server restarts, which is acceptable for a single instance.
 
 ## Token rate limits
 
 Requests with an API token, over REST and MCP together, are limited to 300 per token per minute, and rejected tokens to 60 per client address per minute. The counts are kept in memory in fixed one-minute windows and restart empty with the server. Only a bearer token that was presented and rejected counts as a failure; a missing or malformed `Authorization` header does not. A blocked address is refused before its token is checked, so a valid token from that address is refused too until the window ends. Over a limit the server answers `429` with a `Retry-After` header. Session requests are not affected.
 
+A token also has at most 8 requests at the same time, over REST and MCP together, and all tokens together have at most 32. One more answers `429` with `Retry-After: 1`. A place is free again as soon as a request ends.
+
 `TIMEKEEPR_TRUSTED_PROXIES` decides the client address (see [Trusted proxies](#trusted-proxies)). Behind a proxy that is not listed, all clients share the proxy's address, so one client sending bad tokens blocks the others for up to a minute.
+
+## Exports and reports
+
+At most 2 large reads run at the same time, over REST and MCP together, and tokens together use at most one of these two places. Large reads are the three CSV exports, the summary, the outstanding work, the breakdown, the trip log, the billing totals and the billing selection. One more waits for a place for at most 10 seconds. After that REST answers `429` with the code `rate_limited` and `Retry-After: 10`, and MCP answers a tool error with the same code.
 
 ## Trusted proxies
 
-The client address is the TCP peer. Behind a reverse proxy every request would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
+The client address is the TCP peer. Behind a reverse proxy every request would appear to come from the proxy, so list its address in `TIMEKEEPR_TRUSTED_PROXIES` (IP addresses or CIDR ranges). For a request from a listed proxy, the client is the rightmost `X-Forwarded-For` entry that is not itself a listed proxy, or the leftmost entry when all of them are. Without the setting, forwarded headers are ignored, and with an `https` external origin the server logs a warning at the start. Make sure the proxy overwrites or appends to `X-Forwarded-For` instead of passing a client-supplied value through unchanged.
 
 In the [deployment layout](deployment.md), a proxy on the same host reaches TimeKeepr from the compose network's gateway, so `.env.example` trusts that network, `172.16.240.0/24`. This is safe only while `TIMEKEEPR_BIND` is a loopback address. With any other bind, clear `TIMEKEEPR_TRUSTED_PROXIES` or list the proxy's own address.
+
+The login and rejected-token limits count a public IPv6 address by its /64 network. IPv4 addresses, private IPv6 addresses (`fc00::/7`) and link-local addresses count one by one.
 
 ## Registration data
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -202,7 +203,6 @@ func TestSuccessfulLoginRevokesThePresentedSessionAndPrunes(t *testing.T) {
 		t.Fatalf("sessions %d %v", n, err)
 	}
 	f.clk.advance(720*time.Hour + time.Minute)
-	f.svc.Limiter.Reset("alice")
 	if _, _, _, err := f.svc.Login(ctx, "alice", pw, "203.0.113.1", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -392,5 +392,125 @@ func TestPreferences(t *testing.T) {
 	read, _ := f.svc.Preferences(ctx, id)
 	if read.Language != nil || read.Theme == nil || *read.Theme != *got.Theme {
 		t.Fatalf("%+v vs %+v", read, got)
+	}
+}
+
+func (f *fixture) loginFrom(ip, name, password string) error {
+	_, _, _, err := f.svc.Login(context.Background(), name, password, ip, "")
+	return err
+}
+
+func TestLoginWorkedExample(t *testing.T) {
+	f := newFixture(t)
+	f.user("alice", f.hash(), false)
+	f.user("bob", f.hash(), false)
+	for range 5 {
+		if err := f.loginFrom("203.0.113.1", "alice", "wrong-password-123"); !errors.Is(err, ErrInvalidCredentials) {
+			t.Fatal(err)
+		}
+	}
+	var limited ErrRateLimited
+	if err := f.loginFrom("203.0.113.1", "alice", pw); !errors.As(err, &limited) {
+		t.Fatalf("got %v", err)
+	}
+	if err := f.loginFrom("203.0.113.2", "alice", pw); err != nil {
+		t.Fatalf("another address: %v", err)
+	}
+	if err := f.loginFrom("203.0.113.1", "bob", pw); err != nil {
+		t.Fatalf("another name: %v", err)
+	}
+	f.clk.advance(15 * time.Minute)
+	if err := f.loginFrom("203.0.113.1", "alice", pw); err != nil {
+		t.Fatalf("after the window: %v", err)
+	}
+}
+
+func TestLoginLimitPerNameOverAllAddresses(t *testing.T) {
+	f := newFixture(t)
+	f.user("alice", f.hash(), false)
+	for i := range 100 {
+		ip := "203.0.113." + strconv.Itoa(i/5+1)
+		if err := f.loginFrom(ip, "alice", "wrong-password-123"); !errors.Is(err, ErrInvalidCredentials) {
+			t.Fatalf("failure %d: %v", i+1, err)
+		}
+	}
+	var limited ErrRateLimited
+	if err := f.loginFrom("198.51.100.21", "alice", pw); !errors.As(err, &limited) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestLoginSuccessTakesBackOnlyItsOwnAttempt(t *testing.T) {
+	f := newFixture(t)
+	f.user("alice", f.hash(), false)
+	for i := range 99 {
+		f.loginFrom("203.0.113."+strconv.Itoa(i/5+1), "alice", "wrong-password-123")
+	}
+	if err := f.loginFrom("198.51.100.1", "alice", pw); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.svc.Limiter.names.m["alice"].count; n != 99 {
+		t.Fatalf("count %d, want 99", n)
+	}
+}
+
+func TestLoginAttemptsAtTheSameTime(t *testing.T) {
+	f := newFixture(t)
+	f.user("alice", f.hash(), false)
+	errs := make(chan error, 12)
+	start := make(chan struct{})
+	for range 12 {
+		go func() {
+			<-start
+			errs <- f.loginFrom("203.0.113.1", "alice", "wrong-password-123")
+		}()
+	}
+	close(start)
+	var invalid, limited int
+	for range 12 {
+		err := <-errs
+		var rl ErrRateLimited
+		switch {
+		case errors.Is(err, ErrInvalidCredentials):
+			invalid++
+		case errors.As(err, &rl):
+			limited++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if invalid != 5 || limited != 7 {
+		t.Fatalf("%d invalid, %d limited", invalid, limited)
+	}
+}
+
+func TestLoginWithANameThatCannotBeAUsername(t *testing.T) {
+	f := newFixture(t)
+	// Both places for a hash are taken: these names need none.
+	f.svc.hashSem <- struct{}{}
+	f.svc.hashSem <- struct{}{}
+	names := []string{"a", strings.Repeat("a", 65), "al ice", ".alice"}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for i, name := range names {
+		_, _, _, err := f.svc.Login(ctx, name, pw, "203.0.113.1", "")
+		if !errors.Is(err, ErrInvalidCredentials) {
+			t.Fatalf("%q: %v", name, err)
+		}
+		if log := f.audit(); len(log) != i+1 || log[i].action != "session.login_failed" || log[i].resourceID != "" ||
+			log[i].changes != `{"reason":"invalid_credentials"}` {
+			t.Fatalf("%q: %+v", name, log)
+		}
+	}
+	if len(f.svc.Limiter.pairs.m) != 0 || len(f.svc.Limiter.names.m) != 0 {
+		t.Fatal("a name was kept")
+	}
+	<-f.svc.hashSem
+	<-f.svc.hashSem
+	if err := f.loginFrom("203.0.113.1", strings.Repeat("a", 64), pw); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatal(err)
+	}
+	if len(f.svc.Limiter.pairs.m) != 1 || len(f.svc.Limiter.names.m) != 1 {
+		t.Fatal("an unknown name was not counted")
 	}
 }

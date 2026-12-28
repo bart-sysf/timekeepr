@@ -66,7 +66,8 @@ export function backend(state: Backend): Backend {
     if (path === '/meta') return ok({ api_version: 'v1', version: '1.2.3' })
     if (path === '/me') {
       if (state.meStatus) return fail(state.meStatus)
-      return state.me ? ok(state.me) : fail(401)
+      // A new object every time, like the real client.
+      return state.me ? ok({ ...state.me }) : fail(401)
     }
     if (path === '/organizations') return state.orgsStatus ? fail(state.orgsStatus) : ok({ items: state.orgs })
     const empty = overviewRead(path)
@@ -77,7 +78,7 @@ export function backend(state: Backend): Backend {
     if (path === '/auth/login') {
       if (state.loginThrows) throw new Error('offline')
       if (state.loginStatus && state.loginStatus !== 200) return fail(state.loginStatus)
-      return ok(state.me ?? alice)
+      return ok({ ...(state.me ?? alice) })
     }
     if (path === '/auth/logout') return { response: { status: 204 } }
     throw new Error(`unexpected POST ${path}`)

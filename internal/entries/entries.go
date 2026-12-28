@@ -55,6 +55,11 @@ type Org struct{ ID, Timezone string }
 type Service struct {
 	DB  *database.DB
 	Now func() time.Time
+	// LargeReadWait is how long a large read waits for a place; 0 means 10
+	// seconds. Only tests set it.
+	LargeReadWait time.Duration
+
+	large largeReads
 }
 
 func (s *Service) now() time.Time {

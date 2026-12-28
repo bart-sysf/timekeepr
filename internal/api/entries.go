@@ -47,6 +47,8 @@ func EntryError(err error) (status int, code, message string, fields []FieldErro
 		return http.StatusConflict, "idempotency_key_reused", "This idempotency key was used with a different request.", nil, true
 	case errors.Is(err, entries.ErrExportTooLarge):
 		return http.StatusUnprocessableEntity, "export_too_large", "The export has more than 50,000 entries. Narrow the filters.", nil, true
+	case errors.Is(err, entries.ErrBusy):
+		return http.StatusTooManyRequests, "rate_limited", msgLargeReads, nil, true
 	case errors.As(err, &fe):
 		return http.StatusUnprocessableEntity, "validation_failed", msgValidation, []FieldError{{Field: fe.Field, Code: fe.Code}}, true
 	}
@@ -63,6 +65,10 @@ func (h *handlers) entriesError(w http.ResponseWriter, r *http.Request, err erro
 	status, code, message, fields, ok := EntryError(err)
 	if !ok {
 		h.internalError(w, r, err)
+		return
+	}
+	if status == http.StatusTooManyRequests {
+		writeRateLimited(w, largeReadRetry, message)
 		return
 	}
 	WriteError(w, status, code, message, fields)

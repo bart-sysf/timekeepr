@@ -152,3 +152,37 @@ func TestServeRunsAndStops(t *testing.T) {
 	}
 
 }
+
+func TestServeWarnsWithoutTrustedProxies(t *testing.T) {
+	const warning = "no trusted proxies configured: all clients behind a proxy share one login limit"
+	for proxies, want := range map[string]int{"": 1, "172.16.240.0/24": 0} {
+		addr := freeAddr(t)
+		env := []string{"TIMEKEEPR_LISTEN=" + addr, "TIMEKEEPR_DATA_DIR=" + t.TempDir(),
+			"TIMEKEEPR_EXTERNAL_ORIGIN=https://timekeepr.example.com"}
+		if proxies != "" {
+			env = append(env, "TIMEKEEPR_TRUSTED_PROXIES="+proxies)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		var errb bytes.Buffer
+		done := make(chan int, 1)
+		go func() { done <- run(ctx, []string{"serve"}, env, nil, nil, &errb) }()
+		ready := false
+		for range 100 {
+			if resp, err := http.Get("http://" + addr + "/readyz"); err == nil {
+				ready = resp.StatusCode == 200
+				_ = resp.Body.Close()
+				if ready {
+					break
+				}
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		cancel()
+		if code := <-done; code != 0 || !ready {
+			t.Fatalf("exit %d, ready %v: %s", code, ready, errb.String())
+		}
+		if got := strings.Count(errb.String(), warning); got != want {
+			t.Errorf("proxies %q: %d warnings, want %d: %s", proxies, got, want, errb.String())
+		}
+	}
+}

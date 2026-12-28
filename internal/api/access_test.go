@@ -41,6 +41,9 @@ type env struct {
 	admin  *admin.Service
 	router http.Handler
 	now    time.Time
+
+	tokens  *tokens.Service
+	entries *entries.Service
 }
 
 func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
@@ -57,8 +60,10 @@ func newEnv(t *testing.T, externalOrigin string, trusted ...netip.Prefix) *env {
 	e.auth.Limiter = auth.NewLimiter(clock)
 	e.admin = admin.New(db)
 	e.admin.Now = clock
-	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: &entries.Service{DB: db}, ExternalOrigin: externalOrigin, Trusted: trusted,
-		Tokens: &tokens.Service{DB: db, Now: clock, Limits: auth.NewTokenLimiter(clock)}})
+	e.entries = &entries.Service{DB: db}
+	e.tokens = &tokens.Service{DB: db, Now: clock, Limits: auth.NewTokenLimiter(clock)}
+	e.router = Router(Deps{Version: "1.2.3", Auth: e.auth, Orgs: &organization.Service{DB: db}, Catalog: &catalog.Service{DB: db}, Entries: e.entries, ExternalOrigin: externalOrigin, Trusted: trusted,
+		Tokens: e.tokens})
 	return e
 }
 

@@ -5,6 +5,7 @@ import { formatKilometers, kilometersText, parseKilometers } from '@/lib/distanc
 import { formatDuration, parseDuration } from '@/lib/duration'
 import { journeyText, type EntryKind, type MileageEntry, type TimeEntry } from '@/lib/entries'
 import type { EntryOptions } from '@/lib/entryOptions'
+import { WEEK_ROWS_PREFIX } from '@/lib/weekRowsStorage'
 
 type Schemas = components['schemas']
 export type Week = Schemas['Week']
@@ -156,7 +157,7 @@ export interface LocalRows {
 }
 
 export const noLocalRows = (): LocalRows => ({ time: [], mileage: [] })
-const storageKey = (userId: string, orgId: string, start: string) => `timekeepr.weekRows.${userId}.${orgId}.${start}`
+const storageKey = (userId: string, orgId: string, start: string) => `${WEEK_ROWS_PREFIX}${userId}.${orgId}.${start}`
 export const localTimeKey = (row: LocalTimeRow) => timeKey(row.project_id, row.work_type_id)
 export const localMileageKey = (row: LocalMileageRow) => mileageKey(row.project_id, row.origin, row.destination, row.return_trip)
 

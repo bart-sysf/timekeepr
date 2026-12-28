@@ -76,6 +76,10 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { org, checking } = useCurrentOrg()
+// Every login puts a new object in the session, so a screen opened before a
+// logout stores no rows any more, also after the next login.
+const me = session.me
+const sameLogin = () => session.me === me
 const rules = useWorkTypeRules()
 const wide = useMediaQuery('(min-width: 60rem)')
 
@@ -109,7 +113,7 @@ let order: Order | null = null
 let local: LocalRows = noLocalRows()
 const visitOf = (orgId: string, shown: Week) => `${orgId} ${shown.user.id} ${shown.start}`
 const save = () => {
-  if (org.value && week.value) writeLocalRows(week.value.user.id, org.value.id, week.value.start, local)
+  if (sameLogin() && org.value && week.value) writeLocalRows(week.value.user.id, org.value.id, week.value.start, local)
 }
 
 function rebuild() {
@@ -431,7 +435,7 @@ async function remove(row: Row, entry: WeekEntry, cell?: CellRef) {
     if (last && visit === visitOf(orgId, shown)) {
       remember(row, local)
       save()
-    } else if (last) {
+    } else if (last && sameLogin()) {
       const stored = readLocalRows(shown.user.id, orgId, shown.start)
       remember(row, stored)
       writeLocalRows(shown.user.id, orgId, shown.start, stored)

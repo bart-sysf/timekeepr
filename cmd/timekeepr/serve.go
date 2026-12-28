@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/bart-sysf/timekeepr/internal/api"
@@ -54,6 +55,11 @@ func serve(ctx context.Context, environ []string, stderr io.Writer) int {
 		return 1
 	}
 	log.Info("starting", "version", version, "listen", ln.Addr().String(), "data_dir", cfg.DataDir)
+	// The server has no TLS, so an https origin always means a proxy.
+	if strings.HasPrefix(cfg.ExternalOrigin, "https://") && len(cfg.TrustedProxies) == 0 {
+		log.Warn("no trusted proxies configured: all clients behind a proxy share one login limit",
+			"setting", "TIMEKEEPR_TRUSTED_PROXIES")
+	}
 	// REST and MCP share the services, so both apply the same rules.
 	orgs, cat := &organization.Service{DB: db}, &catalog.Service{DB: db}
 	ent, toks := &entries.Service{DB: db}, &tokens.Service{DB: db}

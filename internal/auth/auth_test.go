@@ -3,6 +3,7 @@ package auth
 import (
 	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -118,47 +119,93 @@ func TestLimiterIPWindow(t *testing.T) {
 	c := newClock()
 	l := NewLimiter(c.now)
 	for i := range 20 {
-		if ok, _ := l.AllowAttempt("203.0.113.1"); !ok {
+		if ok, _ := l.Attempt("203.0.113.1", ""); !ok {
 			t.Fatalf("attempt %d blocked", i+1)
 		}
 	}
 	c.advance(14*time.Minute + 30*time.Second)
-	ok, retry := l.AllowAttempt("203.0.113.1")
+	ok, retry := l.Attempt("203.0.113.1", "")
 	if ok || retry != 30*time.Second {
 		t.Fatalf("got %v %v", ok, retry)
 	}
-	if ok, _ := l.AllowAttempt("203.0.113.2"); !ok {
+	if ok, _ := l.Attempt("203.0.113.2", ""); !ok {
 		t.Fatal("another IP is blocked")
 	}
 	c.advance(31 * time.Second)
-	if ok, _ := l.AllowAttempt("203.0.113.1"); !ok {
+	if ok, _ := l.Attempt("203.0.113.1", ""); !ok {
 		t.Fatal("window did not reset")
 	}
+}
+
+func fail(t *testing.T, l *Limiter, n int, address, name string) {
+	t.Helper()
+	for i := range n {
+		if ok, _ := l.Attempt(address, name); !ok {
+			t.Fatalf("attempt %d from %s for %s refused", i+1, address, name)
+		}
+	}
+}
+
+func TestLimiterWorkedExample(t *testing.T) {
+	c := newClock()
+	l := NewLimiter(c.now)
+	fail(t, l, 5, "203.0.113.1", "alice")
+	if ok, retry := l.Attempt("203.0.113.1", "alice"); ok || retry != 15*time.Minute {
+		t.Fatalf("sixth attempt: %v %v", ok, retry)
+	}
+	fail(t, l, 1, "203.0.113.2", "alice")
+	l.Succeeded("203.0.113.2", "alice")
+	fail(t, l, 1, "203.0.113.1", "bob")
+	l.Succeeded("203.0.113.1", "bob")
+	c.advance(15 * time.Minute)
+	fail(t, l, 1, "203.0.113.1", "alice")
 }
 
 func TestLimiterUsernameFailures(t *testing.T) {
 	c := newClock()
 	l := NewLimiter(c.now)
-	for range 4 {
-		l.RecordFailure("alice")
+	for i := range 20 {
+		fail(t, l, 5, "203.0.113."+strconv.Itoa(i+1), "alice")
 	}
-	if b, _ := l.UsernameBlocked("alice"); b {
-		t.Fatal("blocked after 4 failures")
+	if ok, retry := l.Attempt("198.51.100.1", "alice"); ok || retry != 15*time.Minute {
+		t.Fatalf("address 21: %v %v", ok, retry)
 	}
-	l.RecordFailure("alice")
-	if b, retry := l.UsernameBlocked("alice"); !b || retry != 15*time.Minute {
-		t.Fatalf("got %v %v", b, retry)
+	if w := l.names.m["alice"]; w.count != 100 {
+		t.Fatalf("a refused attempt was counted: %d", w.count)
 	}
-	l.Reset("alice")
-	if b, _ := l.UsernameBlocked("alice"); b {
-		t.Fatal("reset did not clear")
-	}
-	for range 5 {
-		l.RecordFailure("bob")
-	}
+	fail(t, l, 1, "198.51.100.1", "bob")
 	c.advance(15 * time.Minute)
-	if b, _ := l.UsernameBlocked("bob"); b {
-		t.Fatal("window did not expire")
+	fail(t, l, 1, "198.51.100.1", "alice")
+}
+
+func TestLimiterSuccess(t *testing.T) {
+	c := newClock()
+	l := NewLimiter(c.now)
+	for i := range 99 {
+		fail(t, l, 1, "203.0.113."+strconv.Itoa(i/5+1), "alice")
+	}
+	fail(t, l, 1, "198.51.100.1", "alice")
+	l.Succeeded("198.51.100.1", "alice")
+	if w := l.names.m["alice"]; w.count != 99 {
+		t.Fatalf("count %d, want 99", w.count)
+	}
+	// A success clears the count of the address and the name together.
+	fail(t, l, 4, "203.0.113.50", "bob")
+	fail(t, l, 1, "203.0.113.50", "bob")
+	l.Succeeded("203.0.113.50", "bob")
+	fail(t, l, 5, "203.0.113.50", "bob")
+}
+
+func TestLimiterRefusedAttemptsDoNotCount(t *testing.T) {
+	c := newClock()
+	l := NewLimiter(c.now)
+	fail(t, l, 5, "203.0.113.1", "alice")
+	l.Attempt("203.0.113.1", "alice")
+	if n := l.names.m["alice"].count; n != 5 {
+		t.Fatalf("names %d", n)
+	}
+	if n := l.pairs.m["203.0.113.1 alice"].count; n != 5 {
+		t.Fatalf("pairs %d", n)
 	}
 }
 
@@ -166,11 +213,47 @@ func TestLimiterBoundsItsMaps(t *testing.T) {
 	c := newClock()
 	l := NewLimiter(c.now)
 	for i := range maxLimiterKeys + 500 {
-		l.RecordFailure(strings.Repeat("x", 1) + time.Duration(i).String())
+		l.Attempt(strconv.Itoa(i), "x"+strconv.Itoa(i))
 		c.advance(time.Millisecond)
 	}
-	if len(l.names.m) > maxLimiterKeys {
-		t.Fatalf("%d keys", len(l.names.m))
+	for name, m := range map[string]int{"ips": len(l.ips.m), "pairs": len(l.pairs.m), "names": len(l.names.m)} {
+		if m > maxLimiterKeys {
+			t.Fatalf("%s: %d keys", name, m)
+		}
+	}
+}
+
+func TestFullLimiterForgetsTheLowestCountFirst(t *testing.T) {
+	c := newClock()
+	cnt := newCounter(c.now, limiterWindow)
+	cnt.touch("three").count = 3
+	c.advance(time.Second)
+	cnt.touch("older-one").count = 1
+	c.advance(time.Second)
+	cnt.touch("newer-one").count = 1
+	for i := range maxLimiterKeys - 3 {
+		cnt.touch(strconv.Itoa(i)).count = 2
+	}
+	cnt.touch("extra")
+	if cnt.m["three"] == nil || cnt.m["older-one"] != nil || cnt.m["newer-one"] == nil || len(cnt.m) != maxLimiterKeys {
+		t.Fatalf("kept three=%v older=%v newer=%v of %d", cnt.m["three"] != nil, cnt.m["older-one"] != nil, cnt.m["newer-one"] != nil, len(cnt.m))
+	}
+}
+
+func TestClientKey(t *testing.T) {
+	for peer, want := range map[string]string{
+		"203.0.113.9:1":          "203.0.113.9",
+		"[2001:db8:1:2::1]:1":    "2001:db8:1:2::/64",
+		"[2001:db8:1:2:3::9]:1":  "2001:db8:1:2::/64",
+		"[2001:db8:1:3::1]:1":    "2001:db8:1:3::/64",
+		"[fd00:1:2:3::1]:1":      "fd00:1:2:3::1",
+		"[fe80::1]:1":            "fe80::1",
+		"[::ffff:203.0.113.9]:1": "203.0.113.9",
+		"nonsense":               "invalid IP",
+	} {
+		if got := ClientKey(&http.Request{RemoteAddr: peer, Header: http.Header{}}, nil); got != want {
+			t.Errorf("%s: got %s, want %s", peer, got, want)
+		}
 	}
 }
 
