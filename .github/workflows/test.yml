@@ -303,7 +303,7 @@ jobs:
       - name: Upgrade and replacement smoke
         working-directory: deploy/compose
         run: |
-          if ! prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null); then
+          if ! prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null); then
             echo "::notice::No earlier release tag; upgrade smoke skipped"; exit 0
           fi
           origin=http://127.0.0.1:18082
@@ -461,10 +461,7 @@ jobs:
         with:
           semantic_version: 25.0.2
           extra_plugins: |
-            @semantic-release/changelog@6.0.3
             @semantic-release/commit-analyzer@13.0.1
-            @semantic-release/exec@7.1.0
-            @semantic-release/git@10.0.1
             @semantic-release/github@12.0.2
             @semantic-release/release-notes-generator@14.1.0
         env:

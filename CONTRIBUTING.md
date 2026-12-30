@@ -49,7 +49,7 @@ The `make fmt`, `make vet`, `make test` and `make generate` targets cover the Go
 
 The maintainer keeps these GitHub settings. Change them only on purpose, and update this list when you do.
 
-- Ruleset "main" on the default branch: "Restrict deletions" and "Block force pushes". Required checks and required pull requests are left out, because semantic-release pushes the release commit to `main`. A failing check still stops a release: the `authorize` job needs every check job.
+- Ruleset "main" on the default branch: "Restrict deletions" and "Block force pushes". Required checks and required pull requests are left out. A failing check still stops a release: the `authorize` job needs every check job.
 - Ruleset "release tags" on `refs/tags/v*`: "Restrict deletions", "Block force pushes" and "Restrict updates", so a published version never moves. semantic-release can still create new tags.
 - Pull requests merge with a merge commit only (squash and rebase are off), so semantic-release sees every prefixed commit. Merged branches are deleted.
 - Code security: Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting, and CodeQL default setup for Actions, Go and JavaScript/TypeScript.
