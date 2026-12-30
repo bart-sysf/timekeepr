@@ -1,3 +1,5 @@
+Newer releases are on [GitHub](https://github.com/bart-sysf/timekeepr/releases). This file ends at version 1.14.1.
+
 ## [1.14.1](https://github.com/bart-sysf/timekeepr/compare/v1.14.0...v1.14.1) (2026-12-28)
 
 
